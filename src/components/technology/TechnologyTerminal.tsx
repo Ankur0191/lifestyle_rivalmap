@@ -4,10 +4,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   ArrowUpRight,
-  BellRing,
   Building2,
   CheckCircle2,
-  ChevronDown,
   Cpu,
   Globe2,
   Handshake,
@@ -15,7 +13,6 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
   Workflow,
 } from "lucide-react";
 import { fetchAllTechnologyData } from "@/app/(app)/actions";

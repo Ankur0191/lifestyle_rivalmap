@@ -435,7 +435,7 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
   findings.forEach((row: any) => addItem(
     blocks.value_propositions,
     "finding-value:" + asText(row.id),
-    [row.item_name, row.description, row.manufacturer, row.model].map(asText).filter(Boolean).join(" · "),
+    [row.item_name, row.description, row.operational_role, row.category].map(asText).filter(Boolean).join(" · "),
     asText(row.source_title) || "Cross-pillar intelligence",
     row.source_url,
     "FINDING",
@@ -1181,7 +1181,7 @@ export default function CanvasPage() {
       <section className="min-h-0 flex-1 overflow-auto p-3 sm:p-4 lg:p-5">
         <div className="mx-auto max-w-[1800px]">
           {loadingEvidence && (
-            <div className="mb-3 flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] font-semibold text-blue-800"><Loader2 size={14} className="animate-spin" /> Rebuilding the canvas from current competitor, financial, hiring, technology, industrial and news records…</div>
+            <div className="mb-3 flex items-center gap-2 rounded-lg border border-blue-100 bg-blue-50 px-3 py-2 text-[11px] font-semibold text-blue-800"><Loader2 size={14} className="animate-spin" /> Rebuilding the canvas from current competitor, financial, hiring, digital, service and market-development records…</div>
           )}
           {sourceWarnings.length > 0 && !loadingEvidence && (
             <div className="mb-3 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[10px] leading-5 text-amber-800">

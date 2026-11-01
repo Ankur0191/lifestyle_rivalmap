@@ -17,7 +17,7 @@ export function normalizeSignalType(...values: unknown[]): string {
     if (/leadership|executive|appointment|appointed|board member|chief executive|\bceo\b|\bcfo\b|management change|director appointed/.test(text)) return "Leadership";
     if (/financial|finance|earnings|revenue|profit|margin|funding|cash flow|quarterly result|half year result|fiscal/.test(text)) return "Financial";
     if (/hiring|job posting|job openings|recruit|talent|workforce|headcount|vacanc/.test(text)) return "Hiring";
-    if (/product|service offering|new service|launched|launch|new offering|portfolio|capabilit|concierge|travel|loyalty|experience|hospitality|benefit|reward|member programme|member program/.test(text)) return /concierge|travel|loyalty|experience|hospitality|benefit|reward|member programme|member program/.test(text) ? "Service / Experience" : "Product";
+    if (/product|service offering|new service|launched|launch|new offering|portfolio|capabilit|concierge|travel|loyalty|experience|hospitality|benefit|reward|member programme|member program/.test(text)) return /service offering|new service|service proposition|concierge|travel|loyalty|experience|hospitality|benefit|reward|member programme|member program/.test(text) ? "Service / Experience" : "Product";
     if (/expansion|expand|geograph|market entry|opened|opening|new location|new region|footprint|office opening|regional presence/.test(text)) return "Expansion";
     if (/partnership|partnered|alliance|collaborat|joint venture/.test(text)) return "Partnership";
     if (/contract|tender|awarded|award|customer win|client win|service agreement/.test(text)) return "Contract";

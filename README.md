@@ -1,34 +1,35 @@
-# Rivalmap — Aspire Global
+# Aspire Lifestyles — Rivalmap Intelligence Workspace
 
-The customer-facing intelligence workspace for Aspire Lifestyles.
+A customer-specific Rivalmap intelligence workspace for Aspire Lifestyles.
 
-## Frontend
+The frontend retains the established Rivalmap competitive-intelligence interface and adapts its research vocabulary to the concierge, premium cardholder, travel, loyalty, employee-benefits, experiences and digital-concierge ecosystem.
 
-- Next.js App Router + TypeScript
-- Desktop-first 16:9 command terminal, optimised for 1920×1080 and responsive at smaller sizes
-- Slate Minimal (light) and Midnight Indigo (dark) themes
-- Persistent theme toggle
-- Large, executive-readable typography
-- Five-Minute Briefing with clickable development details, regional map markers, impact matrix and briefing sequence
-- Service Registry: six platform capabilities and twelve intelligence pillars
-- Explicit lifecycle labels: Pending, Under construction, Live
-
-## Preview data
-
-The Five-Minute Briefing currently uses clearly labelled illustrative scenarios to demonstrate the interaction model. They are not live market findings. Live intelligence, opportunity records, competitor data, evidence, authentication and worker dispatch will be connected after the Supabase and worker foundations are implemented.
-
-## Local development
+## Run locally
 
 ```bash
-npm install
+npm ci
+cp .env.local.example .env.local
 npm run dev
 ```
 
-## Build
+Open `http://localhost:3000`.
+
+## Environment
+
+The UI can be inspected with preview records before a Supabase project is configured. To connect a workspace, provide:
+
+- `NEXT_PUBLIC_SUPABASE_URL`
+- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+
+Privileged server-side operations may additionally require `SUPABASE_SERVICE_ROLE_KEY`. Never expose that key through a `NEXT_PUBLIC_*` variable.
+
+## Preview data integrity
+
+Records in `src/data/mockIntelligence.ts` and `src/data/mockExpansion.ts` are illustrative UI scenarios, not claims of live market activity. Financial and governance values are intentionally left blank until attributable disclosures are connected. The service-positioning matrix is a qualitative preview hypothesis with zero verified source counts.
+
+## Validation
 
 ```bash
 npm run typecheck
 npm run build
 ```
-
-See `docs/architecture.md` and `docs/service-lifecycle.md` for architecture and service acceptance policy.

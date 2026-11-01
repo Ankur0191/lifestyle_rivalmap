@@ -1,0 +1,462 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-primary: #A05AFF;
+  --color-brand-secondary: #1BCFB4;
+  --color-brand-blue: #4BCBEB;
+  --color-brand-coral: #FE9496;
+  --color-brand-purple: #9E58FF;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sidebar: var(--sidebar);
+  --color-border: var(--border);
+
+  --font-sans: var(--font-nunito);
+  --font-display: var(--font-display);
+}
+
+:root {
+  --background: #F9FAFB;
+  --foreground: #111827;
+  --sidebar: #ffffff;
+  --border: #E5E7EB;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+}
+
+@layer utilities {
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .font-display {
+    font-family: var(--font-display, sans-serif);
+  }
+}
+
+/* Live pulse animation for the Live Field badge dot */
+@keyframes pulse-ring {
+  0%   { opacity: 1; }
+  50%  { opacity: 0.4; }
+  100% { opacity: 1; }
+}
+.animate-pulse {
+  animation: pulse-ring 1.8s ease-in-out infinite;
+}
+
+
+/* Indeterminate signal-sync progress used by RivalMap's branded loaders. */
+@keyframes loading-sweep {
+  0% { transform: translateX(-130%); }
+  50% { transform: translateX(115%); }
+  100% { transform: translateX(330%); }
+}
+
+
+/* RivalMap's global light-theme intelligence loader */
+.rivalmap-loader {
+  --rm-blue: #1677ee;
+  --rm-blue-bright: #22a5ff;
+  --rm-amber: #f5a623;
+  --rm-ink: #0a1b3a;
+  --rm-muted: #69809f;
+  width: 100%;
+  color: var(--rm-ink);
+}
+
+.rivalmap-loader--page {
+  min-height: min(78vh, 780px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(18px, 3vw, 42px);
+  background:
+    radial-gradient(ellipse at 37% 40%, rgba(47, 143, 255, 0.08), transparent 48%),
+    radial-gradient(ellipse at 82% 24%, rgba(246, 166, 35, 0.055), transparent 28%),
+    linear-gradient(135deg, #f8fbff, #eef6ff 58%, #f9fbfe);
+}
+
+.rivalmap-loader--panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 2vw, 24px);
+}
+
+.rivalmap-loader__surface {
+  position: relative;
+  width: 100%;
+  max-width: 1080px;
+  overflow: hidden;
+  border: 1px solid rgba(206, 220, 238, 0.9);
+  border-radius: 24px;
+  background:
+    radial-gradient(ellipse at 55% 36%, rgba(31, 132, 255, 0.055), transparent 45%),
+    rgba(255, 255, 255, 0.97);
+  box-shadow: 0 20px 65px rgba(36, 76, 128, 0.09), 0 2px 8px rgba(36, 76, 128, 0.04);
+}
+
+.rivalmap-loader--panel .rivalmap-loader__surface {
+  max-width: 950px;
+  border-radius: 18px;
+  box-shadow: 0 8px 30px rgba(36, 76, 128, 0.055);
+}
+
+.rivalmap-loader__eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 22px 28px 0;
+  color: #7890af;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.18em;
+}
+
+.rivalmap-loader__live-dot,
+.rivalmap-loader__status-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--rm-blue);
+  box-shadow: 0 0 0 4px rgba(22, 119, 238, 0.10);
+  animation: rivalmap-node-pulse 2.2s ease-in-out infinite;
+}
+
+.rivalmap-loader__visual {
+  position: relative;
+  width: 100%;
+  margin: 0 auto;
+  padding: 4px 17px 0;
+}
+
+.rivalmap-loader__svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 322px;
+  overflow: visible;
+}
+
+.rivalmap-loader__grid path {
+  fill: none;
+  stroke: #dce9f8;
+  stroke-width: 0.8;
+  stroke-dasharray: 2 7;
+  opacity: 0.58;
+}
+
+.rivalmap-loader__flow {
+  stroke-width: 1.45;
+  stroke-dasharray: 7 11;
+  opacity: 0.75;
+  animation: rivalmap-stream-flow 4.5s linear infinite;
+}
+
+.rivalmap-loader__flow--blue {
+  stroke: #4a9dff;
+}
+
+.rivalmap-loader__flow--amber {
+  stroke: #f5a623;
+  opacity: 0.85;
+}
+
+.rivalmap-loader__flow--slow {
+  animation-duration: 7.5s;
+  animation-direction: reverse;
+}
+
+.rivalmap-loader__flow--fine {
+  stroke-width: 0.8;
+  stroke-dasharray: 2 9;
+  opacity: 0.56;
+  animation-duration: 6.5s;
+}
+
+.rivalmap-loader__particles circle {
+  fill: #268bff;
+  opacity: 0.55;
+  animation: rivalmap-particle-glow 2.8s ease-in-out infinite;
+}
+
+.rivalmap-loader__particles .rivalmap-loader__particle--amber {
+  fill: #f5a623;
+  opacity: 0.78;
+}
+
+.rivalmap-loader__scan-glow {
+  animation: rivalmap-scan-glow 2.8s ease-in-out infinite;
+}
+
+.rivalmap-loader__scanner circle {
+  stroke: #7dbbff;
+  stroke-width: 0.8;
+  stroke-dasharray: 3 7;
+  opacity: 0.6;
+  animation: rivalmap-ring-pulse 3.2s ease-in-out infinite;
+  transform-origin: 690px 140px;
+}
+
+.rivalmap-loader__scanner circle:nth-child(2) {
+  animation-delay: -1.4s;
+}
+
+.rivalmap-loader__scanner path {
+  stroke: #1677ee;
+  stroke-width: 1.6;
+  opacity: 0.86;
+  filter: drop-shadow(0 0 4px rgba(22, 119, 238, 0.28));
+}
+
+.rivalmap-loader__scanner rect {
+  fill: #1677ee;
+  animation: rivalmap-particle-glow 1.9s ease-in-out infinite;
+}
+
+.rivalmap-loader__category-card {
+  fill: rgba(255, 255, 255, 0.87);
+  stroke: #dce8f6;
+  stroke-width: 1;
+}
+
+.rivalmap-loader__category-accent {
+  fill: #1677ee;
+  opacity: 0.85;
+}
+
+.rivalmap-loader__category-accent--amber {
+  fill: #f5a623;
+}
+
+.rivalmap-loader__category-dot {
+  fill: #1677ee;
+  animation: rivalmap-node-pulse 2.4s ease-in-out infinite;
+}
+
+.rivalmap-loader__category-dot--amber {
+  fill: #f5a623;
+}
+
+.rivalmap-loader__category-label {
+  fill: #263d5e;
+  font-size: 10.5px;
+  font-family: var(--font-display, sans-serif);
+  font-weight: 700;
+  letter-spacing: 1.15px;
+}
+
+.rivalmap-loader__copy {
+  padding: 0 34px 28px;
+}
+
+.rivalmap-loader__wordmark {
+  margin-top: -1px;
+  color: #0c2347;
+  font-family: var(--font-display, sans-serif);
+  font-size: clamp(26px, 3vw, 38px);
+  font-weight: 400;
+  letter-spacing: -0.055em;
+  line-height: 1;
+}
+
+.rivalmap-loader__wordmark strong {
+  font-weight: 700;
+}
+
+.rivalmap-loader__wordmark span {
+  color: var(--rm-amber);
+}
+
+.rivalmap-loader__title {
+  margin-top: 13px;
+  font-family: var(--font-display, sans-serif);
+  color: #0d2346;
+  font-size: clamp(16px, 2vw, 21px);
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: -0.025em;
+}
+
+.rivalmap-loader__subtitle {
+  max-width: 650px;
+  margin-top: 5px;
+  color: #7084a0;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.rivalmap-loader__progress {
+  position: relative;
+  height: 5px;
+  margin-top: 19px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: #e7eef7;
+}
+
+.rivalmap-loader__progress span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 39%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #1685ff, #33b4ff 72%, #ffba54);
+  box-shadow: 0 0 14px rgba(22, 133, 255, 0.22);
+  animation: rivalmap-progress-sweep 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.rivalmap-loader__status-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 9px;
+  margin-top: 12px;
+  color: #8a9bb2;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.035em;
+}
+
+.rivalmap-loader__status-dot {
+  width: 4px;
+  height: 4px;
+  box-shadow: none;
+}
+
+.rivalmap-loader__status-dot--amber {
+  background: var(--rm-amber);
+  animation-delay: -0.8s;
+}
+
+.rivalmap-loader-inline {
+  display: inline-flex;
+  width: 22px;
+  height: 18px;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  vertical-align: middle;
+}
+
+.rivalmap-loader-inline svg {
+  display: block;
+  width: 22px;
+  height: 18px;
+  overflow: visible;
+}
+
+.rivalmap-inline-stream {
+  fill: none;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-dasharray: 8 9;
+  animation: rivalmap-stream-flow 1.2s linear infinite;
+}
+
+.rivalmap-inline-stream--blue {
+  stroke: #1685ff;
+}
+
+.rivalmap-inline-stream--amber {
+  stroke: #f5a623;
+  animation-direction: reverse;
+}
+
+.rivalmap-inline-node {
+  fill: white;
+  stroke: #1685ff;
+  stroke-width: 1.6;
+  transform-origin: 20px 12px;
+  animation: rivalmap-node-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes rivalmap-stream-flow {
+  to { stroke-dashoffset: -144; }
+}
+
+@keyframes rivalmap-progress-sweep {
+  0% { transform: translateX(-105%); }
+  55% { transform: translateX(155%); }
+  100% { transform: translateX(285%); }
+}
+
+@keyframes rivalmap-node-pulse {
+  0%, 100% { opacity: 0.7; }
+  50% { opacity: 1; }
+}
+
+@keyframes rivalmap-particle-glow {
+  0%, 100% { opacity: 0.36; }
+  50% { opacity: 0.95; }
+}
+
+@keyframes rivalmap-scan-glow {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 0.9; }
+}
+
+@keyframes rivalmap-ring-pulse {
+  0%, 100% { opacity: 0.32; }
+  50% { opacity: 0.8; }
+}
+
+@media (max-width: 700px) {
+  .rivalmap-loader--page {
+    min-height: 68vh;
+    padding: 12px;
+  }
+
+  .rivalmap-loader__surface,
+  .rivalmap-loader--panel .rivalmap-loader__surface {
+    border-radius: 16px;
+  }
+
+  .rivalmap-loader__eyebrow {
+    padding: 17px 17px 0;
+    font-size: 8px;
+  }
+
+  .rivalmap-loader__visual {
+    padding: 8px 5px 0;
+  }
+
+  .rivalmap-loader__svg {
+    max-height: 210px;
+  }
+
+  .rivalmap-loader__copy {
+    padding: 0 18px 20px;
+  }
+
+  .rivalmap-loader__status-row {
+    gap: 6px;
+    font-size: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rivalmap-loader *,
+  .rivalmap-loader-inline *,
+  .rivalmap-loader__flow,
+  .rivalmap-loader__progress span,
+  .rivalmap-inline-stream {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .rivalmap-loader__progress span {
+    width: 52%;
+    transform: none;
+  }
+}

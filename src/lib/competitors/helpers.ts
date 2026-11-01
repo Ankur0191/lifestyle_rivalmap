@@ -7,18 +7,12 @@
  * Normalises unicode (ü → u, ä → a, etc.), lowercases, replaces
  * non-alphanumeric runs with a single hyphen, and strips leading/trailing hyphens.
  *
- * Verified against all seed competitors:
- *   "Bureau Veritas"            → "bureau-veritas"
- *   "SGS"                       → "sgs"
- *   "Intertek"                  → "intertek"
- *   "TÜV SÜD"                  → "tuv-sud"
- *   "TÜV Rheinland"            → "tuv-rheinland"
- *   "DEKRA"                     → "dekra"
- *   "DNV"                       → "dnv"
- *   "UL Solutions"              → "ul-solutions"
- *   "Applus+"                   → "applus"
- *   "Eurofins"                  → "eurofins"
- *   "LRQA"                      → "lrqa"
+ * Lifestyle-provider slug examples:
+ *   "Aspire Lifestyles"         → "aspire-lifestyles"
+ *   "Ten Technologies Group"    → "ten-technologies-group"
+ *   "Quintessentially"          → "quintessentially"
+ *   "Knightsbridge Circle"      → "knightsbridge-circle"
+ *   "One Concierge"             → "one-concierge"
  */
 export function generateSlug(name: string): string {
   return name

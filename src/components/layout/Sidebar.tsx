@@ -55,6 +55,7 @@ const WORKSPACE_ITEMS = [
   { id: "competitors", name: "Providers & Competitors", icon: Users, href: "/competitors" },
   { id: "add", name: "Add Provider", icon: Plus, href: "/onboarding/competitor/new" },
   { id: "team", name: "Team", icon: Users2, href: "/team" },
+  { id: "settings", name: "Workspace Settings", icon: Settings, href: "/settings" },
 ] as const;
 
 const INTELLIGENCE_ITEMS: Record<NavId, NavItem> = {
@@ -123,23 +124,23 @@ function NavItem({
         isCollapsed ? "justify-center h-10 w-full rounded-xl" : "h-11 w-full px-3 gap-3 rounded-2xl",
         isEditing ? "cursor-grab active:cursor-grabbing" : "",
         isActive && !isEditing
-          ? "bg-white/[0.04] text-white border-y border-white/[0.08]"
-          : "text-white/50 hover:bg-white/[0.02] hover:text-white/90 border-y border-transparent"
+          ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)] border-y border-transparent shadow-sm"
+          : "text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] border-y border-transparent"
       )}
       aria-current={isActive ? "page" : undefined}
       aria-disabled={isEditing}
     >
 
       {isEditing && !isCollapsed && (
-        <GripVertical className="w-4 h-4 text-white/20 shrink-0" strokeWidth={2} />
+        <GripVertical className="w-4 h-4 text-[var(--sidebar-subtle)] shrink-0" strokeWidth={2} />
       )}
 
       <item.icon
         className={cn(
           "w-[18px] h-[18px] shrink-0 transition-colors",
           isActive && !isEditing
-            ? "text-[#FF8A65]"
-            : "text-white/40 group-hover:text-white/70"
+            ? "text-[var(--accent)]"
+            : "text-[var(--sidebar-subtle)] group-hover:text-[var(--accent)]"
         )}
         strokeWidth={isActive ? 2.5 : 2}
       />
@@ -272,9 +273,9 @@ export default function Sidebar({
           mass: 0.8,
         }}
         className={cn(
-          "h-screen bg-[#110C0E] text-white flex flex-col shrink-0 z-50 relative",
+          "h-screen bg-[var(--sidebar)] text-[var(--sidebar-fg)] flex flex-col shrink-0 z-50 relative",
           "fixed md:relative top-0 left-0",
-          "border-r border-white/[0.04] shadow-2xl md:shadow-none",
+          "border-r border-[var(--sidebar-border)] shadow-sm md:shadow-none",
           "max-md:!w-[220px]",
           isCollapsed ? "max-md:-translate-x-full" : "max-md:translate-x-0"
         )}
@@ -287,17 +288,17 @@ export default function Sidebar({
       {/* Brand */}
       <div
         className={cn(
-          "h-[64px] flex items-center shrink-0 border-b border-white/[0.06]",
+          "h-[64px] flex items-center shrink-0 border-b border-[var(--sidebar-border)]",
           isCollapsed ? "justify-center px-2" : "px-5 gap-3"
         )}
       >
-        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[#FF8A65] to-[#E64A19] flex items-center justify-center text-white font-black text-[14px] shadow-lg shadow-[#E64A19]/20 shrink-0">
+        <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-strong)] flex items-center justify-center text-white font-black text-[14px] shadow-lg shadow-[#E64A19]/20 shrink-0">
           R
         </div>
         {!isCollapsed && (
           <>
             <span
-              className="text-[17px] font-black text-white tracking-tight flex-1"
+              className="text-[17px] font-black text-[var(--sidebar-fg)] tracking-tight flex-1"
               style={{ fontFamily: "var(--font-display, sans-serif)" }}
             >
               RivalMap
@@ -306,7 +307,7 @@ export default function Sidebar({
             <button
               type="button"
               onClick={() => setIsCollapsed(true)}
-              className="md:hidden w-8 h-8 rounded-xl flex items-center justify-center text-white/40 hover:text-white hover:bg-white/[0.08] transition-colors shrink-0"
+              className="md:hidden w-8 h-8 rounded-xl flex items-center justify-center text-[var(--sidebar-muted)] hover:text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)] transition-colors shrink-0"
               aria-label="Close sidebar"
             >
               <X className="w-4 h-4" />
@@ -320,11 +321,11 @@ export default function Sidebar({
         {/* Workspace */}
         <section className="mb-8">
           {!isCollapsed ? (
-            <div className="px-3 mb-3 text-[10px] font-bold tracking-[0.2em] text-white/30 uppercase">
+            <div className="px-3 mb-3 text-[10px] font-bold tracking-[0.2em] text-[var(--sidebar-subtle)] uppercase">
               Main
             </div>
           ) : (
-            <div className="h-px bg-white/[0.04] mx-2 mb-3" />
+            <div className="h-px bg-[var(--sidebar-border)] mx-2 mb-3" />
           )}
 
           <div className="space-y-0.5">
@@ -338,11 +339,11 @@ export default function Sidebar({
         <section>
           <div className="flex items-center justify-between px-3 mb-3">
             {!isCollapsed ? (
-              <span className="text-[10px] font-bold tracking-[0.2em] text-white/30 uppercase">
+              <span className="text-[10px] font-bold tracking-[0.2em] text-[var(--sidebar-subtle)] uppercase">
                 Intelligence
               </span>
             ) : (
-              <div className="h-px bg-white/[0.04] w-full" />
+              <div className="h-px bg-[var(--sidebar-border)] w-full" />
             )}
           </div>
 
@@ -392,14 +393,14 @@ export default function Sidebar({
       </div>
 
       {/* Footer */}
-      <div className={cn("relative border-t border-white/[0.04] shrink-0 bg-[#0A0708]/40", isCollapsed ? "px-2 py-3" : "px-4 py-4")}>
+      <div className={cn("relative border-t border-[var(--sidebar-border)] shrink-0 bg-[var(--sidebar-footer-bg)]", isCollapsed ? "px-2 py-3" : "px-4 py-4")}>
         {!isCollapsed && isEditing && (
-          <div className="mb-3 rounded-xl border border-[#FF8A65]/20 bg-[#FF8A65]/5 px-3 py-2.5">
+          <div className="mb-3 rounded-xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-3 py-2.5">
             <div className="flex items-start gap-2.5">
-              <GripVertical className="w-4 h-4 text-[#FF8A65] mt-0.5 shrink-0" />
+              <GripVertical className="w-4 h-4 text-[var(--accent)] mt-0.5 shrink-0" />
               <div className="min-w-0">
-                <p className="text-[12px] font-semibold text-white/90">Customize navigation</p>
-                <p className="text-[11px] text-white/40 leading-relaxed mt-1">
+                <p className="text-[12px] font-semibold text-[var(--sidebar-fg)]">Customize navigation</p>
+                <p className="text-[11px] text-[var(--sidebar-muted)] leading-relaxed mt-1">
                   Drag modules into your preferred order.
                 </p>
               </div>
@@ -414,43 +415,43 @@ export default function Sidebar({
           aria-label="Open account details"
           aria-expanded={accountOpen}
           className={cn(
-            "w-full flex items-center rounded-2xl transition-colors hover:bg-white/[0.03] mb-2",
+            "w-full flex items-center rounded-2xl transition-colors hover:bg-[var(--sidebar-hover-bg)] mb-2",
             isCollapsed ? "justify-center h-10" : "px-2 py-2 gap-3",
-            accountOpen && "bg-white/[0.05]"
+            accountOpen && "bg-[var(--sidebar-hover-bg)]"
           )}
           title={isCollapsed ? displayName : undefined}
         >
-          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[#FF8A65] to-[#E64A19] text-white flex items-center justify-center font-bold shrink-0 text-[11px] shadow-sm">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-tr from-[var(--accent)] to-[var(--accent-strong)] text-white flex items-center justify-center font-bold shrink-0 text-[11px] shadow-sm">
             {displayInitials}
           </div>
           {!isCollapsed && (
             <div className="min-w-0 text-left flex-1">
-              <div className="text-[13px] font-semibold text-white/90 truncate leading-tight">
+              <div className="text-[13px] font-semibold text-[var(--sidebar-fg)] truncate leading-tight">
                 {displayName}
               </div>
-              <div className="text-[11px] font-medium text-white/40 truncate capitalize mt-0.5">
+              <div className="text-[11px] font-medium text-[var(--sidebar-muted)] truncate capitalize mt-0.5">
                 {displayRole || "Workspace member"}
               </div>
             </div>
           )}
-          {!isCollapsed && <ChevronRight className="w-4 h-4 text-white/20" />}
+          {!isCollapsed && <ChevronRight className="w-4 h-4 text-[var(--sidebar-subtle)]" />}
         </button>
 
         {accountOpen && (
           <div className={cn(
-            "absolute z-[100] w-56 rounded-xl border border-white/10 bg-[#171113] p-3 shadow-2xl",
+            "absolute z-[100] w-56 rounded-xl border border-[var(--sidebar-border)] bg-white p-3 shadow-xl",
             isCollapsed ? "left-14 bottom-20" : "left-4 right-4 bottom-24"
           )}>
-            <p className="truncate text-[12px] font-extrabold text-white">{displayName}</p>
-            <p className="mt-0.5 text-[10px] text-white/45">{serverUser?.email ?? "Signed-in workspace member"}</p>
-            <p className="mt-2 inline-flex rounded-md bg-white/[0.06] px-2 py-1 text-[10px] font-semibold capitalize text-white/65">
+            <p className="truncate text-[12px] font-extrabold text-[var(--sidebar-fg)]">{displayName}</p>
+            <p className="mt-0.5 text-[10px] text-[var(--sidebar-muted)]">{serverUser?.email ?? "Signed-in workspace member"}</p>
+            <p className="mt-2 inline-flex rounded-md bg-[var(--sidebar-hover-bg)] px-2 py-1 text-[10px] font-semibold capitalize text-[var(--sidebar-muted)]">
               {displayRole || "Workspace member"}
             </p>
-            <div className="mt-3 border-t border-white/10 pt-2">
-              <Link href="/team" onClick={() => setAccountOpen(false)} className="flex items-center justify-between rounded-lg px-2 py-2 text-[11px] font-bold text-white/80 hover:bg-white/[0.06]">
+            <div className="mt-3 border-t border-[var(--sidebar-border)] pt-2">
+              <Link href="/team" onClick={() => setAccountOpen(false)} className="flex items-center justify-between rounded-lg px-2 py-2 text-[11px] font-bold text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]">
                 Manage workspace <ChevronRight className="h-3.5 w-3.5" />
               </Link>
-              <button type="button" onClick={() => setAccountOpen(false)} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-[10px] font-semibold text-white/45 hover:bg-white/[0.06] hover:text-white/80">
+              <button type="button" onClick={() => setAccountOpen(false)} className="mt-1 w-full rounded-lg px-2 py-2 text-left text-[10px] font-semibold text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)]">
                 Close account card
               </button>
             </div>
@@ -464,7 +465,7 @@ export default function Sidebar({
             aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : "Open notifications"}
             onClick={() => setNotificationsOpen(true)}
             className={cn(
-              "relative flex items-center rounded-xl text-white/40 hover:bg-white/[0.03] hover:text-white/80 transition-colors",
+              "relative flex items-center rounded-xl text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] transition-colors",
               isCollapsed ? "justify-center w-full h-10" : "flex-1 h-9 px-3"
             )}
           >
@@ -482,7 +483,7 @@ export default function Sidebar({
             className={cn(
               "flex items-center rounded-xl transition-colors",
               isCollapsed ? "justify-center w-full h-10 mt-1" : "w-9 h-9 justify-center",
-              isEditing ? "bg-[#FF8A65] text-white" : "text-white/40 hover:bg-white/[0.03] hover:text-white/80"
+              isEditing ? "bg-[var(--accent)] text-white" : "text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)]"
             )}
           >
             <Settings className="w-4 h-4" strokeWidth={2} />
@@ -494,7 +495,7 @@ export default function Sidebar({
             <button
               type="button"
               onClick={() => setIsCollapsed(true)}
-              className="flex-1 h-9 flex items-center gap-2 px-3 rounded-xl text-[12px] font-medium text-white/40 hover:bg-white/[0.03] hover:text-white/80 transition-colors hidden md:flex"
+              className="flex-1 h-9 flex items-center gap-2 px-3 rounded-xl text-[12px] font-medium text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] transition-colors hidden md:flex"
             >
               <ChevronLeft className="w-4 h-4" />
               Collapse
@@ -506,8 +507,8 @@ export default function Sidebar({
               className={cn(
                 "h-9 w-9 rounded-xl flex items-center justify-center transition-colors",
                 isEditing
-                  ? "bg-[#FF8A65] text-white"
-                  : "text-white/40 hover:bg-white/[0.03] hover:text-white/80"
+                  ? "bg-[var(--accent)] text-white"
+                  : "text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)]"
               )}
               title="Customize navigation"
               aria-label="Customize navigation"
@@ -522,7 +523,7 @@ export default function Sidebar({
             type="button"
             onClick={() => setIsCollapsed(false)}
             title="Expand sidebar"
-            className="mt-2 w-full h-10 rounded-xl flex items-center justify-center text-white/40 hover:bg-white/[0.03] hover:text-white/80 transition-colors hidden md:flex"
+            className="mt-2 w-full h-10 rounded-xl flex items-center justify-center text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] transition-colors hidden md:flex"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -533,12 +534,12 @@ export default function Sidebar({
             <button
               type="button"
               onClick={resetOrder}
-              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-white/40 hover:text-white/80 transition-colors"
+              className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--sidebar-muted)] hover:text-[var(--sidebar-fg)] transition-colors"
             >
               <RotateCcw className="w-3 h-3" />
               Reset default
             </button>
-            <span className="text-[10px] text-white/30">
+            <span className="text-[10px] text-[var(--sidebar-subtle)]">
               {hasSaved ? "Saved" : "Autosaves"}
             </span>
           </div>
@@ -548,7 +549,7 @@ export default function Sidebar({
           <button
             type="button"
             onClick={() => setIsEditing(false)}
-            className="mt-3 w-full h-8 rounded-lg text-[11px] font-bold text-white/70 hover:bg-white/[0.03] hover:text-white transition-colors border border-white/10"
+            className="mt-3 w-full h-8 rounded-lg text-[11px] font-bold text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] transition-colors border border-[var(--sidebar-border)]"
           >
             Done
           </button>

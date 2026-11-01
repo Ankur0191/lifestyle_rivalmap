@@ -59,7 +59,7 @@ export const SERVICE_AREAS: ServiceArea[] = [
   "digital",
 ];
 
-// Preview coverage only. Values are hypotheses for testing the comparison UI,
+// Preview coverage only. Values illustrate possible positioning for the comparison view,
 // not a verified assessment of any provider. sourcesCount remains zero until evidence is connected.
 const createEntry = (
   companySlug: string,

@@ -132,7 +132,7 @@ export default function AddCompetitorPage() {
       if (!data.domain.trim()) { setError("Company domain is required."); return false; }
       const dom = data.domain.trim().replace(/^https?:\/\//, "").replace(/\/$/, "");
       if (!/^[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(dom)) {
-        setError("Please enter a valid domain (e.g. bureauveritas.com)");
+        setError("Please enter a valid domain (e.g. aspirelifestyles.com)");
         return false;
       }
     }

@@ -74,7 +74,7 @@ export async function resolveTenant(): Promise<TenantInfo | null> {
       // live Hiring/Technology/LinkedIn queries.
       let data = matchedTenant;
       if (!data && subdomain === "demo") {
-        const demoTenantSlug = process.env.NEXT_PUBLIC_DEMO_TENANT_SLUG ?? "bureau-veritas";
+        const demoTenantSlug = process.env.NEXT_PUBLIC_DEMO_TENANT_SLUG ?? "aspire-lifestyles";
         const { data: demoTenant } = await (supabase
           .from("organizations")
           .select("id, name, slug, subdomain")

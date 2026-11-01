@@ -191,14 +191,7 @@ const COMPETITOR_POSITIONS = [
   { angle: 10, radiusFraction: 0.52 },
 ];
 
-const PILL_POSITIONS = [
-  { cx: 10, cy: 20, cat: "Expansion" },
-  { cx: 10, cy: 80, cat: "Hiring" },
-  { cx: 58, cy: 20, cat: "M&A" },
-  { cx: 58, cy: 80, cat: "Financial" },
-  { cx: 34, cy: 8, cat: "Leadership" },
-  { cx: 34, cy: 92, cat: "Sustainability" },
-];
+
 
 // ── Main Component ───────────────────────────────────────────────────────────
 interface CompetitivePulseProps {
@@ -682,57 +675,6 @@ export default function CompetitivePulse({
         })()}
       </svg>
 
-      {/* Floating category pills */}
-      {PILL_POSITIONS.map((pill) => {
-        const cat = getCategoryConfig(pill.cat);
-        const count = categoryMap[pill.cat] ?? 0;
-        const isHov = hoveredCat === pill.cat;
-        return (
-          <div
-            key={pill.cat}
-            className="absolute flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer"
-            style={{
-              left: `${pill.cx}%`, top: `${pill.cy}%`,
-              transform: "translate(-50%, -50%)",
-              background: isHov ? cat.bg : "rgba(255,255,255,0.88)",
-              border: `1px solid ${isHov ? cat.color : "rgba(229,231,235,0.8)"}`,
-              color: isHov ? cat.color : "#6b7280",
-              backdropFilter: "blur(8px)",
-              boxShadow: isHov ? `0 0 14px ${cat.glow}` : "0 1px 4px rgba(0,0,0,0.06)",
-              transition: "all 0.25s ease",
-              zIndex: 10,
-              opacity: count === 0 ? 0.3 : 1,
-              whiteSpace: "nowrap",
-            }}
-            onMouseEnter={() => setHoveredCat(pill.cat)}
-            onMouseLeave={() => setHoveredCat(null)}
-            onClick={() => {
-              setHoveredCat(pill.cat);
-              onSelectSignal?.(pill.cat);
-            }}
-            role="button"
-            tabIndex={0}
-            aria-label={"Filter by " + pill.cat + " signals"}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onSelectSignal?.(pill.cat);
-              }
-            }}
-          >
-            <span
-              style={{
-                width: 6, height: 6, borderRadius: "50%",
-                background: cat.color, display: "inline-block",
-                boxShadow: isHov ? `0 0 6px ${cat.glow}` : "none",
-                transition: "box-shadow 0.25s",
-              }}
-            />
-            {pill.cat}
-          </div>
-        );
-      })}
-
       {/* Global Signal Activity panel */}
       <div
         className="absolute right-3 top-1/2 w-[154px] -translate-y-1/2 rounded-2xl border border-slate-100 p-2.5"
@@ -745,10 +687,11 @@ export default function CompetitivePulse({
           zIndex: 20,
         }}
       >
-        <p className="text-[10px] font-black text-gray-800 uppercase tracking-widest mb-2 leading-tight">
-          Global Signal Activity
-        </p>
-        <div className="space-y-1.5">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[8px] font-black uppercase tracking-[0.13em] text-slate-700">Signal activity</p>
+          <span className="rounded-md bg-violet-50 px-1.5 py-0.5 text-[8px] font-extrabold tabular-nums text-violet-700">{filteredSignals.length}</span>
+        </div>
+        <div className="space-y-1">
           {topCategories.length === 0 ? (
             <p className="text-[10px] text-gray-400">No signals in range</p>
           ) : (

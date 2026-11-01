@@ -1322,9 +1322,9 @@ function eventMeaning(eventType: string) {
   const meanings: Record<string, string> = {
     technology_change: "A monitored web asset changed its detected technology stack.",
     new_finding: "A new intelligence finding was recorded. Inferred findings should be treated as leads, not confirmed facts.",
-    service_facility_discovered: "A potential or supported facility was identified from a source.",
-    service_equipment_discovered: "Service & Experience equipment was found in the monitored company's footprint.",
-    service_evidence_added: "New source evidence was attached to an service capability or equipment record.",
+    service_offer_discovered: "A concierge, travel or lifestyle service proposition was identified from a source.",
+    service_partnership_detected: "A new hospitality, travel, loyalty or experience partnership was identified.",
+    service_evidence_added: "New source evidence was attached to a service or experience finding.",
   };
   return meanings[eventType] ?? "A new intelligence record was added to the monitored company workspace.";
 }

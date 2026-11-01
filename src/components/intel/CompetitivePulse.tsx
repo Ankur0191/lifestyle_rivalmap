@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useEffect, useState, useCallback } from "react";
+import { useMemo, useRef, useEffect, useState } from "react";
 import CompanyLogo from "@/components/ui/CompanyLogo";
 import type { IntelligenceSignal } from "@/lib/types";
 import { normalizeSignalType } from "@/lib/intelligence/normalization";
@@ -188,11 +188,7 @@ type EdgeData = {
   glow: string;
 };
 
-type Particle = {
-  edgeIdx: number;
-  progress: number;
-  speed: number;
-};
+
 
 const COMPETITOR_POSITIONS = [
   { angle: -70, radiusFraction: 0.38 },
@@ -230,8 +226,6 @@ export default function CompetitivePulse({
   const [hoveredNode, setHoveredNode] = useState<string | null>(null);
   const [hoveredCat, setHoveredCat] = useState<string | null>(null);
   const [selectedNodeId, setSelectedNodeId] = useState<string | null>(null);
-  const [particles, setParticles] = useState<Particle[]>([]);
-  const rafRef = useRef<number>(0);
 
   useEffect(() => {
     const el = containerRef.current;
@@ -332,38 +326,6 @@ export default function CompetitivePulse({
         };
       });
   }, [nodeMap, nodes, filteredSignals, primaryCompetitor.slug]);
-
-  // Init / reinit particles when edge count changes
-  useEffect(() => {
-    setParticles(
-      edges.map((_, i) => ({
-        edgeIdx: i,
-        progress: Math.random(),
-        speed: 0.0014 + Math.random() * 0.0012,
-      }))
-    );
-  }, [edges.length]);
-
-  // Animate particles
-  const animate = useCallback(() => {
-    setParticles((prev) => prev.map((p) => ({ ...p, progress: (p.progress + p.speed) % 1 })));
-    rafRef.current = requestAnimationFrame(animate);
-  }, []);
-
-  useEffect(() => {
-    rafRef.current = requestAnimationFrame(animate);
-    return () => cancelAnimationFrame(rafRef.current);
-  }, [animate]);
-
-  function getBezierPoint(x1: number, y1: number, x2: number, y2: number, t: number) {
-    const mx = (x1 + x2) / 2 + (y2 - y1) * 0.25;
-    const my = (y1 + y2) / 2 - (x2 - x1) * 0.25;
-    const u = 1 - t;
-    return {
-      x: u * u * x1 + 2 * u * t * mx + t * t * x2,
-      y: u * u * y1 + 2 * u * t * my + t * t * y2,
-    };
-  }
 
   function getCurvePath(from: NodeData, to: NodeData) {
     const mx = (from.x + to.x) / 2 + (to.y - from.y) * 0.25;
@@ -540,26 +502,28 @@ export default function CompetitivePulse({
           );
         })}
 
-        {/* Particles */}
-        {particles.map((p, pi) => {
-          const edge = edges[p.edgeIdx];
-          if (!edge) return null;
+        {/* Native SVG motion keeps the signal pulses smooth without a
+            React state update on every animation frame. */}
+        {edges.map((edge, index) => {
           const from = nodeMap[edge.fromId];
           const to = nodeMap[edge.toId];
           if (!from || !to) return null;
-          const hl = isEdgeHighlighted(edge);
-          const dim = hasDimming && !hl;
-          if (dim) return null;
-          const pt = getBezierPoint(from.x, from.y, to.x, to.y, p.progress);
+          const dim = hasDimming && !isEdgeHighlighted(edge);
           return (
             <circle
-              key={pi}
-              cx={pt.x} cy={pt.y}
-              r={hl ? 3.5 : 2}
+              key={`signal-pulse-${index}`}
+              r={index % 3 === 0 ? 3 : 2.2}
               fill={edge.color}
-              opacity={hl ? 0.95 : 0.5}
+              opacity={dim ? 0.08 : 0.95}
               filter={`url(#glow-${edge.signalType.replace(/[^a-zA-Z0-9]/g, "")})`}
-            />
+            >
+              <animateMotion
+                path={getCurvePath(from, to)}
+                dur={`${3.6 + (index % 4) * 0.7}s`}
+                begin={`${(index * 0.43) % 2.6}s`}
+                repeatCount="indefinite"
+              />
+            </circle>
           );
         })}
 

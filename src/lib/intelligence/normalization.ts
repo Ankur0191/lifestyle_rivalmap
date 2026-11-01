@@ -138,7 +138,7 @@ export function matchesNormalizedOption(values: unknown[], selected: string): bo
     const family = normalizeSignalType(value);
     if (text === target) return true;
     if (aliases?.some((alias) => text.includes(normalizeSearchText(alias)))) return true;
-    if (lineKeywords.has(target) && text.includes(target === "laboratory" ? "laboratory" : target)) return true;
+    if (lineKeywords.has(target) && text.includes(target)) return true;
     if (target === "product service" && family === "Product") return true;
     if (family === targetFamily && targetFamily !== "Other") return true;
     return false;

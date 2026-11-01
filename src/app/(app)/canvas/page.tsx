@@ -105,8 +105,6 @@ type EvidenceBundle = {
   jobs: QueryResult;
   assets: QueryResult;
   findings: QueryResult;
-  facilities: QueryResult;
-  equipment: QueryResult;
   executives: QueryResult;
   board: QueryResult;
   shareholders: QueryResult;
@@ -303,8 +301,6 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
   const findings = getRows(bundle, "findings");
   const assets = getRows(bundle, "assets");
   const jobs = getRows(bundle, "jobs");
-  const facilities = getRows(bundle, "facilities");
-  const equipment = getRows(bundle, "equipment");
   const executives = getRows(bundle, "executives");
   const board = getRows(bundle, "board");
   const shareholders = getRows(bundle, "shareholders");
@@ -316,7 +312,7 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
 
   const partnershipPattern = /partner|alliance|joint venture|acqui|merger|contract|supplier|collaborat|agreement|customer win|award|distribution deal/i;
   const relationshipPattern = /customer|client|contract|agreement|partner|renewal|service|support|account|customer win|award|loyalty|retention|demand/i;
-  const valuePattern = /new service|new product|launch|expand|expansion|capabilit|certification|innovation|digital|sustainab|solution|accredit|regulatory|growth|results/i;
+  const valuePattern = /new service|new product|launch|expand|expansion|experience|loyalty|concierge|travel|partnership|innovation|digital|sustainab|solution|growth|results/i;
   const costPattern = /cost|expense|capex|opex|capital expenditure|operating expenditure|labor cost|personnel cost|research and development|r&d|investment spend/i;
   const revenuePattern = /revenue|sales|turnover|net sales|segment sales|organic growth|service income/i;
 
@@ -331,24 +327,14 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
       "NEWS",
       row.published_at
     ));
-  equipment.filter((row: any) => /supplier|partner|vendor|provided by|sourced from|manufacturer/i.test(asText(row.relationship)))
-    .forEach((row: any) => addItem(
-      blocks.key_partners,
-      "equipment-partner:" + asText(row.id),
-      [row.manufacturer, row.equipment_name, row.model, row.relationship].map(asText).filter(Boolean).join(" · "),
-      "Industrial equipment inventory",
-      row.source_url,
-      "INDUSTRIAL"
-    ));
-
   // Key activities — company-stated lines plus observed activity and hiring signals.
   businessLines.forEach((line, index) => addItem(blocks.key_activities, "profile-business:" + index, line, "Competitor profile", website, "PROFILE"));
-  const activityFindings = findings.filter((row: any) => /digital|industrial|operational/i.test(asText(row.pillar)) || asText(row.operational_role));
+  const activityFindings = findings.filter((row: any) => /digital|service|experience|lifestyle|loyalty|travel|operational/i.test(asText(row.pillar)) || asText(row.operational_role));
   activityFindings.forEach((row: any) => addItem(
     blocks.key_activities,
     "finding-activity:" + asText(row.id),
     [row.item_name, row.operational_role, row.category, row.description].map(asText).filter(Boolean).join(" · "),
-    asText(row.source_title) || "Technology / industrial intelligence",
+    asText(row.source_title) || "Digital and service intelligence",
     row.source_url,
     "FINDING",
     row.observed_at || row.created_at
@@ -374,7 +360,7 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
     );
   });
 
-  // Key resources — live counts and granular inventory, facilities and leadership.
+  // Key resources — live digital assets, workforce and leadership records.
   if (asText(company.employees)) addItem(blocks.key_resources, "resource-workforce", "Reported workforce: " + asText(company.employees), "Competitor profile", website, "PROFILE");
   addItem(
     blocks.key_resources,
@@ -382,14 +368,6 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
     formatMetric(getCount(bundle, "assets"), "active technology assets detected"),
     "Technology asset inventory",
     website,
-    "LIVE COUNT"
-  );
-  addItem(
-    blocks.key_resources,
-    "resource-facility-count",
-    formatMetric(getCount(bundle, "facilities"), "industrial facilities recorded"),
-    "Industrial facility register",
-    null,
     "LIVE COUNT"
   );
   addItem(
@@ -403,7 +381,7 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
   addItem(
     blocks.key_resources,
     "resource-findings-count",
-    formatMetric(getCount(bundle, "findings"), "technology / industrial findings"),
+    formatMetric(getCount(bundle, "findings"), "digital and service intelligence findings"),
     "Cross-pillar intelligence",
     null,
     "LIVE COUNT"
@@ -442,25 +420,6 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
     "DIGITAL",
     row.last_seen_at
   ));
-  facilities.forEach((row: any) => addItem(
-    blocks.key_resources,
-    "facility:" + asText(row.id),
-    [row.canonical_name, row.facility_type, row.city, row.region, row.country].map(asText).filter(Boolean).join(" · "),
-    asText(row.source_title) || "Industrial facility",
-    row.source_url,
-    "FACILITY",
-    row.last_verified_at || row.last_seen_at
-  ));
-  equipment.forEach((row: any) => addItem(
-    blocks.key_resources,
-    "equipment:" + asText(row.id),
-    [row.equipment_name, row.category, row.manufacturer, row.model, row.quantity ? "Quantity " + asText(row.quantity) : ""].map(asText).filter(Boolean).join(" · "),
-    asText(row.relationship) ? "Equipment inventory · " + asText(row.relationship) : "Equipment inventory",
-    row.source_url,
-    "EQUIPMENT",
-    row.last_verified_at || row.last_seen_at
-  ));
-
   // Value propositions — source claims and product/service-related developments.
   if (asText(company.description)) addItem(blocks.value_propositions, "profile-description", asText(company.description), "Competitor profile", website, "PROFILE");
   events.filter((row: any) => valuePattern.test([row.event_type, row.category, row.title, row.summary].map(asText).join(" ")))
@@ -517,34 +476,18 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
 
   // Channels — direct website plus documented geographic operating footprint.
   if (website) addItem(blocks.channels, "channel-website", "Official website: " + (company.domain || website), "Competitor profile", website, "PROFILE");
-  const facilitiesByCountry = new Map<string, any[]>();
-  facilities.forEach((row: any) => {
-    const country = asText(row.country);
-    if (!country) return;
-    facilitiesByCountry.set(country, [...(facilitiesByCountry.get(country) ?? []), row]);
-  });
-  facilitiesByCountry.forEach((rows, country) => addItem(
-    blocks.channels,
-    "channel-country:" + country.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
-    country + " · " + rows.length + " recorded facilities",
-    "Industrial facility register",
-    rows.find((row: any) => safeUrl(row.source_url))?.source_url,
-    "GEOGRAPHY"
-  ));
   // Customer segments — declared markets, reported segmentations and observed lines.
   markets.forEach((market, index) => addItem(blocks.customer_segments, "market:" + index, market, "Competitor profile · key markets", website, "PROFILE"));
   financialSegments.forEach((row: any) => addItem(
     blocks.customer_segments,
     "segment:" + asText(row.id),
-    [row.segment_name, row.segment_type, row.comparable_tic_category, row.fiscal_year ? "FY " + asText(row.fiscal_year) : ""].map(asText).filter(Boolean).join(" · "),
+    [row.segment_name, row.segment_type, row.fiscal_year ? "FY " + asText(row.fiscal_year) : ""].map(asText).filter(Boolean).join(" · "),
     "Financial segment register",
     null,
     "SEGMENT"
   ));
   const businessLineSignals = [...new Set(events.map((row: any) => asText(row.business_line)).filter(Boolean))];
   businessLineSignals.forEach((line, index) => addItem(blocks.customer_segments, "business-line:" + index, "Observed market / business line: " + line, "Company news and developments", null, "NEWS"));
-  const facilityTypes = [...new Set(facilities.map((row: any) => asText(row.facility_type)).filter(Boolean))];
-  facilityTypes.forEach((type, index) => addItem(blocks.customer_segments, "facility-type:" + index, "Served / operational footprint signal: " + type, "Industrial facility register", null, "FACILITY"));
   findings.filter((row: any) => asText(row.category)).forEach((row: any) => addItem(
     blocks.customer_segments,
     "finding-segment:" + asText(row.id),
@@ -554,7 +497,7 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
     "FINDING"
   ));
 
-  // Cost structure — do not infer cost percentages from hiring or facilities.
+  // Cost structure — do not infer cost percentages from hiring or operating signals.
   financialFacts.filter((row: any) => costPattern.test([row.metric_code, row.metric_name, row.segment_name, row.source_section].map(asText).join(" ")))
     .forEach((row: any) => addItem(
       blocks.cost_structure,
@@ -650,9 +593,7 @@ function emptyBundle(): EvidenceBundle {
     jobs: { ...EMPTY_RESULT },
     assets: { ...EMPTY_RESULT },
     findings: { ...EMPTY_RESULT },
-    facilities: { ...EMPTY_RESULT },
-    equipment: { ...EMPTY_RESULT },
-    executives: { ...EMPTY_RESULT },
+      executives: { ...EMPTY_RESULT },
     board: { ...EMPTY_RESULT },
     shareholders: { ...EMPTY_RESULT },
     notifications: { ...EMPTY_RESULT },
@@ -870,7 +811,7 @@ export default function CanvasPage() {
       setExpandedBlocks({});
       const db = supabaseRef.current;
       const companyIds = [...new Set([activeCompany.slug, activeCompany.external_id].filter(Boolean))] as string[];
-      const [developments, newsEvents, financialFacts, financialSegments, financialGuidance, financialCommentary, jobs, assets, findings, facilities, equipment, executives, board, shareholders, notifications] = await Promise.all([
+      const [developments, newsEvents, financialFacts, financialSegments, financialGuidance, financialCommentary, jobs, assets, findings, executives, board, shareholders, notifications] = await Promise.all([
         runQuery(db.from("developments").select("*", { count: "exact" }).in("company_id", companyIds.length ? companyIds : ["__no_company__"]).order("published_at", { ascending: false }).limit(500)),
         runQuery(db.from("news_events").select("*", { count: "exact" }).in("company_id", companyIds.length ? companyIds : ["__no_company__"]).order("created_at", { ascending: false }).limit(500)),
         runQuery(db.from("financial_facts").select("*", { count: "exact" }).eq("competitor_id", activeCompany.id).order("fiscal_year", { ascending: false }).limit(500)),
@@ -880,8 +821,6 @@ export default function CanvasPage() {
         runQuery(db.from("hiring_jobs").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).eq("is_active", true).order("last_changed_at", { ascending: false }).limit(1000)),
         runQuery(db.from("technology_assets").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).eq("is_active", true).order("last_seen_at", { ascending: false }).limit(1000)),
         runQuery(db.from("technology_intelligence_findings").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).order("confidence", { ascending: false }).limit(1000)),
-        runQuery(db.from("industrial_facilities").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).order("last_seen_at", { ascending: false }).limit(1000)),
-        runQuery(db.from("industrial_equipment_inventory").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).order("last_seen_at", { ascending: false }).limit(1000)),
         runQuery(db.from("governance_executives").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).order("updated_at", { ascending: false }).limit(300)),
         runQuery(db.from("governance_board_members").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).order("updated_at", { ascending: false }).limit(300)),
         runQuery(db.from("governance_shareholders").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).order("updated_at", { ascending: false }).limit(300)),
@@ -913,8 +852,6 @@ export default function CanvasPage() {
         jobs,
         assets,
         findings,
-        facilities,
-        equipment,
         executives,
         board,
         shareholders,
@@ -1145,7 +1082,7 @@ export default function CanvasPage() {
       { label: "News & developments", value: getCount(bundle, "developments") + getCount(bundle, "newsEvents"), icon: FileText },
       { label: "Active hiring", value: getCount(bundle, "jobs"), icon: Users },
       { label: "Tech assets", value: getCount(bundle, "assets"), icon: Cpu },
-      { label: "Facilities & equipment", value: getCount(bundle, "facilities") + getCount(bundle, "equipment"), icon: MapPin },
+      { label: "Service & experience signals", value: getCount(bundle, "findings"), icon: Sparkles },
       { label: "Financial records", value: financialCount, icon: CircleDollarSign },
     ];
   }, [bundle]);

@@ -191,14 +191,7 @@ const COMPETITOR_POSITIONS = [
   { angle: 10, radiusFraction: 0.52 },
 ];
 
-const PILL_POSITIONS = [
-  { cx: 10, cy: 20, cat: "Expansion" },
-  { cx: 12, cy: 65, cat: "Hiring" },
-  { cx: 84, cy: 18, cat: "M&A" },
-  { cx: 82, cy: 65, cat: "Financial" },
-  { cx: 50, cy: 6, cat: "Leadership" },
-  { cx: 50, cy: 93, cat: "Sustainability" },
-];
+
 
 // ── Main Component ───────────────────────────────────────────────────────────
 interface CompetitivePulseProps {
@@ -269,7 +262,9 @@ export default function CompetitivePulse({
   }, [filteredSignals]);
 
   const { w, h } = dims;
-  const cx = w * 0.46;
+  // Reserve a quiet lane on the right for the activity legend. The network
+  // stays inside the remaining canvas rather than expanding underneath it.
+  const cx = w * 0.36;
   const cy = h * 0.50;
 
   const nodes = useMemo<NodeData[]>(() => {
@@ -284,14 +279,14 @@ export default function CompetitivePulse({
     }];
     competitors.slice(0, 10).forEach((comp, i) => {
       const pos = COMPETITOR_POSITIONS[i % COMPETITOR_POSITIONS.length];
-      const rad = Math.min(w, h) * pos.radiusFraction;
+      const rad = Math.min(w * 0.32, h * 0.35) * (pos.radiusFraction / 0.4);
       const angle = (pos.angle * Math.PI) / 180;
       const sig = signalMap[comp.slug];
       list.push({
         id: comp.slug, slug: comp.slug, name: comp.name,
         x: cx + rad * Math.cos(angle),
         y: cy + rad * Math.sin(angle),
-        radius: 20 + (sig?.count ?? 0) * 2,
+        radius: 18 + Math.min(sig?.count ?? 0, 7) * 1.1,
         isPrimary: false,
         signalCount: sig?.count ?? 0,
         topSignalType: sig?.topType ?? "",
@@ -378,7 +373,7 @@ export default function CompetitivePulse({
   };
 
   const hasDimming = !!hoveredNode || !!hoveredCat;
-  const globeSize = Math.min(w, h) * 0.88;
+  const globeSize = Math.min(w, h) * 0.76;
   const topCategories = SIGNAL_CATEGORIES.filter((c) => (categoryMap[c.key] ?? 0) > 0);
   const selectedNode = selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) : null;
 
@@ -387,7 +382,7 @@ export default function CompetitivePulse({
       ref={containerRef}
       className="relative w-full h-full overflow-hidden select-none"
       data-time-filter={timeFilter}
-      style={{ minHeight: 280 }}
+      style={{ minHeight: 340 }}
     >
       {selectedNode && (
         <div className="absolute left-3 top-3 z-30 w-[min(260px,calc(100%-24px))] rounded-xl border border-violet-100 bg-white/95 p-3 shadow-lg backdrop-blur">
@@ -680,72 +675,23 @@ export default function CompetitivePulse({
         })()}
       </svg>
 
-      {/* Floating category pills */}
-      {PILL_POSITIONS.map((pill) => {
-        const cat = getCategoryConfig(pill.cat);
-        const count = categoryMap[pill.cat] ?? 0;
-        const isHov = hoveredCat === pill.cat;
-        return (
-          <div
-            key={pill.cat}
-            className="absolute flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold cursor-pointer"
-            style={{
-              left: `${pill.cx}%`, top: `${pill.cy}%`,
-              transform: "translate(-50%, -50%)",
-              background: isHov ? cat.bg : "rgba(255,255,255,0.88)",
-              border: `1px solid ${isHov ? cat.color : "rgba(229,231,235,0.8)"}`,
-              color: isHov ? cat.color : "#6b7280",
-              backdropFilter: "blur(8px)",
-              boxShadow: isHov ? `0 0 14px ${cat.glow}` : "0 1px 4px rgba(0,0,0,0.06)",
-              transition: "all 0.25s ease",
-              zIndex: 10,
-              opacity: count === 0 ? 0.3 : 1,
-              whiteSpace: "nowrap",
-            }}
-            onMouseEnter={() => setHoveredCat(pill.cat)}
-            onMouseLeave={() => setHoveredCat(null)}
-            onClick={() => {
-              setHoveredCat(pill.cat);
-              onSelectSignal?.(pill.cat);
-            }}
-            role="button"
-            tabIndex={0}
-            aria-label={"Filter by " + pill.cat + " signals"}
-            onKeyDown={(event) => {
-              if (event.key === "Enter" || event.key === " ") {
-                event.preventDefault();
-                onSelectSignal?.(pill.cat);
-              }
-            }}
-          >
-            <span
-              style={{
-                width: 6, height: 6, borderRadius: "50%",
-                background: cat.color, display: "inline-block",
-                boxShadow: isHov ? `0 0 6px ${cat.glow}` : "none",
-                transition: "box-shadow 0.25s",
-              }}
-            />
-            {pill.cat}
-          </div>
-        );
-      })}
-
       {/* Global Signal Activity panel */}
       <div
-        className="absolute bottom-3 right-3 rounded-xl border border-gray-100 p-3"
+        className="absolute right-3 top-1/2 w-[154px] -translate-y-1/2 rounded-2xl border border-slate-100 p-2.5"
         style={{
           background: "rgba(255,255,255,0.93)",
           backdropFilter: "blur(14px)",
-          minWidth: 170,
-          boxShadow: "0 4px 24px rgba(160,90,255,0.09), 0 1px 6px rgba(0,0,0,0.06)",
+          minWidth: 148,
+          maxWidth: 154,
+          boxShadow: "0 8px 28px rgba(31,41,55,0.07), 0 1px 5px rgba(0,0,0,0.035)",
           zIndex: 20,
         }}
       >
-        <p className="text-[10px] font-black text-gray-800 uppercase tracking-widest mb-2 leading-tight">
-          Global Signal Activity
-        </p>
-        <div className="space-y-1.5">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <p className="text-[8px] font-black uppercase tracking-[0.13em] text-slate-700">Signal activity</p>
+          <span className="rounded-md bg-violet-50 px-1.5 py-0.5 text-[8px] font-extrabold tabular-nums text-violet-700">{filteredSignals.length}</span>
+        </div>
+        <div className="space-y-1">
           {topCategories.length === 0 ? (
             <p className="text-[10px] text-gray-400">No signals in range</p>
           ) : (
@@ -755,7 +701,7 @@ export default function CompetitivePulse({
               return (
                 <div
                   key={cat.key}
-                  className="flex items-center justify-between gap-3 cursor-pointer rounded-md px-1 py-0.5"
+                  className="flex items-center justify-between gap-2 cursor-pointer rounded-md px-1 py-1"
                   style={{
                     background: isHov ? cat.bg : "transparent",
                     transition: "background 0.2s",
@@ -782,9 +728,9 @@ export default function CompetitivePulse({
                         flexShrink: 0, transition: "box-shadow 0.2s",
                       }}
                     />
-                    <span className="text-[10px] font-semibold text-gray-600">{cat.key}</span>
+                    <span className="truncate text-[9px] font-semibold text-slate-600">{cat.key}</span>
                   </div>
-                  <span className="text-[10px] font-black" style={{ color: cat.color }}>
+                  <span className="text-[9px] font-black tabular-nums" style={{ color: cat.color }}>
                     {count}
                   </span>
                 </div>

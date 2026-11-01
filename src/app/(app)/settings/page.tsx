@@ -146,7 +146,8 @@ export default function WorkspaceSettingsPage() {
     const next = current.includes(id)
       ? current.length > 1 ? current.filter((item) => item !== id) : current
       : [...current, id];
-    update({ [key]: next } as Pick<WorkspaceSettings, typeof key>);
+    if (key === "serviceLines") update({ serviceLines: next });
+    else update({ geographies: next });
   };
 
   const chooseTheme = (theme: WorkspaceThemeId) => {
@@ -163,7 +164,11 @@ export default function WorkspaceSettingsPage() {
       const next = normalizeWorkspaceSettings(response.settings);
       setSettings(next);
       setPersistence(response.persistence);
-      window.localStorage.setItem("rivalmap:workspace-settings-cache", JSON.stringify(next));
+      try {
+        window.localStorage.setItem("rivalmap:workspace-settings-cache", JSON.stringify(next));
+      } catch {
+        // Workspace persistence succeeds even when browser storage is disabled.
+      }
       applyWorkspaceTheme(next.theme);
       setSaved(true);
     } catch (cause) {

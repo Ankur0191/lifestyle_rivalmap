@@ -21,8 +21,8 @@ import {
   Clock3,
   Cpu,
   ExternalLink,
-  Factory,
   RotateCcw,
+  Sparkles,
   SlidersHorizontal,
   Trash2,
   Volume2,
@@ -41,7 +41,7 @@ type SoundPreset = "chime" | "soft" | "pulse";
 type TrayFilter = "all" | "unread" | "reminders" | "dismissed";
 
 type CompetitorReference = { name: string; domain: string | null };
-type PillarUnreadCounts = Record<"digital" | "industrial" | "operational", number>;
+type PillarUnreadCounts = Record<"digital" | "service" | "operational", number>;
 
 type NotificationContextValue = {
   notifications: IntelligenceNotificationRow[];
@@ -117,12 +117,12 @@ function reminderDateLabel(value: string) {
 
 function pillarLabel(pillar: IntelligenceNotificationRow["pillar"]) {
   if (pillar === "digital") return "Digital";
-  if (pillar === "industrial") return "Industrial";
+  if (pillar === "service") return "Service & Experience";
   return "Operational";
 }
 
 function PillarIcon({ pillar }: { pillar: IntelligenceNotificationRow["pillar"] }) {
-  if (pillar === "industrial") return <Factory className="h-4 w-4" />;
+  if (pillar === "service") return <Sparkles className="h-4 w-4" />;
   if (pillar === "operational") return <Activity className="h-4 w-4" />;
   return <Cpu className="h-4 w-4" />;
 }
@@ -134,7 +134,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const [competitorsById, setCompetitorsById] = useState<Record<string, CompetitorReference>>({});
   const [unreadCountsByPillar, setUnreadCountsByPillar] = useState<PillarUnreadCounts>({
     digital: 0,
-    industrial: 0,
+    service: 0,
     operational: 0,
   });
   const [dataOrganizationId, setDataOrganizationId] = useState<string | null>(null);
@@ -281,7 +281,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const supabase = createClient();
 
     async function loadRecentNotifications() {
-      const pillars = ["digital", "industrial", "operational"] as const;
+      const pillars = ["digital", "service", "operational"] as const;
       const userStateQuery = activeUserId
         ? supabase
             .from("intelligence_notification_user_state")
@@ -326,7 +326,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Query each pillar independently so an industrial scan burst never hides digital or operational signals.
+      // Query each pillar independently so an service scan burst never hides digital or operational signals.
       const recentNotifications = listResults
         .flatMap((result) => (result.data ?? []) as IntelligenceNotificationRow[])
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -353,7 +353,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       for (const state of stateRows) userStateMap[state.notification_id] = state;
       const unreadByPillar: PillarUnreadCounts = {
         digital: unreadResults[0].error ? 0 : (unreadResults[0].count ?? 0),
-        industrial: unreadResults[1].error ? 0 : (unreadResults[1].count ?? 0),
+        service: unreadResults[1].error ? 0 : (unreadResults[1].count ?? 0),
         operational: unreadResults[2].error ? 0 : (unreadResults[2].count ?? 0),
       };
       // Dismissal is per-user: subtract only that user's dismissed unread rows from the shared totals.
@@ -374,7 +374,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       setCompetitorsById(competitorMap);
       setDataOrganizationId(activeOrganizationId);
       setUnreadCountsByPillar(unreadByPillar);
-      setUnreadCount(unreadByPillar.digital + unreadByPillar.industrial + unreadByPillar.operational);
+      setUnreadCount(unreadByPillar.digital + unreadByPillar.service + unreadByPillar.operational);
       if (competitorsResult.error) {
         setConnectionMessage("Alerts are live; company labels could not be loaded: " + competitorsResult.error.message);
       }
@@ -396,13 +396,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           if (!alive) return;
           const notification = payload.new as IntelligenceNotificationRow;
           setNotifications((current) => {
-            // Keep a separate rolling window per pillar so live industrial bursts
+            // Keep a separate rolling window per pillar so live service bursts
             // cannot erase the Digital or Operational history from the active feed.
             const merged = [
               notification,
               ...current.filter((item) => item.id !== notification.id),
             ];
-            const pillarWindows = (["digital", "industrial", "operational"] as const).flatMap((pillar) =>
+            const pillarWindows = (["digital", "service", "operational"] as const).flatMap((pillar) =>
               merged
                 .filter((item) => item.pillar === pillar)
                 .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -582,7 +582,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       current.map((item) => item.is_new ? { ...item, is_new: false, read_at: readAt } : item)
     );
     setUnreadCount(0);
-    setUnreadCountsByPillar({ digital: 0, industrial: 0, operational: 0 });
+    setUnreadCountsByPillar({ digital: 0, service: 0, operational: 0 });
 
     const supabase = createClient();
     const { error } = await supabase
@@ -680,7 +680,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const workspaceUnreadCountsByPillar: PillarUnreadCounts =
     hasActiveWorkspace && dataOrganizationId === organizationId
       ? unreadCountsByPillar
-      : { digital: 0, industrial: 0, operational: 0 };
+      : { digital: 0, service: 0, operational: 0 };
   const workspaceCompetitorsById =
     hasActiveWorkspace && dataOrganizationId === organizationId ? competitorsById : {};
   const workspaceNotificationUserStates =
@@ -1087,7 +1087,7 @@ function FloatingNotificationBubble() {
               <div className="px-6 py-14 text-center">
                 <Bell className="mx-auto h-7 w-7 text-gray-200" />
                 <p className="mt-3 text-sm font-extrabold text-gray-700">You’re all caught up</p>
-                <p className="mt-1 text-xs text-gray-400">New technology, industrial, and operational findings will appear here.</p>
+                <p className="mt-1 text-xs text-gray-400">New digital, service and operational findings will appear here.</p>
               </div>
             ) : notifications.filter((notification) => {
               const personalState = notificationUserStates[notification.id];
@@ -1122,7 +1122,7 @@ function FloatingNotificationBubble() {
               >
                 <div className="flex items-start gap-2.5">
                   <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                    notification.pillar === "industrial"
+                    notification.pillar === "service"
                       ? "bg-amber-50 text-amber-700"
                       : notification.pillar === "operational"
                         ? "bg-sky-50 text-sky-700"
@@ -1316,15 +1316,15 @@ function FloatingNotificationBubble() {
   );
 }
 
-type FeedFilter = "all" | "digital" | "industrial" | "operational";
+type FeedFilter = "all" | "digital" | "service" | "operational";
 
 function eventMeaning(eventType: string) {
   const meanings: Record<string, string> = {
     technology_change: "A monitored web asset changed its detected technology stack.",
     new_finding: "A new intelligence finding was recorded. Inferred findings should be treated as leads, not confirmed facts.",
-    industrial_facility_discovered: "A potential or supported facility was identified from a source.",
-    industrial_equipment_discovered: "Industrial equipment was found in the monitored company's footprint.",
-    industrial_evidence_added: "New source evidence was attached to an industrial capability or equipment record.",
+    service_facility_discovered: "A potential or supported facility was identified from a source.",
+    service_equipment_discovered: "Service & Experience equipment was found in the monitored company's footprint.",
+    service_evidence_added: "New source evidence was attached to an service capability or equipment record.",
   };
   return meanings[eventType] ?? "A new intelligence record was added to the monitored company workspace.";
 }
@@ -1335,12 +1335,12 @@ export function TechnologyNotificationFeed() {
 
   const filteredNotifications = notifications.filter((item) => {
     if (filter === "digital") return item.pillar === "digital";
-    if (filter === "industrial") return item.pillar === "industrial";
+    if (filter === "service") return item.pillar === "service";
     if (filter === "operational") return item.pillar === "operational";
     return true;
   });
   const items = filter === "all"
-    ? (["digital", "industrial", "operational"] as const)
+    ? (["digital", "service", "operational"] as const)
         .flatMap((pillar) => filteredNotifications
           .filter((item) => item.pillar === pillar)
           .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
@@ -1360,7 +1360,7 @@ export function TechnologyNotificationFeed() {
             <div>
               <h2 className="text-[13px] font-extrabold text-gray-900">Live competitive signals</h2>
               <p className="mt-0.5 text-[10px] font-medium text-gray-400">
-                Digital footprint, industrial capacity, and operational intelligence — separated by pillar
+                Digital platforms, service experiences and operational intelligence — separated by pillar
               </p>
             </div>
           </div>
@@ -1369,7 +1369,7 @@ export function TechnologyNotificationFeed() {
           {([
             ["all", "All", unreadCount],
             ["digital", "Digital", unreadCountsByPillar.digital],
-            ["industrial", "Industrial", unreadCountsByPillar.industrial],
+            ["service", "Service & Experience", unreadCountsByPillar.service],
             ["operational", "Operational", unreadCountsByPillar.operational],
           ] as const).map(([value, label, count]) => (
             <button
@@ -1393,7 +1393,7 @@ export function TechnologyNotificationFeed() {
             {unreadCount > 0 ? unreadCount.toLocaleString() + " unread workspace alerts" : "No unread alerts"}
           </span>
           <span className="mt-0.5 block text-[9px] text-gray-400">
-            Digital = website stack and changes · Industrial = facilities and equipment · Operational = how a company operates
+            Digital = website platforms and changes · Service & Experience = concierge, travel, loyalty and member propositions · Operational = how a provider delivers its services
           </span>
         </div>
         <span className={`inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider ${
@@ -1425,7 +1425,7 @@ export function TechnologyNotificationFeed() {
               item.is_new ? "bg-violet-50/25" : ""
             }`}>
               <span className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ${
-                item.pillar === "industrial" ? "bg-amber-50 text-amber-700" : item.pillar === "operational" ? "bg-sky-50 text-sky-700" : "bg-violet-50 text-violet-700"
+                item.pillar === "service" ? "bg-amber-50 text-amber-700" : item.pillar === "operational" ? "bg-sky-50 text-sky-700" : "bg-violet-50 text-violet-700"
               }`}>
                 <PillarIcon pillar={item.pillar} />
               </span>

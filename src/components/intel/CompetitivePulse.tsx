@@ -193,11 +193,11 @@ const COMPETITOR_POSITIONS = [
 
 const PILL_POSITIONS = [
   { cx: 10, cy: 20, cat: "Expansion" },
-  { cx: 12, cy: 65, cat: "Hiring" },
-  { cx: 84, cy: 18, cat: "M&A" },
-  { cx: 82, cy: 65, cat: "Financial" },
-  { cx: 50, cy: 6, cat: "Leadership" },
-  { cx: 50, cy: 93, cat: "Sustainability" },
+  { cx: 10, cy: 80, cat: "Hiring" },
+  { cx: 58, cy: 20, cat: "M&A" },
+  { cx: 58, cy: 80, cat: "Financial" },
+  { cx: 34, cy: 8, cat: "Leadership" },
+  { cx: 34, cy: 92, cat: "Sustainability" },
 ];
 
 // ── Main Component ───────────────────────────────────────────────────────────
@@ -269,7 +269,9 @@ export default function CompetitivePulse({
   }, [filteredSignals]);
 
   const { w, h } = dims;
-  const cx = w * 0.46;
+  // Reserve a quiet lane on the right for the activity legend. The network
+  // stays inside the remaining canvas rather than expanding underneath it.
+  const cx = w * 0.36;
   const cy = h * 0.50;
 
   const nodes = useMemo<NodeData[]>(() => {
@@ -284,14 +286,14 @@ export default function CompetitivePulse({
     }];
     competitors.slice(0, 10).forEach((comp, i) => {
       const pos = COMPETITOR_POSITIONS[i % COMPETITOR_POSITIONS.length];
-      const rad = Math.min(w, h) * pos.radiusFraction;
+      const rad = Math.min(w * 0.32, h * 0.35) * (pos.radiusFraction / 0.4);
       const angle = (pos.angle * Math.PI) / 180;
       const sig = signalMap[comp.slug];
       list.push({
         id: comp.slug, slug: comp.slug, name: comp.name,
         x: cx + rad * Math.cos(angle),
         y: cy + rad * Math.sin(angle),
-        radius: 20 + (sig?.count ?? 0) * 2,
+        radius: 18 + Math.min(sig?.count ?? 0, 7) * 1.1,
         isPrimary: false,
         signalCount: sig?.count ?? 0,
         topSignalType: sig?.topType ?? "",
@@ -378,7 +380,7 @@ export default function CompetitivePulse({
   };
 
   const hasDimming = !!hoveredNode || !!hoveredCat;
-  const globeSize = Math.min(w, h) * 0.88;
+  const globeSize = Math.min(w, h) * 0.76;
   const topCategories = SIGNAL_CATEGORIES.filter((c) => (categoryMap[c.key] ?? 0) > 0);
   const selectedNode = selectedNodeId ? nodes.find((node) => node.id === selectedNodeId) : null;
 
@@ -387,7 +389,7 @@ export default function CompetitivePulse({
       ref={containerRef}
       className="relative w-full h-full overflow-hidden select-none"
       data-time-filter={timeFilter}
-      style={{ minHeight: 280 }}
+      style={{ minHeight: 340 }}
     >
       {selectedNode && (
         <div className="absolute left-3 top-3 z-30 w-[min(260px,calc(100%-24px))] rounded-xl border border-violet-100 bg-white/95 p-3 shadow-lg backdrop-blur">
@@ -733,12 +735,13 @@ export default function CompetitivePulse({
 
       {/* Global Signal Activity panel */}
       <div
-        className="absolute bottom-3 right-3 rounded-xl border border-gray-100 p-3"
+        className="absolute right-3 top-1/2 w-[154px] -translate-y-1/2 rounded-2xl border border-slate-100 p-2.5"
         style={{
           background: "rgba(255,255,255,0.93)",
           backdropFilter: "blur(14px)",
-          minWidth: 170,
-          boxShadow: "0 4px 24px rgba(160,90,255,0.09), 0 1px 6px rgba(0,0,0,0.06)",
+          minWidth: 148,
+          maxWidth: 154,
+          boxShadow: "0 8px 28px rgba(31,41,55,0.07), 0 1px 5px rgba(0,0,0,0.035)",
           zIndex: 20,
         }}
       >
@@ -755,7 +758,7 @@ export default function CompetitivePulse({
               return (
                 <div
                   key={cat.key}
-                  className="flex items-center justify-between gap-3 cursor-pointer rounded-md px-1 py-0.5"
+                  className="flex items-center justify-between gap-2 cursor-pointer rounded-md px-1 py-1"
                   style={{
                     background: isHov ? cat.bg : "transparent",
                     transition: "background 0.2s",
@@ -782,9 +785,9 @@ export default function CompetitivePulse({
                         flexShrink: 0, transition: "box-shadow 0.2s",
                       }}
                     />
-                    <span className="text-[10px] font-semibold text-gray-600">{cat.key}</span>
+                    <span className="truncate text-[9px] font-semibold text-slate-600">{cat.key}</span>
                   </div>
-                  <span className="text-[10px] font-black" style={{ color: cat.color }}>
+                  <span className="text-[9px] font-black tabular-nums" style={{ color: cat.color }}>
                     {count}
                   </span>
                 </div>

@@ -17,7 +17,8 @@ const QUICK_LINKS = [
   { label: "Governance & leadership", href: "/governance", keywords: "board executives shareholders" },
   { label: "Financial intelligence", href: "/financials", keywords: "revenue finance results disclosures" },
   { label: "Talent & workforce", href: "/hiring", keywords: "jobs recruitment linkedin talent" },
-  { label: "Digital & technology", href: "/technology", keywords: "technology platform software AI" },
+  { label: "Digital & experience intelligence", href: "/technology", keywords: "technology concierge platforms digital experience" },
+  { label: "Workspace settings", href: "/settings", keywords: "theme priorities monitoring service lines alerts" },
   { label: "Team & workspace", href: "/team", keywords: "workspace users members" },
 ];
 
@@ -194,7 +195,7 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
               {serverUser?.member?.organizationId ? "My Organization" : "Aspire Lifestyles"}
             </span>
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wide leading-none">
-              Workspace · Manage team
+              Workspace · Manage settings and team
             </span>
           </div>
           <ArrowUpRight className="h-3.5 w-3.5 text-slate-300" />

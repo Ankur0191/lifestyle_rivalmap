@@ -24,6 +24,7 @@ const SIGNAL_CATEGORIES = [
   { key: "Leadership", color: "#EABD71", glow: "rgba(234,189,113,0.38)", bg: "rgba(234,189,113,0.10)" },
   { key: "Sustainability", color: "#69D8B2", glow: "rgba(105,216,178,0.38)", bg: "rgba(105,216,178,0.10)" },
   { key: "Partnership", color: "#B59AFF", glow: "rgba(181,154,255,0.38)", bg: "rgba(181,154,255,0.10)" },
+  { key: "Service / Experience", color: "#FF9EAB", glow: "rgba(255,158,171,0.38)", bg: "rgba(255,158,171,0.10)" },
   { key: "Regulation", color: "#77C7DC", glow: "rgba(119,199,220,0.38)", bg: "rgba(119,199,220,0.10)" },
   { key: "Product", color: "#FF9EAB", glow: "rgba(255,158,171,0.38)", bg: "rgba(255,158,171,0.10)" },
   { key: "Contract", color: "#9EADFF", glow: "rgba(158,173,255,0.38)", bg: "rgba(158,173,255,0.10)" },
@@ -39,7 +40,8 @@ function displayCategoryLabel(key: string) {
     Sustainability: "ESG & impact",
     Partnership: "Partnerships",
     Regulation: "Regulatory",
-    Product: "Service innovation",
+    "Service / Experience": "Service innovation",
+    Product: "New offerings",
     Contract: "Client wins",
   };
   return labels[key] ?? key;
@@ -256,7 +258,7 @@ export default function CompetitivePulse({
     const map: Record<string, { count: number; topType: string }> = {};
     for (const sig of filteredSignals) {
       const slug = sig.company.slug;
-      if (!map[slug]) map[slug] = { count: 0, topType: sig.type };
+      if (!map[slug]) map[slug] = { count: 0, topType: normalizeSignalType(sig.type, sig.category) };
       map[slug].count++;
     }
     return map;
@@ -318,10 +320,11 @@ export default function CompetitivePulse({
       .filter((n) => !n.isPrimary && n.signalCount > 0)
       .map((n) => {
         const sig = filteredSignals.find((s) => s.company.slug === n.id);
-        const cat = getCategoryConfig(sig?.type ?? "");
+        const signalType = normalizeSignalType(sig?.type, sig?.category);
+        const cat = getCategoryConfig(signalType);
         return {
           fromId: primaryCompetitor.slug, toId: n.id,
-          signalType: normalizeSignalType(sig?.type, sig?.category),
+          signalType,
           color: cat.color, glow: cat.glow,
         };
       });

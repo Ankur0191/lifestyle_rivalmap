@@ -1,6 +1,6 @@
--- Create live workspace notifications when a new competitive development is ingested.
--- Each event is emitted only to organizations that track the matching competitor.
--- Existing history is intentionally not backfilled as a burst of "new" alerts.
+-- Create live workspace notifications when a competitive development is ingested.
+-- New alerts are classified for a concierge, loyalty, travel and lifestyle provider context.
+-- Existing notification history is not replayed.
 
 create or replace function public.notify_on_development_insert()
 returns trigger
@@ -18,10 +18,10 @@ begin
     regexp_replace(trim(coalesce(new.company_name, '')), '[^a-zA-Z0-9]+', '-', 'g')
   );
 
-  if source_text ~ '(digital|technology|software|cyber|artificial intelligence|automation|cloud|saas)' then
+  if source_text ~ '(digital|technology|software|cyber|artificial intelligence|automation|cloud|saas|mobile app|platform)' then
     notification_pillar := 'digital';
-  elsif source_text ~ '(industrial|manufactur|factory|facilit(y|ies)|laborator|testing|inspection|equipment|machiner|plant|production|asset integrity|calibration|material testing|technical assurance)' then
-    notification_pillar := 'industrial';
+  elsif source_text ~ '(concierge|lifestyle|travel|loyalty|member(ship)?|experience|hospitality|cardholder|premium|benefit|reward|partnership|wellness|dining|booking|fulfilment|fulfillment|customer service|personalisation|personalization|travel management)' then
+    notification_pillar := 'service';
   else
     notification_pillar := 'operational';
   end if;

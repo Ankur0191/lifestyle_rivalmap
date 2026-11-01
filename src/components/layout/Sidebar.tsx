@@ -434,7 +434,7 @@ export default function Sidebar({
               </div>
             </div>
           )}
-          {!isCollapsed && <ChevronRight className="w-4 h-4 text-white/20" />}
+          {!isCollapsed && <ChevronRight className="w-4 h-4 text-[var(--sidebar-subtle)]" />}
         </button>
 
         {accountOpen && (
@@ -495,7 +495,7 @@ export default function Sidebar({
             <button
               type="button"
               onClick={() => setIsCollapsed(true)}
-              className="flex-1 h-9 flex items-center gap-2 px-3 rounded-xl text-[12px] font-medium text-white/40 hover:bg-white/[0.03] hover:text-white/80 transition-colors hidden md:flex"
+              className="flex-1 h-9 flex items-center gap-2 px-3 rounded-xl text-[12px] font-medium text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] transition-colors hidden md:flex"
             >
               <ChevronLeft className="w-4 h-4" />
               Collapse
@@ -523,7 +523,7 @@ export default function Sidebar({
             type="button"
             onClick={() => setIsCollapsed(false)}
             title="Expand sidebar"
-            className="mt-2 w-full h-10 rounded-xl flex items-center justify-center text-white/40 hover:bg-white/[0.03] hover:text-white/80 transition-colors hidden md:flex"
+            className="mt-2 w-full h-10 rounded-xl flex items-center justify-center text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] transition-colors hidden md:flex"
           >
             <ChevronRight className="w-4 h-4" />
           </button>

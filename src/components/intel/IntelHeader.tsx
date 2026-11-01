@@ -193,7 +193,7 @@ export default function IntelHeader({
       <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.91fr)_minmax(0,1.09fr)]">
         {/* Editorial command panel */}
         <section className="relative flex min-w-0 flex-col justify-between gap-7 overflow-visible bg-[linear-gradient(145deg,#ffffff_0%,#fbfaff_58%,#f7f9ff_100%)] px-5 py-6 sm:px-7 xl:px-9 xl:py-8">
-          <div className="pointer-events-none absolute bottom-0 left-0 top-0 w-[3px] bg-gradient-to-b from-violet-500 via-[var(--accent)] to-teal-400" />
+          <div aria-hidden="true" className="rivalmap-command-brush pointer-events-none absolute bottom-0 left-0 top-0" />
           <div className="pointer-events-none absolute right-0 top-0 h-44 w-44 rounded-full bg-violet-100/40 blur-3xl" />
 
           <div className="relative space-y-5">
@@ -215,7 +215,7 @@ export default function IntelHeader({
               <h1 className="font-display text-[38px] font-extrabold leading-[0.98] tracking-[-0.055em] text-[#12172B] sm:text-[46px] xl:text-[50px]">
                 {titleLead || title}
                 {titleAccent && (
-                  <span className="mt-1 block bg-gradient-to-r from-[var(--accent-strong)] via-violet-600 to-[#18A995] bg-clip-text text-transparent">
+                  <span className="rivalmap-blue-brush mt-1 block w-fit pb-1">
                     {titleAccent}<span className="text-[var(--accent)]">.</span>
                   </span>
                 )}

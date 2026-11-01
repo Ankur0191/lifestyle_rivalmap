@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { Activity, ArrowUpRight, Search, Save, Download, TrendingUp, Users, Layers, X, Radar } from "lucide-react";
+import { ArrowUpRight, Search, Save, Download, TrendingUp, Users, Layers, X, Radar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TIME_FILTERS } from "@/lib/constants";
 import dynamic from "next/dynamic";

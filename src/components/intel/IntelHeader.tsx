@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { ArrowUpRight, Search, Save, Download, TrendingUp, Users, Layers, X } from "lucide-react";
+import { Activity, ArrowUpRight, Search, Save, Download, TrendingUp, Users, Layers, X, Radar } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TIME_FILTERS } from "@/lib/constants";
 import dynamic from "next/dynamic";
@@ -141,6 +141,9 @@ export default function IntelHeader({
   const activeSignals = intelligence.length;
   const competitorsCt = trackedCompetitorCount ?? competitors.filter((competitor) => !competitor.isPrimary && competitor.isTracked).length;
   const keyThemes = new Set(intelligence.map((signal) => normalizeThemeName(signal.category, signal.type))).size;
+  const titleWords = title.trim().split(/\s+/);
+  const titleAccent = titleWords.length > 1 ? titleWords.pop() ?? title : "";
+  const titleLead = titleWords.join(" ");
 
   // Export handler
   const handleExport = () => {
@@ -159,35 +162,69 @@ export default function IntelHeader({
   };
 
   const heroMetrics = [
-    { value: activeSignals, label: "Active Signals", sublabel: loading ? "loading intelligence" : "matching items", color: "#A05AFF", bg: "from-[#A05AFF]/10 to-[#A05AFF]/5", border: "border-[#A05AFF]/15", icon: TrendingUp },
-    { value: competitorsCt, label: "Competitors", sublabel: "actively tracked", color: "#1BCFB4", bg: "from-[#1BCFB4]/10 to-[#1BCFB4]/5", border: "border-[#1BCFB4]/15", icon: Users },
-    { value: keyThemes, label: "Key Themes", sublabel: "signal categories", color: "#4BCBEB", bg: "from-[#4BCBEB]/10 to-[#4BCBEB]/5", border: "border-[#4BCBEB]/15", icon: Layers },
+    {
+      value: activeSignals,
+      label: "Live Signals",
+      sublabel: loading ? "Refreshing field" : "In selected window",
+      color: "var(--accent)",
+      icon: TrendingUp,
+      key: "signals" as const,
+    },
+    {
+      value: competitorsCt,
+      label: "Tracked Providers",
+      sublabel: "Monitored entities",
+      color: "var(--accent-secondary)",
+      icon: Users,
+      key: "competitors" as const,
+    },
+    {
+      value: keyThemes,
+      label: "Signal Themes",
+      sublabel: "Distinct categories",
+      color: "#D3A45F",
+      icon: Layers,
+      key: "themes" as const,
+    },
   ];
 
   return (
     <div className="shrink-0 border-b border-slate-200/80 bg-white">
-      {/* Hero: clear editorial hierarchy on the left, a contained market network on the right. */}
-      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
-        <section className="flex min-w-0 flex-col justify-between gap-5 px-5 py-6 sm:px-7 xl:px-9 xl:py-7">
-          <div className="space-y-4">
-            <span className="inline-flex items-center gap-2 self-start rounded-full border border-violet-100 bg-violet-50/70 px-3 py-1.5 text-[9px] font-extrabold uppercase tracking-[0.15em] text-violet-700">
-              <span className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-400 opacity-40" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-violet-500" />
-              </span>
-              Aspire Lifestyles <span className="text-violet-300">/</span> Global monitoring
-            </span>
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,0.91fr)_minmax(0,1.09fr)]">
+        {/* Editorial command panel */}
+        <section className="relative flex min-w-0 flex-col justify-between gap-7 overflow-visible bg-[linear-gradient(145deg,#ffffff_0%,#fbfaff_58%,#f7f9ff_100%)] px-5 py-6 sm:px-7 xl:px-9 xl:py-8">
+          <div className="pointer-events-none absolute bottom-0 left-0 top-0 w-[3px] bg-gradient-to-b from-violet-500 via-[var(--accent)] to-teal-400" />
+          <div className="pointer-events-none absolute right-0 top-0 h-44 w-44 rounded-full bg-violet-100/40 blur-3xl" />
 
-            <div className="max-w-[560px]">
-              <h1 className="font-display text-[36px] font-extrabold leading-[1.02] tracking-[-0.045em] text-slate-950 sm:text-[40px] xl:text-[42px]">
-                {title}
+          <div className="relative space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-violet-100 bg-white/85 px-3 py-1.5 text-[9px] font-black uppercase tracking-[0.17em] text-violet-700 shadow-[0_1px_2px_rgba(15,23,42,0.03)]">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-violet-400 opacity-40" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-violet-500" />
+                </span>
+                Rivalmap <span className="text-slate-300">/</span> Intelligence field
+              </span>
+              <span className="hidden items-center gap-1.5 font-mono text-[8px] font-bold uppercase tracking-[0.15em] text-slate-400 sm:inline-flex">
+                <Radar className="h-3.5 w-3.5 text-[var(--accent)]" />
+                Field 01 · Aspire Lifestyles
+              </span>
+            </div>
+
+            <div className="max-w-[570px]">
+              <h1 className="font-display text-[38px] font-extrabold leading-[0.98] tracking-[-0.055em] text-[#12172B] sm:text-[46px] xl:text-[50px]">
+                {titleLead || title}
+                {titleAccent && (
+                  <span className="mt-1 block bg-gradient-to-r from-[var(--accent-strong)] via-violet-600 to-[#18A995] bg-clip-text text-transparent">
+                    {titleAccent}<span className="text-[var(--accent)]">.</span>
+                  </span>
+                )}
               </h1>
-              <p className="mt-3 max-w-[470px] text-[13px] font-medium leading-[1.7] text-slate-500">
+              <p className="mt-4 max-w-[470px] text-[13px] font-medium leading-[1.75] text-slate-500 sm:text-[14px]">
                 {subtitle}
               </p>
             </div>
 
-            {/* Actions have their own row so they never compete with the heading. */}
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative" ref={searchRef}>
                 <button
@@ -195,18 +232,18 @@ export default function IntelHeader({
                   onClick={() => setSearchOpen((value) => !value)}
                   aria-expanded={searchOpen}
                   className={cn(
-                    "inline-flex h-9 items-center gap-2 rounded-xl border px-3 text-[11px] font-bold transition-all",
+                    "inline-flex h-9 items-center gap-2 rounded-xl border px-3.5 text-[10px] font-extrabold tracking-wide transition-all",
                     searchOpen
                       ? "border-violet-200 bg-violet-50 text-violet-700"
-                      : "border-slate-200 bg-white text-slate-600 hover:border-violet-200 hover:bg-violet-50/50 hover:text-violet-700"
+                      : "border-[#202744] bg-[#202744] text-white shadow-sm shadow-slate-300/40 hover:-translate-y-0.5 hover:bg-[#2A3458]"
                   )}
                 >
                   <Search className="h-3.5 w-3.5" />
-                  Search signals
+                  Search intelligence
                 </button>
 
                 {searchOpen && (
-                  <div className="absolute left-0 top-full z-50 mt-2 w-[min(340px,calc(100vw-40px))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
+                  <div className="absolute left-0 top-full z-50 mt-2 w-[min(340px,calc(100vw-40px))] overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
                     <div className="flex items-center gap-2 border-b border-slate-100 px-3.5 py-3">
                       <Search className="h-4 w-4 shrink-0 text-slate-400" />
                       <input
@@ -271,10 +308,10 @@ export default function IntelHeader({
                   }
                 }}
                 title={savedViewMessage || "Save this date-range view on this browser"}
-                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-[11px] font-bold text-slate-600 transition hover:border-slate-300 hover:bg-slate-50"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-slate-200 bg-white/90 px-3 text-[10px] font-extrabold tracking-wide text-slate-600 transition hover:border-violet-200 hover:bg-violet-50/70"
               >
                 <Save className="h-3.5 w-3.5" />
-                {savedViewMessage.startsWith("View saved") ? "Saved view" : "Save view"}
+                {savedViewMessage.startsWith("View saved") ? "Saved" : "Save view"}
               </button>
 
               {hasSavedView && (
@@ -282,7 +319,7 @@ export default function IntelHeader({
                   type="button"
                   onClick={loadSavedView}
                   title="Restore the last saved date range and dashboard filters"
-                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-violet-100 bg-violet-50/60 px-3 text-[11px] font-bold text-violet-700 transition hover:bg-violet-100"
+                  className="inline-flex h-9 items-center gap-2 rounded-xl border border-violet-100 bg-violet-50/70 px-3 text-[10px] font-extrabold tracking-wide text-violet-700 transition hover:bg-violet-100"
                 >
                   <ArrowUpRight className="h-3.5 w-3.5" />
                   Load view
@@ -292,7 +329,7 @@ export default function IntelHeader({
               <button
                 type="button"
                 onClick={handleExport}
-                className="inline-flex h-9 items-center gap-2 rounded-xl bg-[var(--color-brand-primary)] px-3.5 text-[11px] font-extrabold text-white shadow-sm shadow-violet-200/60 transition hover:-translate-y-0.5 hover:opacity-95"
+                className="inline-flex h-9 items-center gap-2 rounded-xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-3.5 text-[10px] font-extrabold tracking-wide text-[var(--accent-strong)] transition hover:-translate-y-0.5 hover:border-[var(--accent)]/40"
               >
                 <Download className="h-3.5 w-3.5" />
                 Export data
@@ -300,47 +337,70 @@ export default function IntelHeader({
             </div>
           </div>
 
-          {/* Metrics sit on a shared baseline and have enough width to breathe. */}
-          <div className="grid grid-cols-3 gap-2.5">
-            {heroMetrics.map((metric) => {
+          {/* One connected instrument rail, not three separate dashboard cards. */}
+          <div className="relative grid grid-cols-3 overflow-hidden rounded-2xl border border-slate-200/90 bg-white/90 shadow-[0_8px_30px_rgba(22,31,58,0.045)] backdrop-blur">
+            {heroMetrics.map((metric, index) => {
               const Icon = metric.icon;
-              const metricKey = metric.label === "Active Signals" ? "signals" : metric.label === "Competitors" ? "competitors" : "themes";
               return (
                 <button
                   type="button"
                   key={metric.label}
-                  onClick={() => onMetricClick?.(metricKey)}
+                  onClick={() => onMetricClick?.(metric.key)}
                   aria-label={"Open " + metric.label + " details"}
                   className={cn(
-                    "group relative flex min-h-[92px] min-w-0 flex-col justify-between overflow-hidden rounded-2xl border bg-gradient-to-br p-3.5 text-left shadow-[0_1px_3px_rgba(15,23,42,0.035)] transition-all hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-400",
-                    metric.bg,
-                    metric.border
+                    "group relative flex min-w-0 flex-col items-start px-3 py-3.5 text-left transition-colors hover:bg-slate-50/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-violet-400 sm:px-4",
+                    index > 0 && "border-l border-slate-100"
                   )}
                 >
-                  <span className="flex items-center justify-between gap-2">
-                    <Icon className="h-4 w-4 shrink-0" style={{ color: metric.color }} strokeWidth={2.5} />
-                    <ArrowUpRight className="h-3 w-3 shrink-0 text-slate-300 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+                  <span className="flex w-full items-center justify-between gap-2">
+                    <span className="font-mono text-[8px] font-bold uppercase tracking-[0.12em] text-slate-400">
+                      0{index + 1} <span className="text-slate-200">/</span> {metric.label}
+                    </span>
+                    <Icon className="h-3.5 w-3.5 shrink-0" style={{ color: metric.color }} strokeWidth={2.3} />
                   </span>
-                  <span className="mt-2 block font-display text-[25px] font-extrabold leading-none tracking-[-0.045em] tabular-nums" style={{ color: metric.color }}>
+                  <span className="mt-3 font-display text-[29px] font-extrabold leading-none tracking-[-0.055em] text-[#17203B] tabular-nums sm:text-[32px]">
                     {metric.value}
                   </span>
-                  <span className="mt-1 block truncate text-[10px] font-extrabold leading-tight text-slate-800">{metric.label}</span>
-                  <span className="mt-0.5 hidden truncate text-[9px] font-medium leading-tight text-slate-400 sm:block">{metric.sublabel}</span>
+                  <span className="mt-1.5 truncate text-[9px] font-semibold text-slate-400">{metric.sublabel}</span>
+                  <span className="absolute bottom-0 left-3 right-3 h-[2px] origin-left scale-x-0 bg-[var(--accent)] transition-transform duration-300 group-hover:scale-x-100 sm:left-4 sm:right-4" />
                 </button>
               );
             })}
           </div>
         </section>
 
-        <section className="relative min-h-[340px] overflow-hidden border-t border-slate-100 bg-[radial-gradient(ellipse_at_38%_48%,rgba(160,90,255,0.065),transparent_54%),linear-gradient(135deg,#fbfcff_0%,#ffffff_75%)] xl:min-h-[380px] xl:border-l xl:border-t-0">
+        {/* Signature Rivalmap Signal Atlas */}
+        <section className="relative min-h-[370px] overflow-hidden border-t border-[#252D4D] bg-[#0C142D] text-white xl:min-h-[420px] xl:border-l xl:border-t-0">
           <div
-            className="pointer-events-none absolute inset-0 opacity-[0.035]"
-            style={{ backgroundImage: "radial-gradient(circle at 1px 1px, #64748b 0.8px, transparent 0)", backgroundSize: "24px 24px" }}
+            className="pointer-events-none absolute inset-0 opacity-40"
+            style={{
+              backgroundImage: "linear-gradient(rgba(161,176,220,0.06) 1px, transparent 1px), linear-gradient(90deg, rgba(161,176,220,0.06) 1px, transparent 1px)",
+              backgroundSize: "34px 34px",
+              maskImage: "linear-gradient(135deg, black, transparent 85%)",
+            }}
           />
-          <div className="pointer-events-none absolute left-5 top-4 z-10 flex items-center gap-2 rounded-full border border-white/80 bg-white/75 px-2.5 py-1.5 shadow-sm backdrop-blur">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            <span className="text-[8px] font-extrabold uppercase tracking-[0.16em] text-slate-500">Live market network</span>
+          <div className="pointer-events-none absolute -left-20 top-1/3 h-72 w-72 rounded-full bg-violet-600/15 blur-[90px]" />
+          <div className="pointer-events-none absolute right-16 top-0 h-64 w-64 rounded-full bg-teal-400/10 blur-[90px]" />
+          <div className="pointer-events-none absolute bottom-0 right-0 h-52 w-52 rounded-full bg-indigo-500/10 blur-[80px]" />
+
+          <div className="pointer-events-none absolute left-5 top-4 z-20 flex items-center gap-2.5">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-white/10 bg-white/[0.07] text-violet-200">
+              <Radar className="h-3.5 w-3.5" />
+            </span>
+            <div>
+              <p className="text-[8px] font-black uppercase tracking-[0.19em] text-white/85">Signal atlas</p>
+              <p className="mt-0.5 font-mono text-[7px] uppercase tracking-[0.13em] text-white/35">Competitive field mapping</p>
+            </div>
           </div>
+
+          <div className="pointer-events-none absolute right-5 top-5 z-20 flex items-center gap-2 rounded-full border border-emerald-300/15 bg-emerald-300/[0.07] px-2.5 py-1.5">
+            <span className="relative flex h-1.5 w-1.5">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-300 opacity-40" />
+              <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-300" />
+            </span>
+            <span className="font-mono text-[7px] font-bold uppercase tracking-[0.13em] text-emerald-200">Live field</span>
+          </div>
+
           <CompetitivePulse
             timeFilter={currentFilter}
             intelligence={intelligence}
@@ -348,36 +408,47 @@ export default function IntelHeader({
             onSelectCompetitor={onSelectCompetitor}
             onSelectSignal={onSelectSignal}
           />
+
+          <div className="pointer-events-none absolute bottom-3 left-5 z-20 hidden items-center gap-2 font-mono text-[7px] font-bold uppercase tracking-[0.15em] text-white/30 sm:flex">
+            <span>RM / 01</span>
+            <span className="h-px w-6 bg-white/20" />
+            <span>Network intelligence</span>
+          </div>
         </section>
       </div>
-
-      {/* ── Time filter bar ── */}
-      <div className="px-4 lg:px-8 py-2 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-t border-gray-100 bg-gray-50/50">
-        <div className="inline-flex items-center p-0.5 bg-white rounded-lg border border-gray-200 shrink-0 shadow-sm">
-          {TIME_FILTERS.map((filter) => {
-            const isActive = currentFilter === filter;
-            return (
-              <button
-                key={filter}
-                onClick={() => setFilter(filter)}
-                className={cn(
-                  "px-3 py-1.5 rounded-md text-[12px] font-bold transition-all whitespace-nowrap",
-                  isActive ? "bg-[var(--color-brand-primary)] text-white shadow-sm" : "text-gray-500 hover:text-gray-800"
-                )}
-              >
-                {filter}
-              </button>
-            );
-          })}
+      {/* Intelligence time window */}
+      <div className="flex flex-col items-start justify-between gap-2 border-t border-slate-200 bg-[#F7F8FC] px-4 py-2.5 sm:flex-row sm:items-center lg:px-8">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="font-mono text-[8px] font-black uppercase tracking-[0.16em] text-slate-400">Intelligence window</span>
+          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-1 shadow-[0_1px_3px_rgba(15,23,42,0.04)]">
+            {TIME_FILTERS.map((filter) => {
+              const isActive = currentFilter === filter;
+              return (
+                <button
+                  key={filter}
+                  type="button"
+                  onClick={() => setFilter(filter)}
+                  aria-pressed={isActive}
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 text-[10px] font-extrabold transition-all",
+                    isActive
+                      ? "bg-[#202744] text-white shadow-sm"
+                      : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
+                  )}
+                >
+                  {filter}
+                </button>
+              );
+            })}
+          </div>
         </div>
-
         {(onCollapseAll || onExpandAll) && (
-          <div className="flex items-center gap-1.5 shrink-0">
-            <button onClick={onCollapseAll} className="px-2.5 py-1.5 text-[11px] font-semibold text-gray-500 hover:text-gray-800 bg-white border border-gray-200 rounded-lg hover:border-gray-300 transition-colors">
-              Collapse All
+          <div className="flex items-center gap-1.5">
+            <button type="button" onClick={onCollapseAll} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[9px] font-bold text-slate-500 transition hover:border-slate-300 hover:text-slate-800">
+              Collapse all
             </button>
-            <button onClick={onExpandAll} className="px-2.5 py-1.5 text-[11px] font-semibold text-gray-500 hover:text-gray-800 bg-white border border-gray-200 rounded-lg hover:border-gray-300 transition-colors">
-              Expand All
+            <button type="button" onClick={onExpandAll} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[9px] font-bold text-slate-500 transition hover:border-slate-300 hover:text-slate-800">
+              Expand all
             </button>
           </div>
         )}

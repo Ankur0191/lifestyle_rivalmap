@@ -360,7 +360,7 @@ export default function WorkspaceSettingsPage() {
             icon={SlidersHorizontal}
             eyebrow="Signal ranking"
             title="Monitoring priorities"
-            description="Set how strongly each signal should rank in the workspace briefing and review queue. Critical and high-priority topics should receive the most attention."
+            description="Set the importance assigned to each signal type so analysts apply a consistent priority policy across the workspace."
           />
           <div className="overflow-hidden rounded-xl border border-slate-200">
             {PRIORITY_TOPICS.map((topic, index) => (

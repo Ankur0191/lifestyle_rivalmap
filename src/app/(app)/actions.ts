@@ -1,7 +1,7 @@
 "use server";
 
 import { createServiceRoleClient } from "@/lib/supabase/server";
-import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow, IndustrialFacilityRow, IndustrialEquipmentInventoryRow } from "@/lib/supabase/types";
+import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow } from "@/lib/supabase/types";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 
 // These actions use the Service Role key to bypass RLS, ensuring we can fetch 
@@ -29,7 +29,11 @@ export async function fetchAllTechnologyData() {
   const supabase = await createServiceRoleClient();
   const organizationId = tenant.id;
 
-  const [{ data: assets, error: aErr }, { data: competitorData, error: cErr }] = await Promise.all([
+  const [
+    { data: assets, error: aErr },
+    { data: competitorData, error: cErr },
+    { data: findingsData, error: findingsError },
+  ] = await Promise.all([
     supabase
       .from("technology_assets")
       .select("*")
@@ -40,15 +44,23 @@ export async function fetchAllTechnologyData() {
       .select("id, name, domain, description, is_tracked, status")
       .eq("organization_id", organizationId)
       .order("name"),
+    supabase
+      .from("technology_intelligence_findings")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("observed_at", { ascending: false })
+      .limit(2000),
   ]);
 
   if (aErr) throw new Error(aErr.message);
   if (cErr) throw new Error(cErr.message);
+  if (findingsError) throw new Error(findingsError.message);
 
+  const findings = (findingsData ?? []) as TechnologyIntelligenceFindingRow[];
   const assetsList = (assets as TechnologyAssetRow[] | null) ?? [];
   const competitors = (competitorData ?? []) as Pick<CompetitorRow, "id" | "name" | "domain" | "description" | "is_tracked" | "status">[];
   if (assetsList.length === 0) {
-    return { assets: [], obs: [], dets: [], competitors };
+    return { assets: [], obs: [], dets: [], competitors, findings };
   }
 
   const assetIds = assetsList.map((asset) => asset.id);
@@ -134,48 +146,7 @@ export async function fetchAllTechnologyData() {
     },
   );
 
-  return { assets: assetsList, obs: latestObservations, dets: detections, competitors };
-}
-
-/** Workspace-scoped industrial and cross-pillar signal records for the intelligence terminal. */
-export async function fetchPillarIntelligenceData() {
-  const tenant = await resolveTenant();
-  if (!tenant) {
-    throw new Error("Could not resolve the active workspace. Check the domain-to-workspace configuration.");
-  }
-
-  const supabase = await createServiceRoleClient();
-  const organizationId = tenant.id;
-  const [findingsResult, facilitiesResult, equipmentResult] = await Promise.all([
-    supabase
-      .from("technology_intelligence_findings")
-      .select("*")
-      .eq("organization_id", organizationId)
-      .order("observed_at", { ascending: false })
-      .limit(2000),
-    supabase
-      .from("industrial_facilities")
-      .select("*")
-      .eq("organization_id", organizationId)
-      .order("last_seen_at", { ascending: false })
-      .limit(2000),
-    supabase
-      .from("industrial_equipment_inventory")
-      .select("*")
-      .eq("organization_id", organizationId)
-      .order("last_seen_at", { ascending: false })
-      .limit(2000),
-  ]);
-
-  if (findingsResult.error) throw new Error(findingsResult.error.message);
-  if (facilitiesResult.error) throw new Error(facilitiesResult.error.message);
-  if (equipmentResult.error) throw new Error(equipmentResult.error.message);
-
-  return {
-    findings: (findingsResult.data ?? []) as TechnologyIntelligenceFindingRow[],
-    facilities: (facilitiesResult.data ?? []) as IndustrialFacilityRow[],
-    equipment: (equipmentResult.data ?? []) as IndustrialEquipmentInventoryRow[],
-  };
+  return { assets: assetsList, obs: latestObservations, dets: detections, competitors, findings };
 }
 
 export async function fetchAllDevelopments() {

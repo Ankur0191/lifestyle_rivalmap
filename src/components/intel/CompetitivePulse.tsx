@@ -17,22 +17,38 @@ export type PulseCompetitor = {
 
 // ── Signal category config ───────────────────────────────────────────────────
 const SIGNAL_CATEGORIES = [
-  { key: "Expansion", color: "#A05AFF", glow: "rgba(160,90,255,0.35)", bg: "rgba(160,90,255,0.08)" },
-  { key: "Hiring", color: "#1BCFB4", glow: "rgba(27,207,180,0.35)", bg: "rgba(27,207,180,0.08)" },
-  { key: "M&A", color: "#FE9496", glow: "rgba(254,148,150,0.35)", bg: "rgba(254,148,150,0.08)" },
-  { key: "Financial", color: "#4BCBEB", glow: "rgba(75,203,235,0.35)", bg: "rgba(75,203,235,0.08)" },
-  { key: "Leadership", color: "#F5A623", glow: "rgba(245,166,35,0.35)", bg: "rgba(245,166,35,0.08)" },
-  { key: "Sustainability", color: "#1BCFB4", glow: "rgba(27,207,180,0.35)", bg: "rgba(27,207,180,0.08)" },
-  { key: "Partnership", color: "#9E58FF", glow: "rgba(158,88,255,0.35)", bg: "rgba(158,88,255,0.08)" },
-  { key: "Regulation", color: "#4BCBEB", glow: "rgba(75,203,235,0.35)", bg: "rgba(75,203,235,0.08)" },
-  { key: "Product", color: "#FE9496", glow: "rgba(254,148,150,0.35)", bg: "rgba(254,148,150,0.08)" },
-  { key: "Contract", color: "#A05AFF", glow: "rgba(160,90,255,0.35)", bg: "rgba(160,90,255,0.08)" },
+  { key: "Expansion", color: "#A891FF", glow: "rgba(168,145,255,0.38)", bg: "rgba(168,145,255,0.10)" },
+  { key: "Hiring", color: "#42D9C3", glow: "rgba(66,217,195,0.38)", bg: "rgba(66,217,195,0.10)" },
+  { key: "M&A", color: "#FF8FAD", glow: "rgba(255,143,173,0.38)", bg: "rgba(255,143,173,0.10)" },
+  { key: "Financial", color: "#65C8F0", glow: "rgba(101,200,240,0.38)", bg: "rgba(101,200,240,0.10)" },
+  { key: "Leadership", color: "#EABD71", glow: "rgba(234,189,113,0.38)", bg: "rgba(234,189,113,0.10)" },
+  { key: "Sustainability", color: "#69D8B2", glow: "rgba(105,216,178,0.38)", bg: "rgba(105,216,178,0.10)" },
+  { key: "Partnership", color: "#B59AFF", glow: "rgba(181,154,255,0.38)", bg: "rgba(181,154,255,0.10)" },
+  { key: "Regulation", color: "#77C7DC", glow: "rgba(119,199,220,0.38)", bg: "rgba(119,199,220,0.10)" },
+  { key: "Product", color: "#FF9EAB", glow: "rgba(255,158,171,0.38)", bg: "rgba(255,158,171,0.10)" },
+  { key: "Contract", color: "#9EADFF", glow: "rgba(158,173,255,0.38)", bg: "rgba(158,173,255,0.10)" },
 ] as const;
+
+function displayCategoryLabel(key: string) {
+  const labels: Record<string, string> = {
+    Expansion: "Market expansion",
+    Hiring: "Talent",
+    "M&A": "M&A",
+    Financial: "Financial",
+    Leadership: "Leadership",
+    Sustainability: "ESG & impact",
+    Partnership: "Partnerships",
+    Regulation: "Regulatory",
+    Product: "Service innovation",
+    Contract: "Client wins",
+  };
+  return labels[key] ?? key;
+}
 
 function getCategoryConfig(type: string) {
   return (
     SIGNAL_CATEGORIES.find((c) => c.key === type) ??
-    { key: type, color: "#A05AFF", glow: "rgba(160,90,255,0.35)", bg: "rgba(160,90,255,0.08)" }
+    { key: type, color: "#A891FF", glow: "rgba(168,145,255,0.38)", bg: "rgba(168,145,255,0.10)" }
   );
 }
 
@@ -74,9 +90,9 @@ function SpinningGlobe({ size = 260 }: { size?: number }) {
       ctx!.clearRect(0, 0, size, size);
 
       const grad = ctx!.createRadialGradient(cx, cy, R * 0.3, cx, cy, R * 1.1);
-      grad.addColorStop(0, "rgba(160,90,255,0.04)");
-      grad.addColorStop(0.6, "rgba(75,203,235,0.06)");
-      grad.addColorStop(1, "rgba(160,90,255,0)");
+      grad.addColorStop(0, "rgba(168,145,255,0.12)");
+      grad.addColorStop(0.6, "rgba(66,217,195,0.08)");
+      grad.addColorStop(1, "rgba(168,145,255,0)");
       ctx!.fillStyle = grad;
       ctx!.beginPath();
       ctx!.arc(cx, cy, R * 1.1, 0, Math.PI * 2);
@@ -101,8 +117,8 @@ function SpinningGlobe({ size = 260 }: { size?: number }) {
           else ctx!.lineTo(p.x, p.y);
         });
         const avgZ = pts.reduce((a, b) => a + b.z, 0) / pts.length;
-        const alpha = Math.max(0, (avgZ / R) * 0.18 + 0.04);
-        ctx!.strokeStyle = `rgba(160,90,255,${alpha})`;
+        const alpha = Math.max(0, (avgZ / R) * 0.20 + 0.07);
+        ctx!.strokeStyle = `rgba(168,145,255,${alpha})`;
         ctx!.lineWidth = 0.6;
         ctx!.stroke();
       }
@@ -119,8 +135,8 @@ function SpinningGlobe({ size = 260 }: { size?: number }) {
           else ctx!.lineTo(p.x, p.y);
         });
         const avgZ = pts.reduce((a, b) => a + b.z, 0) / pts.length;
-        const alpha = Math.max(0, (avgZ / R) * 0.18 + 0.04);
-        ctx!.strokeStyle = `rgba(75,203,235,${alpha})`;
+        const alpha = Math.max(0, (avgZ / R) * 0.20 + 0.07);
+        ctx!.strokeStyle = `rgba(66,217,195,${alpha * 0.9})`;
         ctx!.lineWidth = 0.6;
         ctx!.stroke();
       }
@@ -128,8 +144,8 @@ function SpinningGlobe({ size = 260 }: { size?: number }) {
       ctx!.restore();
 
       const ring = ctx!.createRadialGradient(cx, cy, R - 4, cx, cy, R + 8);
-      ring.addColorStop(0, "rgba(160,90,255,0.12)");
-      ring.addColorStop(1, "rgba(160,90,255,0)");
+      ring.addColorStop(0, "rgba(168,145,255,0.22)");
+      ring.addColorStop(1, "rgba(168,145,255,0)");
       ctx!.fillStyle = ring;
       ctx!.beginPath();
       ctx!.arc(cx, cy, R + 8, 0, Math.PI * 2);
@@ -385,21 +401,21 @@ export default function CompetitivePulse({
       style={{ minHeight: 340 }}
     >
       {selectedNode && (
-        <div className="absolute left-3 top-3 z-30 w-[min(260px,calc(100%-24px))] rounded-xl border border-violet-100 bg-white/95 p-3 shadow-lg backdrop-blur">
+        <div className="absolute left-3 top-14 z-30 w-[min(260px,calc(100%-24px))] rounded-xl border border-white/10 bg-[#17213F]/95 p-3 text-white shadow-2xl backdrop-blur-xl">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[11px] font-extrabold text-gray-900">{selectedNode.name}</p>
-              <p className="mt-1 text-[10px] text-gray-500">
+              <p className="text-[11px] font-extrabold text-white">{selectedNode.name}</p>
+              <p className="mt-1 text-[10px] text-white/55">
                 {selectedNode.signalCount} matching signal{selectedNode.signalCount === 1 ? "" : "s"}
                 {selectedNode.topSignalType ? " · " + selectedNode.topSignalType : ""}
               </p>
             </div>
-            <button type="button" onClick={() => setSelectedNodeId(null)} aria-label="Close company details" className="rounded-md px-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700">×</button>
+            <button type="button" onClick={() => setSelectedNodeId(null)} aria-label="Close company details" className="rounded-md px-1.5 text-white/45 hover:bg-white/10 hover:text-white">×</button>
           </div>
           <a
             href={`/competitors/${encodeURIComponent(selectedNode.slug)}`}
             aria-label={`Open complete intelligence for ${selectedNode.name}`}
-            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-600 px-2.5 py-2 text-[10px] font-bold text-white shadow-sm transition hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+            className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-violet-500 px-2.5 py-2 text-[10px] font-bold text-white shadow-sm transition hover:bg-violet-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
           >
             Open complete intelligence <span aria-hidden="true">↗</span>
           </a>
@@ -438,7 +454,7 @@ export default function CompetitivePulse({
             rx={Math.min(w, h) * frac}
             ry={Math.min(w, h) * frac * 0.38}
             fill="none"
-            stroke={i === 1 ? "rgba(160,90,255,0.10)" : "rgba(75,203,235,0.07)"}
+            stroke={i === 1 ? "rgba(168,145,255,0.20)" : "rgba(142,164,214,0.11)"}
             strokeWidth={0.8}
             strokeDasharray={i === 0 ? "4 6" : i === 2 ? "2 8" : undefined}
           />
@@ -582,8 +598,8 @@ export default function CompetitivePulse({
               />
               <circle
                 cx={node.x} cy={node.y} r={node.radius}
-                fill="white"
-                stroke={hl ? cat.color : "#e5e7eb"}
+                fill="#141E3D"
+                stroke={hl ? cat.color : "#465274"}
                 strokeWidth={hov ? 2.5 : hl ? 1.5 : 0.7}
                 opacity={dim ? 0.25 : 1}
                 filter={hov ? "url(#node-glow)" : undefined}
@@ -612,7 +628,7 @@ export default function CompetitivePulse({
                   x={node.x} y={node.y + node.radius + 8}
                   textAnchor="middle" dominantBaseline="middle"
                   fontSize={8} fontWeight={600}
-                  fill={dim ? "#ccc" : cat.color}
+                  fill={dim ? "#59617D" : cat.color}
                   opacity={0.9}
                   style={{ pointerEvents: "none" }}
                 >
@@ -645,11 +661,11 @@ export default function CompetitivePulse({
                 }
               }}
             >
-              <circle cx={bv.x} cy={bv.y} r={bv.radius + 18} fill="rgba(160,90,255,0.05)" />
-              <circle cx={bv.x} cy={bv.y} r={bv.radius + 10} fill="rgba(160,90,255,0.09)" />
+              <circle cx={bv.x} cy={bv.y} r={bv.radius + 18} fill="rgba(168,145,255,0.08)" />
+              <circle cx={bv.x} cy={bv.y} r={bv.radius + 10} fill="rgba(168,145,255,0.14)" />
               <circle
                 cx={bv.x} cy={bv.y} r={bv.radius}
-                fill="white" stroke="#A05AFF" strokeWidth={2.5}
+                fill="#151F40" stroke="#B4A1FF" strokeWidth={2.5}
                 filter="url(#bv-glow)"
               />
               <foreignObject
@@ -677,23 +693,23 @@ export default function CompetitivePulse({
 
       {/* Global Signal Activity panel */}
       <div
-        className="absolute right-3 top-1/2 w-[154px] -translate-y-1/2 rounded-2xl border border-slate-100 p-2.5"
+        className="absolute right-3 top-1/2 w-[154px] -translate-y-1/2 rounded-2xl border border-white/10 p-2.5"
         style={{
-          background: "rgba(255,255,255,0.93)",
+          background: "rgba(18,28,55,0.88)",
           backdropFilter: "blur(14px)",
           minWidth: 148,
           maxWidth: 154,
-          boxShadow: "0 8px 28px rgba(31,41,55,0.07), 0 1px 5px rgba(0,0,0,0.035)",
+          boxShadow: "0 14px 38px rgba(0,0,0,0.28), inset 0 1px 0 rgba(255,255,255,0.05)",
           zIndex: 20,
         }}
       >
         <div className="mb-2 flex items-center justify-between gap-2">
-          <p className="text-[8px] font-black uppercase tracking-[0.13em] text-slate-700">Signal activity</p>
-          <span className="rounded-md bg-violet-50 px-1.5 py-0.5 text-[8px] font-extrabold tabular-nums text-violet-700">{filteredSignals.length}</span>
+          <p className="text-[8px] font-black uppercase tracking-[0.13em] text-white/75">Signal activity</p>
+          <span className="rounded-md border border-violet-300/15 bg-violet-300/10 px-1.5 py-0.5 text-[8px] font-extrabold tabular-nums text-violet-200">{filteredSignals.length}</span>
         </div>
         <div className="space-y-1">
           {topCategories.length === 0 ? (
-            <p className="text-[10px] text-gray-400">No signals in range</p>
+            <p className="text-[10px] text-white/35">No signals in range</p>
           ) : (
             topCategories.map((cat) => {
               const count = categoryMap[cat.key] ?? 0;
@@ -728,7 +744,7 @@ export default function CompetitivePulse({
                         flexShrink: 0, transition: "box-shadow 0.2s",
                       }}
                     />
-                    <span className="truncate text-[9px] font-semibold text-slate-600">{cat.key}</span>
+                    <span className="truncate text-[9px] font-semibold text-white/70">{displayCategoryLabel(cat.key)}</span>
                   </div>
                   <span className="text-[9px] font-black tabular-nums" style={{ color: cat.color }}>
                     {count}

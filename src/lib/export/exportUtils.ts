@@ -417,7 +417,7 @@ function drawCoverPage(
   doc.text("Prepared by:", MARGIN + 6, y + 7);
   doc.setFont("helvetica", "normal");
   doc.setTextColor(...BODY);
-  doc.text("Hinda Gharbi · CEO / Executive  —  Bureau Veritas Intelligence Platform", MARGIN + 6, y + 14);
+  doc.text("Rivalmap · Aspire Lifestyles Intelligence Workspace", MARGIN + 6, y + 14);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(7.5);
   doc.setTextColor(...MUTED);
@@ -571,7 +571,7 @@ export async function exportCompetitorReportAsPDF(
   // ── Footers ────────────────────────────────────────────────────────────────
   const watermark = intelligence.isMock
     ? "⚠ Demo/Mock Data — For internal review only"
-    : "Confidential — Bureau Veritas Internal Use Only";
+    : "Confidential — Workspace Internal Use Only";
   addAllFooters(doc, watermark);
 
   doc.save(`rivalmap-${slugify(competitor.name)}-full-report-${todayISO()}.pdf`);
@@ -656,7 +656,7 @@ export async function exportSectionAsPDF(
 
   const watermark = isMock
     ? "⚠ Demo/Mock Data — For internal review only"
-    : "Confidential — Bureau Veritas Internal Use Only";
+    : "Confidential — Workspace Internal Use Only";
   addAllFooters(doc, watermark);
 
   doc.save(`rivalmap-${slugify(competitor.name)}-${sectionType}-${todayISO()}.pdf`);

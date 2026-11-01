@@ -47,6 +47,18 @@ export type OrganizationMemberRow = {
   joined_at: string;
 };
 
+export type WorkspaceSettingsRow = {
+  organization_id: string;
+  theme: "ocean" | "sage" | "coral" | "violet";
+  service_lines: Json;
+  geographies: Json;
+  priority_settings: Json;
+  notification_settings: Json;
+  updated_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 // ── Competitors ────────────────────────────────────────────────────────────────
 export type CompetitorRow = {
   id: string;
@@ -587,7 +599,7 @@ export type IntelligenceNotificationRow = {
   id: string;
   organization_id: string;
   competitor_id: string;
-  pillar: "digital" | "industrial" | "operational";
+  pillar: "digital" | "service" | "operational";
   event_type: string;
   title: string;
   summary: string | null;
@@ -617,7 +629,7 @@ export type TechnologyIntelligenceFindingRow = {
   id: string;
   organization_id: string;
   competitor_id: string;
-  pillar: "digital" | "industrial" | "operational" | string;
+  pillar: string;
   category: string;
   item_name: string;
   description: string | null;
@@ -638,57 +650,6 @@ export type TechnologyIntelligenceFindingRow = {
   updated_at: string;
 };
 
-export type IndustrialFacilityRow = {
-  id: string;
-  organization_id: string;
-  competitor_id: string;
-  canonical_name: string;
-  normalized_name: string;
-  facility_key: string;
-  facility_type: string;
-  address: string | null;
-  city: string | null;
-  region: string | null;
-  country: string | null;
-  source_url: string | null;
-  source_title: string | null;
-  source_domain: string | null;
-  confidence: number;
-  discovery_status: string;
-  last_verified_at: string | null;
-  first_seen_at: string;
-  last_seen_at: string;
-  metadata: Json;
-  created_at: string;
-  updated_at: string;
-};
-
-export type IndustrialEquipmentInventoryRow = {
-  id: string;
-  organization_id: string;
-  competitor_id: string;
-  facility_id: string | null;
-  facility_key: string;
-  inventory_key: string;
-  equipment_name: string;
-  normalized_name: string;
-  category: string;
-  manufacturer: string | null;
-  model: string | null;
-  quantity: number | null;
-  relationship: string;
-  inventory_status: string;
-  confidence: number;
-  first_seen_at: string;
-  last_seen_at: string;
-  last_verified_at: string | null;
-  reviewer_notes: string | null;
-  metadata: Json;
-  created_at: string;
-  updated_at: string;
-};
-
-// ── Collaboration ──────────────────────────────────────────────────────────────
 export type BusinessModelCanvasRow = {
   id: string;
   organization_id: string;
@@ -769,6 +730,7 @@ export type Database = {
       profiles:              { Row: Row<ProfileRow>;              Insert: Insert<ProfileRow>;              Update: Update<ProfileRow>; Relationships: [] };
       organizations:         { Row: Row<OrganizationRow>;         Insert: Insert<OrganizationRow>;         Update: Update<OrganizationRow>; Relationships: [] };
       organization_members:  { Row: Row<OrganizationMemberRow>;   Insert: Insert<OrganizationMemberRow>;   Update: Update<OrganizationMemberRow>; Relationships: [] };
+      workspace_settings:    { Row: Row<WorkspaceSettingsRow>;     Insert: Insert<WorkspaceSettingsRow>;     Update: Update<WorkspaceSettingsRow>; Relationships: [] };
       competitors:           { Row: Row<CompetitorRow>;           Insert: Insert<CompetitorRow>;           Update: Update<CompetitorRow>; Relationships: [] };
       intelligence_sources:  { Row: Row<IntelligenceSourceRow>;   Insert: Insert<IntelligenceSourceRow>;   Update: Update<IntelligenceSourceRow>; Relationships: [] };
       intelligence_notifications: { Row: Row<IntelligenceNotificationRow>; Insert: Insert<IntelligenceNotificationRow>; Update: Update<IntelligenceNotificationRow>; Relationships: [] };
@@ -801,8 +763,6 @@ export type Database = {
       technology_evidence:   { Row: Row<TechnologyEvidenceRow>;   Insert: Insert<TechnologyEvidenceRow>;   Update: Update<TechnologyEvidenceRow>; Relationships: [] };
       technology_change_events: { Row: Row<TechnologyChangeEventRow>; Insert: Insert<TechnologyChangeEventRow>; Update: Update<TechnologyChangeEventRow>; Relationships: [] };
       technology_intelligence_findings: { Row: Row<TechnologyIntelligenceFindingRow>; Insert: Insert<TechnologyIntelligenceFindingRow>; Update: Update<TechnologyIntelligenceFindingRow>; Relationships: [] };
-      industrial_facilities: { Row: Row<IndustrialFacilityRow>; Insert: Insert<IndustrialFacilityRow>; Update: Update<IndustrialFacilityRow>; Relationships: [] };
-      industrial_equipment_inventory: { Row: Row<IndustrialEquipmentInventoryRow>; Insert: Insert<IndustrialEquipmentInventoryRow>; Update: Update<IndustrialEquipmentInventoryRow>; Relationships: [] };
       business_model_canvases: { Row: Row<BusinessModelCanvasRow>; Insert: Insert<BusinessModelCanvasRow>; Update: Update<BusinessModelCanvasRow>; Relationships: [] };
       tasks:                 { Row: Row<TaskRow>;                 Insert: Insert<TaskRow>;                 Update: Update<TaskRow>; Relationships: [] };
       comments:              { Row: Row<CommentRow>;              Insert: Insert<CommentRow>;              Update: Update<CommentRow>; Relationships: [] };

@@ -71,11 +71,17 @@ export async function getWorkspaceSettings() {
     .maybeSingle();
 
   if (error) {
-    throw new Error(
-      error.message.includes("workspace_settings")
-        ? "Workspace settings storage is not installed yet. Apply the latest Supabase migration."
-        : error.message
-    );
+    const settingsStorageMissing =
+      error.code === "42P01" ||
+      error.code === "PGRST205" ||
+      error.message.toLowerCase().includes("workspace_settings");
+    if (!settingsStorageMissing) throw new Error(error.message);
+    return {
+      settings: DEFAULT_WORKSPACE_SETTINGS,
+      workspaceName: workspace.organizationName,
+      canManage: workspace.role === "owner" || workspace.role === "admin",
+      persistence: "local" as const,
+    };
   }
 
   return {
@@ -112,6 +118,13 @@ export async function saveWorkspaceSettings(input: unknown) {
       updated_at: new Date().toISOString(),
     }, { onConflict: "organization_id" });
 
-  if (error) throw new Error(error.message);
+  if (error) {
+    const settingsStorageMissing =
+      error.code === "42P01" ||
+      error.code === "PGRST205" ||
+      error.message.toLowerCase().includes("workspace_settings");
+    if (settingsStorageMissing) return { settings, persistence: "local" as const };
+    throw new Error(error.message);
+  }
   return { settings, persistence: "workspace" as const };
 }

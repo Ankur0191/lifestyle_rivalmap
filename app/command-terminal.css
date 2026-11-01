@@ -385,3 +385,20 @@ html[data-theme="dark"] .drawer-close-button { background: #6059b6; }
 @media (prefers-reduced-motion: reduce) {
   .briefing-drawer, .quick-access-card, .signal-chevron { animation: none !important; transition: none !important; }
 }
+
+
+/* 16:9 executive-screen composition: keep the briefing and primary actions in the first viewport. */
+@media (min-width: 1500px) and (min-height: 850px) {
+  .briefing-section { gap: 9px; }
+  .briefing-grid { gap: 10px; }
+  .briefing-panel { padding: 13px 14px 10px; }
+  .briefing-panel-heading h3 { font-size: 17px; }
+  .signal-row { min-height: 53px; }
+  .signal-copy strong { font-size: 14px; line-height: 1.25; }
+  .signal-copy > span { font-size: 11px; }
+  .signal-copy small { font-size: 10px; }
+  .global-map { min-height: 132px; }
+  .impact-matrix { min-height: 148px; }
+  .briefing-lower-grid { display: none; }
+  .quick-access-card { min-height: 70px; }
+}

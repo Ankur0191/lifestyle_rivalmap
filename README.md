@@ -16,12 +16,24 @@ Open `http://localhost:3000`.
 
 ## Environment
 
-The UI can be inspected with preview records before a Supabase project is configured. To connect a workspace, provide:
+The UI can be inspected with preview records before Supabase is configured. To enable authentication and live workspace access, provide:
 
 - `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the legacy `NEXT_PUBLIC_SUPABASE_ANON_KEY` is also accepted)
 
-Privileged server-side operations may additionally require `SUPABASE_SERVICE_ROLE_KEY`. Never expose that key through a `NEXT_PUBLIC_*` variable.
+The publishable key is used by the browser and cookie-backed server client; PostgreSQL row-level security enforces user and workspace access. Never expose a service-role key through a `NEXT_PUBLIC_*` variable. The existing service-role helper is intended only for isolated server-side administrative jobs, not user-facing reads or writes.
+
+In Supabase Authentication settings, configure the Site URL and allowed redirect URLs for your local and deployed app, including `http://localhost:3000/auth/callback` and your deployed origin's `/auth/callback` route. Email/password signup sends users through the PKCE callback before workspace onboarding.
+
+## Authentication and workspace onboarding
+
+1. A user registers with a work email and password.
+2. When email confirmation is enabled, the user confirms their address and returns through `/auth/callback`.
+3. The protected `/onboarding/claim` screen lets the authorised Aspire CEO claim the pre-provisioned Aspire tenant with its one-time claim code.
+4. Other companies in the same lifestyle-concierge vertical can create an independent workspace. The authenticated creator becomes that company's CEO; the database provisions the workspace roles, role preference defaults, pillar access and settings transactionally.
+5. A user with multiple existing memberships can choose their active workspace. The chosen workspace is stored in the user's own `user_preferences` row.
+
+The code does not automatically invite teammates yet. Team invitations and role assignment remain a separate next step.
 
 ## Preview data integrity
 

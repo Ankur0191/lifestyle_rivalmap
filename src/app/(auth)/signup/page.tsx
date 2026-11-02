@@ -1,11 +1,13 @@
 "use client";
 
 import { useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import RivalMapLoader from "@/components/ui/RivalMapLoader";
 
 export default function SignupPage() {
+  const router = useRouter();
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -18,20 +20,38 @@ export default function SignupPage() {
     setError(null);
     setLoading(true);
 
+    const requestedNext = new URLSearchParams(window.location.search).get("next");
+    const nextPath =
+      requestedNext?.startsWith("/") &&
+      !requestedNext.startsWith("//") &&
+      !requestedNext.includes("\\")
+        ? requestedNext
+        : "/onboarding/claim";
+
     try {
       const supabase = createClient();
-      const { error: authError } = await supabase.auth.signUp({
+      const callbackUrl = new URL("/auth/callback", window.location.origin);
+      callbackUrl.searchParams.set("next", nextPath);
+      const { data, error: authError } = await supabase.auth.signUp({
         email,
         password,
         options: {
           data: { full_name: fullName },
-          emailRedirectTo: `${window.location.origin}/auth/callback`,
+          emailRedirectTo: callbackUrl.toString(),
         },
       });
 
       if (authError) {
         setError(authError.message);
         setLoading(false);
+        return;
+      }
+
+      // Projects with email confirmation disabled receive a session immediately.
+      // Otherwise the PKCE callback will send the user to the same internal path.
+      if (data.session) {
+        router.replace(nextPath);
+        router.refresh();
         return;
       }
 
@@ -51,9 +71,11 @@ export default function SignupPage() {
           </div>
           <h1 className="text-xl font-bold text-gray-900 mb-2">Check your email</h1>
           <p className="text-sm text-gray-500 mb-6">
-            We sent a confirmation link to <strong>{email}</strong>. Click it to
-            activate your account, then ask your organization admin to add you
-            to a workspace.
+            We sent a confirmation link to <strong>{email}</strong>. Confirm
+            your email to activate the account. Rivalmap will then return you
+            to workspace onboarding, where you can claim an existing workspace
+            or create a separate company workspace. Only the authorised Aspire
+            owner should use the Aspire CEO claim code.
           </p>
           <Link
             href="/login"

@@ -31,9 +31,15 @@ export default function LoginPage() {
         return;
       }
 
-      // Redirect to the page they came from, or home
-      const params = new URLSearchParams(window.location.search);
-      router.push(params.get("redirect") ?? "/");
+      // Only navigate to an internal path; never allow an external redirect.
+      const requested = new URLSearchParams(window.location.search).get("redirect");
+      const destination =
+        requested?.startsWith("/") &&
+        !requested.startsWith("//") &&
+        !requested.includes("\\")
+          ? requested
+          : "/";
+      router.replace(destination);
       router.refresh();
     } catch {
       setError("An unexpected error occurred. Please try again.");

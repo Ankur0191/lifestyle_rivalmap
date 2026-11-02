@@ -72,9 +72,10 @@ export default function SignupPage() {
           <h1 className="text-xl font-bold text-gray-900 mb-2">Check your email</h1>
           <p className="text-sm text-gray-500 mb-6">
             We sent a confirmation link to <strong>{email}</strong>. Confirm
-            your email to activate the account. Rivalmap will then return you to
-            workspace onboarding so the designated owner can complete the
-            one-time Aspire CEO claim.
+            your email to activate the account. Rivalmap will then return you
+            to workspace onboarding, where you can claim an existing workspace
+            or create a separate company workspace. Only the authorised Aspire
+            owner should use the Aspire CEO claim code.
           </p>
           <Link
             href="/login"

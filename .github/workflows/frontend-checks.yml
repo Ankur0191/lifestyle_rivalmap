@@ -17,4 +17,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run typecheck
-      - run: npm run build
+      # Next 16 uses Turbopack by default. GitHub's runner currently fails to
+      # resolve Next's internal Google Font adapter through Turbopack, while
+      # Vercel preview builds succeed. Use the supported Webpack build here as
+      # an independent production-build validation; Vercel remains on its
+      # configured default bundler.
+      - run: npm run build -- --webpack

@@ -6,6 +6,7 @@
 // snake_case ↔ camelCase translation happens in the repository layer.
 
 export type CompetitorStatus = "tracked" | "recently-added" | "paused";
+export type CompetitorProviderType = "competitor" | "partner" | "client" | "market_reference" | "supplier";
 
 export type ScrapingUrls = {
   linkedin?: {
@@ -42,6 +43,7 @@ export type Competitor = {
   slug: string;
 
   isPrimary?: boolean;
+  providerType?: CompetitorProviderType;
   isTracked: boolean;
   status: CompetitorStatus;
 

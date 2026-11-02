@@ -14,7 +14,7 @@ import { FilterState, IntelligenceSignal } from "@/lib/types";
 import { MOCK_INTELLIGENCE } from "@/data/mockIntelligence";
 import { fetchAllDevelopments } from "./actions";
 import { fetchAllCompetitors } from "./competitors/actions";
-import type { CompetitorRow, DevelopmentRow } from "@/lib/supabase/types";
+import type { DevelopmentRow } from "@/lib/supabase/types";
 import { useOrgContext } from "@/lib/context/OrgContext";
 import {
   inferSignalFunction,
@@ -36,14 +36,24 @@ type DashboardCompetitor = {
   isTracked: boolean;
 };
 
-function toDashboardCompetitor(row: Partial<CompetitorRow> & { id: string; slug: string; name: string }): DashboardCompetitor {
-  const extended = row as Partial<CompetitorRow> & { logo_url?: string | null; logoUrl?: string | null };
+type DashboardCompetitorRecord = {
+  id: string;
+  slug: string;
+  name: string;
+  domain?: string | null;
+  logo_url?: string | null;
+  is_primary?: boolean | null;
+  is_tracked?: boolean | null;
+  external_reference?: string | null;
+};
+
+function toDashboardCompetitor(row: DashboardCompetitorRecord): DashboardCompetitor {
   return {
     id: row.id,
     slug: row.slug,
     name: row.name,
     domain: row.domain ?? null,
-    logoUrl: extended.logo_url ?? extended.logoUrl ?? null,
+    logoUrl: row.logo_url ?? null,
     isPrimary: Boolean(row.is_primary),
     isTracked: Boolean(row.is_tracked),
   };
@@ -173,10 +183,10 @@ export default function IntelPage() {
 
         let dashboardCompetitors: (DashboardCompetitor & { externalId?: string })[] = FALLBACK_COMPETITORS;
         if (competitorsResponse.status === "fulfilled") {
-          const rows = (competitorsResponse.value ?? []) as CompetitorRow[];
+          const rows = (competitorsResponse.value ?? []) as DashboardCompetitorRecord[];
           dashboardCompetitors = rows.map((row) => ({
             ...toDashboardCompetitor(row),
-            externalId: row.external_id ?? undefined,
+            externalId: row.external_reference ?? undefined,
           }));
           if (dashboardCompetitors.length > 0) setTrackedCompetitors(dashboardCompetitors);
         } else {

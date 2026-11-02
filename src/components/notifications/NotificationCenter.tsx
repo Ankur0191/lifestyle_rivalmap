@@ -35,6 +35,7 @@ import type {
   IntelligenceNotificationRow,
   IntelligenceNotificationUserStateRow,
 } from "@/lib/supabase/types";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type ConnectionState = "connecting" | "live" | "offline";
 type SoundPreset = "chime" | "soft" | "pulse";
@@ -72,6 +73,42 @@ type NotificationContextValue = {
 
 const NotificationContext = createContext<NotificationContextValue | null>(null);
 const NOTIFICATION_LIMIT = 50;
+
+function createDatabaseClient() {
+  // The checked-in generated types describe the retired notification tables.
+  // This cast updates only TypeScript metadata; the browser still uses the
+  // signed-in user's publishable-key client and is protected by RLS.
+  return createClient() as unknown as SupabaseClient;
+}
+
+function mapWorkspaceNotification(row: Record<string, unknown>): IntelligenceNotificationRow {
+  const rawPillar = String(row.pillar ?? "operational").toLowerCase();
+  const pillar = rawPillar === "digital" || rawPillar === "service" || rawPillar === "operational"
+    ? rawPillar
+    : "operational";
+  const readAt = typeof row.read_at === "string" ? row.read_at : null;
+  const actionUrl = typeof row.action_url === "string" ? row.action_url : null;
+
+  return {
+    id: String(row.id ?? ""),
+    organization_id: String(row.organization_id ?? ""),
+    competitor_id: row.entity_type === "competitor" && typeof row.entity_id === "string"
+      ? row.entity_id
+      : "",
+    pillar: pillar as IntelligenceNotificationRow["pillar"],
+    event_type: String(row.notification_type ?? "notification"),
+    title: String(row.title ?? "Workspace notification"),
+    summary: typeof row.body === "string" ? row.body : null,
+    source_url: actionUrl && /^https?:\/\//i.test(actionUrl) ? actionUrl : null,
+    entity_type: typeof row.entity_type === "string" ? row.entity_type : "notification",
+    entity_id: typeof row.entity_id === "string" ? row.entity_id : null,
+    label: readAt ? "updated" : "new",
+    is_new: !readAt,
+    read_at: readAt,
+    payload: {} as IntelligenceNotificationRow["payload"],
+    created_at: typeof row.created_at === "string" ? row.created_at : new Date().toISOString(),
+  };
+}
 
 function useNotificationContext() {
   const value = useContext(NotificationContext);
@@ -278,37 +315,45 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const activeOrganizationId = organizationId;
     const activeUserId = userId;
     let alive = true;
-    const supabase = createClient();
+    const supabase = createDatabaseClient();
 
     async function loadRecentNotifications() {
+      if (!activeUserId) {
+        setConnectionOrganizationId(activeOrganizationId);
+        setConnectionMessage("Your signed-in user could not be resolved for notifications.");
+        setConnectionState("offline");
+        return;
+      }
+
       const pillars = ["digital", "service", "operational"] as const;
-      const userStateQuery = activeUserId
-        ? supabase
-            .from("intelligence_notification_user_state")
-            .select("*")
-            .eq("organization_id", activeOrganizationId)
-            .eq("user_id", activeUserId)
-            .or("dismissed_at.not.is.null,reminder_at.not.is.null")
-            .order("updated_at", { ascending: false })
-            .limit(1000)
-        : Promise.resolve({ data: [], error: null });
+      const userStateQuery = supabase
+        .from("notification_user_state")
+        .select("*")
+        .eq("organization_id", activeOrganizationId)
+        .eq("user_id", activeUserId)
+        .or("dismissed_at.not.is.null,reminder_at.not.is.null")
+        .order("updated_at", { ascending: false })
+        .limit(1000);
+
       const [listResults, unreadResults, competitorsResult, userStateResult] = await Promise.all([
         Promise.all(pillars.map((pillar) =>
           supabase
-            .from("intelligence_notifications")
+            .from("notifications")
             .select("*")
             .eq("organization_id", activeOrganizationId)
+            .eq("user_id", activeUserId)
             .eq("pillar", pillar)
             .order("created_at", { ascending: false })
             .limit(NOTIFICATION_LIMIT)
         )),
         Promise.all(pillars.map((pillar) =>
           supabase
-            .from("intelligence_notifications")
+            .from("notifications")
             .select("id", { count: "exact", head: true })
             .eq("organization_id", activeOrganizationId)
+            .eq("user_id", activeUserId)
             .eq("pillar", pillar)
-            .eq("is_new", true)
+            .is("read_at", null)
         )),
         supabase
           .from("competitors")
@@ -326,42 +371,49 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Query each pillar independently so an service scan burst never hides digital or operational signals.
       const recentNotifications = listResults
-        .flatMap((result) => (result.data ?? []) as IntelligenceNotificationRow[])
+        .flatMap((result) => ((result.data ?? []) as Record<string, unknown>[]).map(mapWorkspaceNotification))
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, NOTIFICATION_LIMIT * pillars.length);
+
       const stateRows = (userStateResult.data ?? []) as IntelligenceNotificationUserStateRow[];
       if (userStateResult.error) {
-        setConnectionMessage("Your alerts loaded, but personal reminders and dismissals are unavailable. Apply the notification user-state migration.");
+        setConnectionMessage("Your alerts loaded, but personal reminders and dismissals are unavailable. Apply the workspace notification migration.");
       }
+
       const knownIds = new Set(recentNotifications.map((item) => item.id));
       const relatedIds = stateRows.map((state) => state.notification_id).filter((id) => !knownIds.has(id));
       const relatedResult = relatedIds.length
         ? await supabase
-            .from("intelligence_notifications")
+            .from("notifications")
             .select("*")
             .eq("organization_id", activeOrganizationId)
+            .eq("user_id", activeUserId)
             .in("id", relatedIds)
         : { data: [], error: null };
       if (!alive) return;
-      const combined = [...recentNotifications, ...((relatedResult.data ?? []) as IntelligenceNotificationRow[])]
+
+      const relatedNotifications = ((relatedResult.data ?? []) as Record<string, unknown>[]).map(mapWorkspaceNotification);
+      const combined = [...recentNotifications, ...relatedNotifications]
         .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index)
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
       const userStateMap: Record<string, IntelligenceNotificationUserStateRow> = {};
       for (const state of stateRows) userStateMap[state.notification_id] = state;
+
       const unreadByPillar: PillarUnreadCounts = {
-        digital: unreadResults[0].error ? 0 : (unreadResults[0].count ?? 0),
-        service: unreadResults[1].error ? 0 : (unreadResults[1].count ?? 0),
-        operational: unreadResults[2].error ? 0 : (unreadResults[2].count ?? 0),
+        digital: unreadResults[0].error ? recentNotifications.filter((item) => item.pillar === "digital" && item.is_new).length : (unreadResults[0].count ?? 0),
+        service: unreadResults[1].error ? recentNotifications.filter((item) => item.pillar === "service" && item.is_new).length : (unreadResults[1].count ?? 0),
+        operational: unreadResults[2].error ? recentNotifications.filter((item) => item.pillar === "operational" && item.is_new).length : (unreadResults[2].count ?? 0),
       };
-      // Dismissal is per-user: subtract only that user's dismissed unread rows from the shared totals.
+
+      // Dismissal is per-user: subtract only this user's dismissed unread rows.
       for (const state of stateRows) {
         if (!state.dismissed_at) continue;
         const row = combined.find((item) => item.id === state.notification_id);
         if (row?.is_new) unreadByPillar[row.pillar] = Math.max(0, unreadByPillar[row.pillar] - 1);
       }
+
       const competitorMap: Record<string, CompetitorReference> = {};
       if (!competitorsResult.error) {
         for (const competitor of competitorsResult.data ?? []) {
@@ -378,6 +430,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       if (competitorsResult.error) {
         setConnectionMessage("Alerts are live; company labels could not be loaded: " + competitorsResult.error.message);
       }
+      if (relatedResult.error) {
+        setConnectionMessage("Some older dismissed alerts could not be loaded: " + relatedResult.error.message);
+      }
     }
 
     void loadRecentNotifications();
@@ -389,12 +444,14 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         {
           event: "INSERT",
           schema: "public",
-          table: "intelligence_notifications",
+          table: "notifications",
           filter: "organization_id=eq." + activeOrganizationId,
         },
         (payload) => {
           if (!alive) return;
-          const notification = payload.new as IntelligenceNotificationRow;
+          const rawNotification = payload.new as Record<string, unknown>;
+          if (rawNotification.user_id !== activeUserId) return;
+          const notification = mapWorkspaceNotification(rawNotification);
           setNotifications((current) => {
             // Keep a separate rolling window per pillar so live service bursts
             // cannot erase the Digital or Operational history from the active feed.
@@ -484,9 +541,9 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       reminder_fired_at: existing?.reminder_fired_at ?? null,
       ...patch,
     };
-    const supabase = createClient();
+    const supabase = createDatabaseClient();
     const { data, error } = await supabase
-      .from("intelligence_notification_user_state")
+      .from("notification_user_state")
       .upsert({ ...payload, updated_at: now }, { onConflict: "notification_id,user_id" })
       .select("*")
       .single();
@@ -540,7 +597,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [persistNotificationUserState]);
 
   const markRead = useCallback(async (id: string) => {
-    if (!organizationId || !SUPABASE_CONFIGURED) return;
+    if (!organizationId || !userId || !SUPABASE_CONFIGURED) return;
     const existing = notifications.find((item) => item.id === id);
     if (!existing || !existing.is_new) return;
 
@@ -554,11 +611,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       [existing.pillar]: Math.max(0, current[existing.pillar] - 1),
     }));
 
-    const supabase = createClient();
+    const supabase = createDatabaseClient();
     const { error } = await supabase
-      .from("intelligence_notifications")
-      .update({ is_new: false, read_at: readAt })
+      .from("notifications")
+      .update({ read_at: readAt })
       .eq("organization_id", organizationId)
+      .eq("user_id", userId)
       .eq("id", id);
     if (error) {
       setNotifications((current) =>
@@ -571,10 +629,10 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }));
       console.error("[RivalMap] Could not mark notification as read.", error.message);
     }
-  }, [notifications, organizationId]);
+  }, [notifications, organizationId, userId]);
 
   const markAllRead = useCallback(async () => {
-    if (!organizationId || !SUPABASE_CONFIGURED || unreadCount === 0) return;
+    if (!organizationId || !userId || !SUPABASE_CONFIGURED || unreadCount === 0) return;
     const readAt = new Date().toISOString();
     const previousUnread = unreadCount;
     const previousPillarUnread = unreadCountsByPillar;
@@ -584,12 +642,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     setUnreadCount(0);
     setUnreadCountsByPillar({ digital: 0, service: 0, operational: 0 });
 
-    const supabase = createClient();
+    const supabase = createDatabaseClient();
     const { error } = await supabase
-      .from("intelligence_notifications")
-      .update({ is_new: false, read_at: readAt })
+      .from("notifications")
+      .update({ read_at: readAt })
       .eq("organization_id", organizationId)
-      .eq("is_new", true);
+      .eq("user_id", userId)
+      .is("read_at", null);
     if (error) {
       setUnreadCount(previousUnread);
       setUnreadCountsByPillar(previousPillarUnread);
@@ -598,17 +657,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       );
       console.error("[RivalMap] Could not mark notifications as read.", error.message);
     }
-  }, [organizationId, unreadCount, unreadCountsByPillar]);
+  }, [organizationId, userId, unreadCount, unreadCountsByPillar]);
 
   useEffect(() => {
     if (!SUPABASE_CONFIGURED || !organizationId || !userId) return;
 
     let alive = true;
-    const supabase = createClient();
+    const supabase = createDatabaseClient();
     const checkDueReminders = async () => {
       const now = new Date().toISOString();
       const { data: dueRows, error } = await supabase
-        .from("intelligence_notification_user_state")
+        .from("notification_user_state")
         .select("*")
         .eq("organization_id", organizationId)
         .eq("user_id", userId)
@@ -622,7 +681,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       for (const due of dueRows as IntelligenceNotificationUserStateRow[]) {
         const claimedAt = new Date().toISOString();
         const { data: claimed, error: claimError } = await supabase
-          .from("intelligence_notification_user_state")
+          .from("notification_user_state")
           .update({ reminder_fired_at: claimedAt, updated_at: claimedAt })
           .eq("organization_id", organizationId)
           .eq("user_id", userId)
@@ -639,13 +698,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         let notification = notifications.find((item) => item.id === due.notification_id);
         if (!notification) {
           const { data } = await supabase
-            .from("intelligence_notifications")
+            .from("notifications")
             .select("*")
             .eq("organization_id", organizationId)
             .eq("id", due.notification_id)
             .maybeSingle();
           if (!alive || !data) continue;
-          notification = data as IntelligenceNotificationRow;
+          notification = mapWorkspaceNotification(data as Record<string, unknown>);
           setNotifications((current) => [notification!, ...current.filter((item) => item.id !== notification!.id)]
             .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
         }

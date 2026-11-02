@@ -1,32 +1,75 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import CompetitorsHeader from "@/components/competitors/CompetitorsHeader";
 import CompetitorMetrics from "@/components/competitors/CompetitorMetrics";
 import CompetitorFilters, { CompetitorFilterState } from "@/components/competitors/CompetitorFilters";
 import CompetitorTable from "@/components/competitors/CompetitorTable";
 import AddCompetitorDialog from "@/components/competitors/AddCompetitorDialog";
 import EditCompetitorDialog from "@/components/competitors/EditCompetitorDialog";
+import type { Competitor, CreateCompetitorInput, UpdateCompetitorInput } from "@/lib/competitors/types";
+import { normalizeScrapingUrls } from "@/lib/competitors/mapper";
 import {
-  Competitor,
-  CreateCompetitorInput,
-  UpdateCompetitorInput,
-  UntrackableCompetitor,
-} from "@/data/mockCompetitors";
-import { competitorRepository } from "@/lib/competitors/repository";
-import { MOCK_INTELLIGENCE } from "@/data/mockIntelligence";
-import { addCompetitorToSupabase, updateCompetitorSources } from "./actions";
+  addCompetitorToSupabase,
+  archiveCompetitorInSupabase,
+  fetchAllCompetitors,
+  updateCompetitorInSupabase,
+  updateCompetitorSources,
+} from "./actions";
 
-// Client-side debug logger
-const DEBUG = process.env.NODE_ENV === "development";
-function dbg(label: string, ...args: unknown[]) {
-  if (DEBUG) console.log(`[CompetitorsPage] ${label}`, ...args);
+type WorkspaceCompetitorRow = Record<string, unknown>;
+
+function textValue(value: unknown): string {
+  return typeof value === "string" ? value : "";
+}
+
+function stringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === "string")
+    : [];
+}
+
+function mapWorkspaceCompetitor(row: WorkspaceCompetitorRow): Competitor {
+  const createdAt = textValue(row.created_at) || new Date().toISOString();
+  const rawStatus = textValue(row.status);
+  const status: Competitor["status"] =
+    rawStatus === "recently_added" ? "recently-added" :
+    rawStatus === "paused" || rawStatus === "archived" ? "paused" :
+    "tracked";
+
+  return {
+    id: textValue(row.id),
+    name: textValue(row.name),
+    slug: textValue(row.slug),
+    isPrimary: row.is_primary === true,
+    providerType: row.provider_type === "partner" || row.provider_type === "client" || row.provider_type === "supplier" || row.provider_type === "market_reference" ? row.provider_type : "competitor",
+    isTracked: row.is_tracked !== false && rawStatus !== "archived",
+    status,
+    description: textValue(row.description),
+    website: textValue(row.website) || undefined,
+    domain: textValue(row.domain),
+    logo_url: textValue(row.logo_url) || null,
+    coreBusiness: stringArray(row.core_services),
+    keyMarkets: stringArray(row.key_markets),
+    scrapingUrls: normalizeScrapingUrls(row.scraping_urls),
+    addedAt: createdAt.slice(0, 10),
+    createdAt,
+    updatedAt: textValue(row.updated_at) || createdAt,
+    externalId: textValue(row.external_reference) || undefined,
+  };
+}
+
+// The competitor registry may be populated before intelligence has been collected.
+// Do not display mock signals as though they came from this workspace.
+function getSignal(_competitor: Competitor): undefined {
+  return undefined;
 }
 
 export default function CompetitorsPage() {
-  // Session state initialised from seed data via repository.
-  // Changes survive client-side navigation but reset on hard reload (Stage 1).
-  const [competitors, setCompetitors] = useState<Competitor[]>(() => competitorRepository.getAll());
+  const [competitors, setCompetitors] = useState<Competitor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<string | null>(null);
   const [editingCompetitor, setEditingCompetitor] = useState<Competitor | null>(null);
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [followedIds, setFollowedIds] = useState<Set<string>>(new Set());
@@ -39,189 +82,132 @@ export default function CompetitorsPage() {
     status: "all",
   });
 
-  // Build a fast lookup: companySlug → latest signal
-  const signalBySlug = useMemo(() => {
-    const map = new Map<string, (typeof MOCK_INTELLIGENCE)[0]>();
-    MOCK_INTELLIGENCE.forEach(s => {
-      if (!map.has(s.company.slug)) map.set(s.company.slug, s);
-    });
-    return map;
+  async function loadWorkspaceCompetitors() {
+    setLoading(true);
+    setLoadError(null);
+    try {
+      const rows = await fetchAllCompetitors(null);
+      setCompetitors((rows ?? []).map((row) => mapWorkspaceCompetitor(row as WorkspaceCompetitorRow)));
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Could not load workspace competitors.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void loadWorkspaceCompetitors();
   }, []);
 
-  // Also support latestSignalId lookup
-  const signalById = useMemo(() => {
-    const map = new Map<string, (typeof MOCK_INTELLIGENCE)[0]>();
-    MOCK_INTELLIGENCE.forEach(s => map.set(s.id, s));
-    return map;
-  }, []);
-
-  const getSignal = (c: Competitor) =>
-    (c.latestSignalId ? signalById.get(c.latestSignalId) : undefined) ??
-    signalBySlug.get(c.slug);
-
-  // Handlers
-  const handleFollow = (id: string) =>
-    setFollowedIds(prev => {
-      const next = new Set(prev);
+  const handleFollow = (id: string) => {
+    setFollowedIds((previous) => {
+      const next = new Set(previous);
       next.has(id) ? next.delete(id) : next.add(id);
       return next;
     });
-
-  const handleRemove = (id: string) => {
-    competitorRepository.remove(id);
-    setCompetitors(competitorRepository.getAll());
   };
 
-  const handleAdd = async (input: CreateCompetitorInput | UntrackableCompetitor) => {
-    let createdComp: Competitor;
-    let payload: any = {};
-
-    // UntrackableCompetitor (Browse tab): re-activate or create from minimal data
-    if ("domain" in input) {
-      // Full CreateCompetitorInput from the Add New form
-      createdComp = competitorRepository.create(input as CreateCompetitorInput);
-      payload = {
-        name: createdComp.name,
-        slug: createdComp.slug,
-        domain: createdComp.domain,
-        description: createdComp.description,
-        website: createdComp.website,
-        is_tracked: true,
-        is_primary: false,
-        status: "recently-added",
-        core_business: createdComp.coreBusiness,
-        key_markets: createdComp.keyMarkets,
-        scraping_urls: createdComp.scrapingUrls,
-      };
-    } else {
-      const untracked = input as UntrackableCompetitor;
-      const existing = competitorRepository.getById(untracked.id);
-      if (existing) {
-        createdComp = competitorRepository.update(existing.id, { isTracked: true, status: "recently-added" } as UpdateCompetitorInput);
-      } else {
-        createdComp = competitorRepository.create({
-          name: untracked.name,
-          domain: `${untracked.slug}.com`,
-          description: untracked.description,
-          coreBusiness: untracked.coreBusiness,
-          keyMarkets: untracked.keyMarkets,
-        });
-      }
-      payload = {
-        name: createdComp.name,
-        slug: createdComp.slug,
-        domain: createdComp.domain,
-        description: createdComp.description,
-        is_tracked: true,
-        is_primary: false,
-        status: "recently-added",
-        core_business: createdComp.coreBusiness,
-        key_markets: createdComp.keyMarkets,
-      };
+  const handleRemove = async (id: string) => {
+    try {
+      await archiveCompetitorInSupabase(id);
+      setCompetitors((current) => current.filter((item) => item.id !== id));
+      setActionFeedback("Competitor archived in this workspace.");
+    } catch (error) {
+      setActionFeedback(error instanceof Error ? error.message : "Could not archive competitor.");
     }
-    setCompetitors(competitorRepository.getAll());
+  };
 
-    // Sync to Supabase in the background
-    addCompetitorToSupabase(payload).catch(err => {
-      console.error("Failed to sync new competitor to Supabase:", err);
+  const handleAdd = async (input: CreateCompetitorInput) => {
+    setActionFeedback(null);
+    const result = await addCompetitorToSupabase({
+      name: input.name,
+      domain: input.domain,
+      description: input.description,
+      website: input.website,
+      core_services: input.coreBusiness ?? [],
+      key_markets: input.keyMarkets ?? [],
+      scraping_urls: input.scrapingUrls ?? {},
+      status: "recently-added",
     });
+    const added = mapWorkspaceCompetitor(result.competitor);
+    setCompetitors((current) => {
+      const next = [added, ...current.filter((item) => item.id !== added.id)];
+      return next.sort((a, b) => {
+        if (a.isPrimary) return -1;
+        if (b.isPrimary) return 1;
+        return a.name.localeCompare(b.name);
+      });
+    });
+    setShowAddDialog(false);
+    setActionFeedback(
+      result.sourceWarning
+        ? `${added.name} was saved, but some sources could not be registered: ${result.sourceWarning}`
+        : `${added.name} was saved with ${result.sourcesAdded} research source(s).`
+    );
   };
 
-  const handleEdit = (id: string, patch: UpdateCompetitorInput) => {
-    dbg("handleEdit", id, patch);
-    competitorRepository.update(id, patch);
-    setCompetitors(competitorRepository.getAll());
-    setEditingCompetitor(null);
-
-    // Persist scrapingUrls to Supabase in background if they changed
-    if (patch.scrapingUrls) {
-      dbg("handleEdit syncing scrapingUrls to Supabase", patch.scrapingUrls);
-      updateCompetitorSources(id, patch.scrapingUrls).then(result => {
-        if (!result.ok) {
-          console.warn("[CompetitorsPage] Supabase scrapingUrls sync:", result.reason, result.message);
+  const handleEdit = async (id: string, patch: UpdateCompetitorInput) => {
+    try {
+      const updated = await updateCompetitorInSupabase(id, patch);
+      const mapped = mapWorkspaceCompetitor(updated as WorkspaceCompetitorRow);
+      setCompetitors((current) => current.map((item) => item.id === id ? mapped : item));
+      if (patch.scrapingUrls) {
+        const sourceResult = await updateCompetitorSources(id, patch.scrapingUrls);
+        if (!sourceResult.ok) {
+          setActionFeedback(sourceResult.message);
+        } else {
+          setActionFeedback(`Saved competitor details and registered ${sourceResult.sourcesAdded} new source(s).`);
         }
-      });
+      } else {
+        setActionFeedback(`Updated ${mapped.name}.`);
+      }
+      setEditingCompetitor(null);
+    } catch (error) {
+      setActionFeedback(error instanceof Error ? error.message : "Could not update competitor.");
     }
   };
 
-  // Filter + sort pipeline
   const { primary, rows } = useMemo(() => {
-    const searchQ = filters.search.toLowerCase().trim();
+    const searchQuery = filters.search.toLowerCase().trim();
+    const visible = competitors.filter((competitor) => {
+      if (!competitor.isTracked && !competitor.isPrimary) return false;
+      if (filters.status !== "all" && competitor.status !== filters.status) return false;
 
-    const visible = competitors.filter(c => {
-      // Split primary
-      if (c.isPrimary) return true;
-
-      // Must be tracked
-      if (!c.isTracked) return false;
-
-      // Status filter
-      if (filters.status !== "all" && c.status !== filters.status) return false;
-
-      // Search — across name, business lines, markets, signal title
-      if (searchQ) {
-        const signal = getSignal(c);
+      if (searchQuery) {
         const haystack = [
-          c.name,
-          c.description,
-          ...c.coreBusiness,
-          ...c.keyMarkets,
-          signal?.title ?? "",
-          signal?.summary ?? "",
-          signal?.geography ?? "",
-          signal?.type ?? "",
+          competitor.name,
+          competitor.description,
+          ...competitor.coreBusiness,
+          ...competitor.keyMarkets,
         ].join(" ").toLowerCase();
-        if (!haystack.includes(searchQ)) return false;
+        if (!haystack.includes(searchQuery)) return false;
       }
 
-      // Geography filter
-      if (filters.geography.length > 0) {
-        const hasMarket = filters.geography.some(g => c.keyMarkets.includes(g));
-        if (!hasMarket) return false;
+      if (filters.geography.length > 0 && !filters.geography.some((market) => competitor.keyMarkets.includes(market))) {
+        return false;
       }
-
-      // Business line filter
-      if (filters.businessLine.length > 0) {
-        const hasBiz = filters.businessLine.some(b => c.coreBusiness.includes(b));
-        if (!hasBiz) return false;
+      if (filters.businessLine.length > 0 && !filters.businessLine.some((service) => competitor.coreBusiness.includes(service))) {
+        return false;
       }
-
-      // Activity type filter
-      if (filters.activityType !== "All") {
-        const signal = getSignal(c);
-        if (!signal || signal.type !== filters.activityType) return false;
-      }
-
+      // Intelligence event filters remain empty until real intelligence items are ingested.
+      if (filters.activityType !== "All") return false;
       return true;
     });
 
     const sorted = [...visible].sort((a, b) => {
       if (a.isPrimary) return -1;
       if (b.isPrimary) return 1;
-
       if (sortBy === "name") return a.name.localeCompare(b.name);
-      if (sortBy === "revenue") return (b.revenueRaw ?? 0) - (a.revenueRaw ?? 0);
-      if (sortBy === "employees") return (b.employeesRaw ?? 0) - (a.employeesRaw ?? 0);
-      if (sortBy === "added") {
-        return new Date(b.addedAt ?? 0).getTime() - new Date(a.addedAt ?? 0).getTime();
-      }
-      // Default: sort by most recent signal date (or keep original order)
-      const sigA = getSignal(a);
-      const sigB = getSignal(b);
-      if (!sigA && !sigB) return 0;
-      if (!sigA) return 1;
-      if (!sigB) return -1;
-      return sigB.date > sigA.date ? 1 : -1;
+      if (sortBy === "added") return new Date(b.addedAt ?? 0).getTime() - new Date(a.addedAt ?? 0).getTime();
+      // Revenue and employee metrics are intentionally not fabricated.
+      return a.name.localeCompare(b.name);
     });
 
-    const primaryCompany = sorted.find(c => c.isPrimary);
-    const trackedRows = sorted.filter(c => !c.isPrimary);
-
+    const primaryCompany = sorted.find((competitor) => competitor.isPrimary);
+    const trackedRows = sorted.filter((competitor) => !competitor.isPrimary);
     return {
-      primary: primaryCompany
-        ? { competitor: primaryCompany, signal: getSignal(primaryCompany) }
-        : null,
-      rows: trackedRows.map(c => ({ competitor: c, signal: getSignal(c) })),
+      primary: primaryCompany ? { competitor: primaryCompany, signal: getSignal(primaryCompany) } : null,
+      rows: trackedRows.map((competitor) => ({ competitor, signal: getSignal(competitor) })),
     };
   }, [competitors, filters, sortBy]);
 
@@ -230,7 +216,19 @@ export default function CompetitorsPage() {
       <CompetitorsHeader onAddCompetitor={() => setShowAddDialog(true)} />
 
       <div className="flex-1 px-6 py-6 lg:px-10 flex flex-col gap-4">
-        <CompetitorMetrics competitors={competitors} signals={MOCK_INTELLIGENCE} />
+        {actionFeedback && (
+          <div role="status" className="rounded-xl border border-slate-200 bg-white px-4 py-3 text-[12px] font-semibold text-slate-700">
+            {actionFeedback}
+          </div>
+        )}
+        {loadError && (
+          <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] font-semibold text-rose-700">
+            {loadError}
+            <button type="button" onClick={() => void loadWorkspaceCompetitors()} className="ml-3 underline">Retry</button>
+          </div>
+        )}
+
+        <CompetitorMetrics competitors={competitors} signals={[]} />
 
         <CompetitorFilters
           filters={filters}
@@ -239,20 +237,24 @@ export default function CompetitorsPage() {
           setSortBy={setSortBy}
         />
 
-        {primary ? (
+        {loading ? (
+          <div className="rounded-xl border border-gray-200 bg-white px-6 py-16 text-center text-[13px] font-semibold text-gray-500">
+            Loading workspace competitors…
+          </div>
+        ) : primary ? (
           <CompetitorTable
             primary={primary}
             rows={rows}
             followedIds={followedIds}
             onFollow={handleFollow}
-            onRemove={handleRemove}
-            onEdit={(id) => setEditingCompetitor(competitorRepository.getById(id) ?? null)}
+            onRemove={(id) => void handleRemove(id)}
+            onEdit={(id) => setEditingCompetitor(competitors.find((item) => item.id === id) ?? null)}
           />
         ) : (
           <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-16 flex flex-col items-center text-center">
-            <h3 className="text-[16px] font-extrabold text-gray-900 mb-2">No competitors tracked</h3>
+            <h3 className="text-[16px] font-extrabold text-gray-900 mb-2">No workspace company configured</h3>
             <p className="text-[13px] font-medium text-gray-500 mb-5 max-w-sm leading-relaxed">
-              Add competitors to start monitoring the competitive landscape.
+              Add the company represented by this workspace as its primary profile, then add competitors to track.
             </p>
             <button
               onClick={() => setShowAddDialog(true)}
@@ -274,7 +276,7 @@ export default function CompetitorsPage() {
       {editingCompetitor && (
         <EditCompetitorDialog
           competitor={editingCompetitor}
-          onSave={(patch) => handleEdit(editingCompetitor.id, patch)}
+          onSave={(patch) => void handleEdit(editingCompetitor.id, patch)}
           onClose={() => setEditingCompetitor(null)}
         />
       )}

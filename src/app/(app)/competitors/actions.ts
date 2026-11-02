@@ -194,10 +194,19 @@ type WorkspaceDashboardCompetitor = {
   name: string;
   slug: string;
   domain: string | null;
+  description: string | null;
+  website: string | null;
+  provider_type: string;
+  status: string;
   logo_url: string | null;
   is_primary: boolean;
   is_tracked: boolean;
   external_reference: string | null;
+  core_services: string[];
+  key_markets: string[];
+  scraping_urls: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
 };
 
 /**
@@ -205,16 +214,17 @@ type WorkspaceDashboardCompetitor = {
  * RLS enforces membership; the client-provided organization ID is also
  * checked against the server-resolved tenant before any query is executed.
  */
-export async function fetchAllCompetitors(organizationId: string | null): Promise<WorkspaceDashboardCompetitor[]> {
+export async function fetchAllCompetitors(organizationId?: string | null): Promise<WorkspaceDashboardCompetitor[]> {
   dbg("fetchAllCompetitors → orgId", organizationId);
   const tenant = await resolveTenant();
-  if (!tenant || !organizationId || tenant.id !== organizationId) return [];
+  const requestedOrganizationId = organizationId ?? tenant?.id ?? null;
+  if (!tenant || !requestedOrganizationId || tenant.id !== requestedOrganizationId) return [];
 
   const supabase = await createServerSupabaseClient();
   const database = supabase as unknown as SupabaseClient;
   const { data, error } = await database
     .from("competitors")
-    .select("id, organization_id, name, slug, domain, logo_url, is_primary, is_tracked, external_reference")
+    .select("id, organization_id, name, slug, domain, description, website, provider_type, status, logo_url, is_primary, is_tracked, external_reference, core_services, key_markets, scraping_urls, created_at, updated_at")
     .eq("organization_id", tenant.id)
     .order("is_primary", { ascending: false })
     .order("name");

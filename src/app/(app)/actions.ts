@@ -1,7 +1,8 @@
 "use server";
 
-import { createServiceRoleClient } from "@/lib/supabase/server";
-import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow } from "@/lib/supabase/types";
+import { createServiceRoleClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, CompetitorRow, TechnologyIntelligenceFindingRow } from "@/lib/supabase/types";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 
 // These actions use the Service Role key to bypass RLS, ensuring we can fetch 
@@ -149,34 +150,131 @@ export async function fetchAllTechnologyData() {
   return { assets: assetsList, obs: latestObservations, dets: detections, competitors, findings };
 }
 
-export async function fetchAllDevelopments() {
-  const supabase = await createServiceRoleClient();
 
-  // Load both sides of the timeline: recent discoveries can refer to older
-  // articles, while recent publication dates may have been ingested earlier.
-  // Merging both bounded sets prevents a publish-date sort from hiding newly
-  // discovered back-catalog records once the table grows beyond a small demo.
-  const [detectedResult, publishedResult] = await Promise.all([
-    supabase
-      .from("developments")
+type WorkspaceIntelligenceItem = {
+  id: string;
+  organization_id: string;
+  competitor_id: string | null;
+  pillar_id: string;
+  title: string;
+  summary: string | null;
+  item_type: string;
+  category: string | null;
+  confidence: number | null;
+  severity: string;
+  source_title: string | null;
+  source_url: string | null;
+  source_published_at: string | null;
+  detected_at: string;
+  event_date: string | null;
+  geography: string | null;
+  business_line: string | null;
+  function_area: string | null;
+  why_it_matters: string | null;
+  implication: string | null;
+  recommended_action: string | null;
+  verification_status: string;
+  metadata: Record<string, unknown> | null;
+  created_at: string;
+};
+
+type WorkspaceCompetitorReference = {
+  id: string;
+  name: string;
+  slug: string;
+  external_reference: string | null;
+};
+
+type WorkspacePillarReference = {
+  id: string;
+  code: string;
+  name: string;
+};
+
+/**
+ * Reads the current workspace's canonical intelligence feed.
+ *
+ * The old developments table is not part of the multi-tenant schema. Use the
+ * authenticated SSR client so workspace membership and pillar permissions are
+ * enforced by PostgreSQL RLS; never use the service-role key for this read.
+ */
+export async function fetchAllDevelopments(organizationId: string | null) {
+  const tenant = await resolveTenant();
+  if (!tenant || !organizationId || tenant.id !== organizationId) return [];
+
+  const supabase = await createServerSupabaseClient();
+  const database = supabase as unknown as SupabaseClient;
+
+  const [itemsResult, competitorsResult, pillarsResult] = await Promise.all([
+    database
+      .from("intelligence_items")
       .select("*")
-      .order("created_at", { ascending: false })
+      .eq("organization_id", tenant.id)
+      .order("detected_at", { ascending: false })
       .limit(2000),
-    supabase
-      .from("developments")
-      .select("*")
-      .order("published_at", { ascending: false })
-      .limit(2000),
+    database
+      .from("competitors")
+      .select("id, name, slug, external_reference")
+      .eq("organization_id", tenant.id),
+    database
+      .from("pillars")
+      .select("id, code, name")
+      .eq("is_active", true),
   ]);
 
-  if (detectedResult.error) throw new Error("Could not load recently detected signals: " + detectedResult.error.message);
-  if (publishedResult.error) throw new Error("Could not load recently published signals: " + publishedResult.error.message);
-
-  const byId = new Map<string, DevelopmentRow>();
-  for (const row of [...(detectedResult.data ?? []), ...(publishedResult.data ?? [])] as DevelopmentRow[]) {
-    byId.set(row.id, row);
+  if (itemsResult.error) {
+    throw new Error("Could not load workspace intelligence: " + itemsResult.error.message);
   }
-  return [...byId.values()].sort((a, b) =>
-    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+  if (competitorsResult.error) {
+    throw new Error("Could not load workspace competitors: " + competitorsResult.error.message);
+  }
+  if (pillarsResult.error) {
+    throw new Error("Could not load active intelligence pillars: " + pillarsResult.error.message);
+  }
+
+  const items = (itemsResult.data ?? []) as unknown as WorkspaceIntelligenceItem[];
+  const competitorById = new Map(
+    ((competitorsResult.data ?? []) as unknown as WorkspaceCompetitorReference[]).map((row) => [row.id, row])
   );
+  const pillarById = new Map(
+    ((pillarsResult.data ?? []) as unknown as WorkspacePillarReference[]).map((row) => [row.id, row])
+  );
+
+  return items.map((item) => {
+    const competitor = item.competitor_id ? competitorById.get(item.competitor_id) : undefined;
+    const pillar = pillarById.get(item.pillar_id);
+    const metadata =
+      item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata)
+        ? item.metadata
+        : {};
+
+    return {
+      id: item.id,
+      company_id: competitor?.external_reference ?? competitor?.id ?? item.competitor_id ?? "",
+      company_name: competitor?.name ?? "Workspace intelligence",
+      category: item.category ?? pillar?.code ?? "general",
+      event_type: item.item_type,
+      title: item.title,
+      summary: item.summary ?? "",
+      published_at: item.source_published_at ?? item.event_date ?? item.detected_at,
+      geography: item.geography,
+      business_line: item.business_line,
+      source_title: item.source_title ?? "",
+      source_url: item.source_url ?? "",
+      source_type: "workspace_intelligence",
+      source_reliability: 0,
+      confidence: item.confidence ?? 0,
+      importance: item.severity === "critical" ? 4 : item.severity === "high" ? 3 : item.severity === "medium" ? 2 : 1,
+      why_it_matters: item.why_it_matters,
+      details: {
+        ...metadata,
+        function_area: item.function_area ?? metadata.function_area ?? null,
+        implication: item.implication ?? metadata.implication ?? null,
+        recommended_action: item.recommended_action ?? metadata.recommended_action ?? null,
+        verification_status: item.verification_status,
+      },
+      created_at: item.detected_at ?? item.created_at,
+      source_engine: "workspace_intelligence",
+    };
+  });
 }

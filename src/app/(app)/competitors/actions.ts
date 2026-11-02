@@ -69,7 +69,7 @@ function sourcePillar(group: string): string | null {
   if (group === "governance") return "aecaa1fb-c904-4fe1-bedb-00b9c8553771";
   if (group === "financial") return "99e47f7a-f04d-4fe7-97c1-a97fdc9f3c35";
   if (group === "linkedin") return "0c62ff01-e7ae-4518-beb5-f47fc179f304";
-  if (group === "news") return "b4073530-625c-4a1f-addd-efd54b0606cd";
+  if (group === "news") return "9afcecef-a1ff-4dd3-938f-e1feab39248a";
   return "b4073530-625c-4a1f-addd-efd54b0606cd";
 }
 

@@ -101,7 +101,7 @@ export function useCompetitors(): UseCompetitorsResult {
         if (payload.eventType === "INSERT") {
           setCompetitors(prev => [...prev, dbRowToCompetitor(payload.new as WorkspaceDashboardCompetitor)]);
         } else if (payload.eventType === "UPDATE") {
-          const updated = dbRowToCompetitor(payload.new as CompetitorRow);
+          const updated = dbRowToCompetitor(payload.new as WorkspaceDashboardCompetitor);
           setCompetitors(prev => prev.map(c => c.id === updated.id ? updated : c));
         } else if (payload.eventType === "DELETE") {
           const deleted = payload.old as { id: string };

@@ -1,6 +1,7 @@
 "use server";
 
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createServiceRoleClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow } from "@/lib/supabase/types";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 
@@ -149,34 +150,120 @@ export async function fetchAllTechnologyData() {
   return { assets: assetsList, obs: latestObservations, dets: detections, competitors, findings };
 }
 
-export async function fetchAllDevelopments() {
-  const supabase = await createServiceRoleClient();
+type WorkspaceIntelligenceItem = Record<string, any>;
 
-  // Load both sides of the timeline: recent discoveries can refer to older
-  // articles, while recent publication dates may have been ingested earlier.
-  // Merging both bounded sets prevents a publish-date sort from hiding newly
-  // discovered back-catalog records once the table grows beyond a small demo.
-  const [detectedResult, publishedResult] = await Promise.all([
-    supabase
-      .from("developments")
-      .select("*")
-      .order("created_at", { ascending: false })
-      .limit(2000),
-    supabase
-      .from("developments")
-      .select("*")
-      .order("published_at", { ascending: false })
-      .limit(2000),
-  ]);
+function firstRelation<T extends Record<string, any>>(value: T | T[] | null | undefined): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
 
-  if (detectedResult.error) throw new Error("Could not load recently detected signals: " + detectedResult.error.message);
-  if (publishedResult.error) throw new Error("Could not load recently published signals: " + publishedResult.error.message);
+function metadataRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
 
-  const byId = new Map<string, DevelopmentRow>();
-  for (const row of [...(detectedResult.data ?? []), ...(publishedResult.data ?? [])] as DevelopmentRow[]) {
-    byId.set(row.id, row);
+function metadataText(metadata: Record<string, unknown>, key: string): string | null {
+  const value = metadata[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function importanceFromSeverity(value: unknown): number {
+  const severity = String(value ?? "").trim().toLowerCase();
+  const numeric = Number(severity);
+  if (Number.isFinite(numeric) && severity !== "") return Math.max(1, Math.min(5, numeric));
+  if (severity === "critical") return 5;
+  if (severity === "high") return 4;
+  if (severity === "medium") return 3;
+  if (severity === "low") return 2;
+  if (severity === "info" || severity === "informational") return 1;
+  return 3;
+}
+
+/**
+ * Read the current workspace intelligence model through the authenticated
+ * cookie client. The RLS policy on intelligence_items checks membership and
+ * pillar access; this function never uses a service-role key or cross-tenant
+ * unscoped reads.
+ *
+ * A compatibility mapper keeps the existing home and News views working while
+ * the UI is progressively moved from the legacy developments model.
+ */
+export async function fetchAllDevelopments(): Promise<DevelopmentRow[]> {
+  const tenant = await resolveTenant();
+  if (!tenant) return [];
+
+  const client = await createServerSupabaseClient();
+  // Database types in this repository still describe the former schema. This
+  // cast changes only compile-time metadata; requests keep the user's cookie
+  // JWT and remain subject to Postgres RLS.
+  const database = client as unknown as SupabaseClient;
+  const { data, error } = await database
+    .from("intelligence_items")
+    .select(`
+      id,
+      organization_id,
+      competitor_id,
+      source_id,
+      pillar_id,
+      title,
+      summary,
+      item_type,
+      category,
+      severity,
+      confidence,
+      source_title,
+      source_url,
+      source_published_at,
+      detected_at,
+      event_date,
+      geography,
+      business_line,
+      function_area,
+      why_it_matters,
+      metadata,
+      competitor:competitors(id, name, slug, domain, external_reference),
+      pillar:pillars(code, name),
+      source:intelligence_sources(source_name, source_url, source_type, trust_level)
+    `)
+    .eq("organization_id", tenant.id)
+    .order("detected_at", { ascending: false })
+    .limit(2000);
+
+  if (error) {
+    throw new Error("Could not load workspace intelligence items: " + error.message);
   }
-  return [...byId.values()].sort((a, b) =>
-    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+
+  return ((data ?? []) as WorkspaceIntelligenceItem[]).map((item) => {
+    const competitor = firstRelation(item.competitor);
+    const pillar = firstRelation(item.pillar);
+    const source = firstRelation(item.source);
+    const metadata = metadataRecord(item.metadata);
+    const detectedAt = String(item.detected_at ?? new Date().toISOString());
+    const eventDate = item.event_date ? String(item.event_date) + "T00:00:00.000Z" : null;
+    const trustLevel = String(source?.trust_level ?? "").toLowerCase();
+
+    return {
+      id: String(item.id),
+      company_id: String(competitor?.external_reference ?? competitor?.slug ?? item.competitor_id ?? ""),
+      company_name: String(competitor?.name ?? metadataText(metadata, "company_name") ?? metadataText(metadata, "competitor_name") ?? "Unknown competitor"),
+      category: String(item.category ?? pillar?.code ?? item.item_type ?? "General"),
+      event_type: String(item.item_type ?? "intelligence_item"),
+      title: String(item.title ?? "Untitled intelligence item"),
+      summary: String(item.summary ?? ""),
+      published_at: String(item.source_published_at ?? eventDate ?? detectedAt),
+      geography: item.geography == null ? null : String(item.geography),
+      business_line: item.business_line == null ? null : String(item.business_line),
+      source_title: String(item.source_title ?? source?.source_name ?? "Workspace intelligence"),
+      source_url: String(item.source_url ?? source?.source_url ?? ""),
+      source_type: String(source?.source_type ?? metadataText(metadata, "source_type") ?? "workspace"),
+      source_reliability: trustLevel === "high" ? 1 : trustLevel === "medium" ? 0.75 : trustLevel === "low" ? 0.5 : 0,
+      confidence: Number(item.confidence ?? 0),
+      importance: importanceFromSeverity(item.severity),
+      why_it_matters: item.why_it_matters == null ? null : String(item.why_it_matters),
+      details: (item.metadata ?? {}) as DevelopmentRow["details"],
+      created_at: detectedAt,
+      source_engine: String(metadataText(metadata, "source_engine") ?? source?.source_type ?? "workspace"),
+    } satisfies DevelopmentRow;
+  });
 }

@@ -22,7 +22,9 @@ export default function CompetitorMetrics({
   signals: IntelligenceSignal[];
 }) {
   const tracked = competitors.filter(c => !c.isPrimary && c.isTracked);
-  const recentlyAdded = tracked.filter(c => c.status === "recently-added");
+  const directCompetitors = tracked.filter(c => !c.providerType || c.providerType === "competitor");
+  const marketReferences = tracked.filter(c => c.providerType === "market_reference");
+  const recentlyAdded = directCompetitors.filter(c => c.status === "recently-added");
 
   // Derive signals count for non-primary competitors
   const trackedSlugs = new Set(tracked.map(c => c.slug));
@@ -34,11 +36,18 @@ export default function CompetitorMetrics({
 
   const metrics: Metric[] = [
     {
-      label: "Competitors Tracked",
-      value: String(tracked.length),
+      label: "Direct Competitors",
+      value: String(directCompetitors.length),
       icon: Users,
       color: "text-[#A05AFF]",
       bg: "bg-[#A05AFF]/10",
+    },
+    {
+      label: "Market References",
+      value: String(marketReferences.length),
+      icon: Globe,
+      color: "text-slate-600",
+      bg: "bg-slate-100",
     },
     {
       label: "Recently Added",
@@ -58,7 +67,7 @@ export default function CompetitorMetrics({
     {
       label: "Companies with Recent Activity",
       value: String(activeCompanies),
-      sub: "of tracked",
+      sub: "of direct competitors",
       icon: TrendingUp,
       color: "text-[#4BCBEB]",
       bg: "bg-[#4BCBEB]/10",

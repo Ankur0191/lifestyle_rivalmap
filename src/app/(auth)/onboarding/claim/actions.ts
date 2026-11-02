@@ -148,7 +148,7 @@ export async function selectWorkspace(organizationId: string): Promise<ActionRes
 
   try {
     const { database, user } = await getAuthenticatedClient();
-    const { data: membership, error: membershipError } = await (database as any)
+    const { data: membership, error: membershipError } = await database
       .from("organization_members")
       .select("id")
       .eq("organization_id", organizationId)
@@ -160,7 +160,7 @@ export async function selectWorkspace(organizationId: string): Promise<ActionRes
       return { success: false, error: "You do not have active access to that workspace." };
     }
 
-    const { error } = await (database as any)
+    const { error } = await database
       .from("user_preferences")
       .upsert({
         user_id: user.id,

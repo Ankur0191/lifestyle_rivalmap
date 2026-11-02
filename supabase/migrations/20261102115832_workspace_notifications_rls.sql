@@ -46,7 +46,7 @@ create index if not exists notification_user_state_dismissed_idx
 alter table public.notifications enable row level security;
 alter table public.notification_user_state enable row level security;
 
-revoke all on table public.notification_user_state from anon, public;
+revoke all on table public.notification_user_state from anon, public, authenticated;
 grant select, insert, update on table public.notification_user_state to authenticated;
 
 drop policy if exists "Users read own notification state" on public.notification_user_state;

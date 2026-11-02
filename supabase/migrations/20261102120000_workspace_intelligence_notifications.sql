@@ -287,6 +287,9 @@ begin
 end;
 $function$;
 
+revoke all on function app_private.emit_workspace_intelligence_notification() from public, anon;
+grant execute on function app_private.emit_workspace_intelligence_notification() to authenticated, service_role;
+
 drop trigger if exists intelligence_items_notify_workspace on public.intelligence_items;
 create trigger intelligence_items_notify_workspace
   after insert or update on public.intelligence_items

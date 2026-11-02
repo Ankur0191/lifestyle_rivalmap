@@ -93,7 +93,7 @@ export async function createLifestyleWorkspace(
   }
 
   try {
-    const { client, database, user } = await getAuthenticatedClient();
+    const { database, user } = await getAuthenticatedClient();
     const { data, error } = await database.rpc("create_workspace_for_current_user", {
       p_name: name,
       p_slug: slug,

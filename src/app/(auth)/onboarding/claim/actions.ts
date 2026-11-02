@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 const ASPIRE_WORKSPACE_ID = "a16128cf-ec00-41b6-a3cb-d6c1600ea356";
 const TOKEN_PATTERN = /^[a-f0-9]{64}$/i;
@@ -10,14 +11,6 @@ const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 type ActionResult =
   | { success: true; workspaceId: string; notice?: string }
   | { success: false; error: string };
-
-type UntypedSupabaseClient = {
-  rpc: (
-    name: string,
-    args: Record<string, string>
-  ) => Promise<{ data: unknown; error: { message: string } | null }>;
-  from: (table: string) => any;
-};
 
 async function getAuthenticatedClient() {
   const client = await createServerSupabaseClient();
@@ -29,7 +22,7 @@ async function getAuthenticatedClient() {
 
   return {
     client,
-    database: client as unknown as UntypedSupabaseClient,
+    database: client as unknown as SupabaseClient,
     user,
   };
 }
@@ -117,7 +110,7 @@ export async function createLifestyleWorkspace(
       };
     }
 
-    const { error: preferenceError } = await client
+    const { error: preferenceError } = await database
       .from("user_preferences")
       .upsert({
         user_id: user.id,
@@ -154,8 +147,8 @@ export async function selectWorkspace(organizationId: string): Promise<ActionRes
   }
 
   try {
-    const { client, user } = await getAuthenticatedClient();
-    const { data: membership, error: membershipError } = await (client as any)
+    const { database, user } = await getAuthenticatedClient();
+    const { data: membership, error: membershipError } = await (database as any)
       .from("organization_members")
       .select("id")
       .eq("organization_id", organizationId)
@@ -167,7 +160,7 @@ export async function selectWorkspace(organizationId: string): Promise<ActionRes
       return { success: false, error: "You do not have active access to that workspace." };
     }
 
-    const { error } = await (client as any)
+    const { error } = await (database as any)
       .from("user_preferences")
       .upsert({
         user_id: user.id,

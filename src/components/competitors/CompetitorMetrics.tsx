@@ -36,7 +36,7 @@ export default function CompetitorMetrics({
 
   const metrics: Metric[] = [
     {
-      label: "Direct Competitors",
+      label: "Tracked Competitors",
       value: String(directCompetitors.length),
       icon: Users,
       color: "text-[#A05AFF]",

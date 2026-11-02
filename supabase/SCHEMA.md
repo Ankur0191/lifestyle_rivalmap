@@ -80,3 +80,29 @@ Executive Reports are cross-pillar synthesis, not a twelfth intelligence pillar.
 ## Authentication note
 
 This step created the database-side profile bootstrap trigger and workspace bootstrap RPC. It did not change the Supabase Auth dashboard's email-confirmation setting, nor implement the login/signup frontend. The requested temporary no-email/OTP-verification flow belongs to Step 2 (Auth UI + Auth provider settings).
+
+## Aspire workspace provisioned
+
+- Workspace: `Aspire`
+- Workspace UUID: `a16128cf-ec00-41b6-a3cb-d6c1600ea356`
+- Slug: `aspire`
+- Industry vertical: `lifestyle_concierge`
+- Status: `trial`
+- Onboarding: `pending_ceo_claim`
+- Hosting: `shared` (dedicated database provisioning is a separately authorized platform action)
+- Timezone: `Asia/Kolkata`
+- Enabled pillars: all 11
+- Competitors: none seeded; Aspire's competitor registry is independent and starts empty.
+- CEO: not assigned yet. The current Supabase Auth project contains no users, so the workspace is intentionally unclaimed. A one-time 256-bit claim token is held by the workspace operator; only its SHA-256 digest is stored in the private provisioning schema. The public claim RPC requires an authenticated user and a valid, unexpired token, then assigns that user as CEO exactly once.
+
+## Workspace and role-specific preferences
+
+- `workspace_settings`: each workspace's own baseline theme, service lines, geographies, priorities, alerts and defaults.
+- `role_preference_templates`: global starter presets copied into every workspace.
+- `workspace_role_preferences`: independent per-workspace defaults for every role, with theme, priority weights/focus, dashboard widgets/layout, notifications, filters, date window and locale.
+- `member_workspace_preferences`: individual member overrides layered over their role settings.
+- `get_my_workspace_preferences(organization_id)`: authenticated, RLS-respecting function that resolves settings in this order: workspace baseline → primary role defaults → personal overrides.
+
+Aspire currently has 11 role-specific settings rows. Its default themes and priorities are deliberately differentiated: CEO violet/executive materiality; CFO ocean/financial materiality; CSO coral/strategic impact; CIO sage/intelligence quality; CTO violet/technical impact; with separate presets for project managers, finance analysts, strategy analysts, research analysts, analysts and viewers.
+
+For other companies in the same vertical, provision a new organization row with a different UUID and the same `industry = 'lifestyle_concierge'`. Competitors, workspace settings, role preferences, memberships, intelligence and reports all remain scoped by that organization's ID.

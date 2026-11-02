@@ -35,10 +35,16 @@ export async function createServerSupabaseClient() {
   return createServerClient<Database>(SUPABASE_URL, SUPABASE_PUBLIC_KEY, {
     cookies: {
       getAll: () => cookieStore.getAll(),
-      setAll: (cookiesToSet) =>
-        cookiesToSet.forEach(({ name, value, options }) =>
-          cookieStore.set(name, value, options)
-        ),
+      setAll: (cookiesToSet) => {
+        try {
+          cookiesToSet.forEach(({ name, value, options }) =>
+            cookieStore.set(name, value, options)
+          );
+        } catch {
+          // Server Components cannot always write cookies. The Next.js request
+          // proxy refreshes the session and persists refreshed cookies instead.
+        }
+      },
     },
   });
 }

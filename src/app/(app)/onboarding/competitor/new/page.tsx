@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import RivalMapLoader from "@/components/ui/RivalMapLoader";
-import { createClient } from "@/lib/supabase/client";
+import { addCompetitorToSupabase } from "../../../competitors/actions";
 import {
   Building2, Globe, TrendingUp, Newspaper,
   BarChart2, Users, Briefcase, Link2,
@@ -155,74 +155,40 @@ export default function AddCompetitorPage() {
     setError(null);
 
     try {
-      const supabase = createClient();
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) { router.push("/login"); return; }
+      const domain = data.domain.trim().replace(/^https?:\\/\\//i, "").replace(/\\/$/, "");
+      const result = await addCompetitorToSupabase({
+        name: data.name.trim(),
+        domain,
+        website: `https://${domain}`,
+        provider_type: "competitor",
+        status: "tracked",
+        core_services: [],
+        key_markets: [],
+        scraping_urls: {
+          financial: {
+            irUrls: [data.financialUrl, data.irUrl].filter(Boolean),
+            annualReportUrls: [],
+            quarterlyUrls: [],
+            filingUrls: [],
+          },
+          news: {
+            newsUrls: [data.newsUrl].filter(Boolean),
+            acquisitionUrls: [],
+            announcementUrls: [],
+          },
+          governance: {
+            boardUrls: [data.boardUrl].filter(Boolean),
+            executiveUrls: [data.executiveUrl].filter(Boolean),
+            shareholderUrls: [],
+          },
+          linkedin: data.linkedinUrl ? { companyUrl: data.linkedinUrl } : undefined,
+        },
+      });
 
-      // Get the user's org membership
-      type MemberRow = { organization_id: string };
-      const { data: member } = await (supabase
-        .from("organization_members")
-        .select("organization_id")
-        .eq("user_id", user.id)
-        .limit(1)
-        .maybeSingle() as unknown as Promise<{ data: MemberRow | null; error: unknown }>);
-
-      if (!member) {
-        setError("You are not a member of any organization. Ask your admin to add you.");
-        setSubmitting(false);
-        return;
-      }
-
-      const cleanDomain = data.domain.trim().replace(/^https?:\/\//, "").replace(/\/$/, "");
-      const slug = cleanDomain.replace(/\./g, "-").toLowerCase();
-
-      const scrapingUrls: Record<string, string> = {};
-      if (data.financialUrl.trim())  scrapingUrls.financial_url  = data.financialUrl.trim();
-      if (data.newsUrl.trim())       scrapingUrls.news_url        = data.newsUrl.trim();
-      if (data.irUrl.trim())         scrapingUrls.ir_url          = data.irUrl.trim();
-      if (data.boardUrl.trim())      scrapingUrls.board_url       = data.boardUrl.trim();
-      if (data.executiveUrl.trim())  scrapingUrls.executive_url   = data.executiveUrl.trim();
-      if (data.linkedinUrl.trim())   scrapingUrls.linkedin_url    = data.linkedinUrl.trim();
-
-      type InsertedCompetitor = { id: string; slug: string };
-      const { data: competitor, error: insertError } = await (supabase
-        .from("competitors")
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .insert({
-          organization_id: member!.organization_id,
-          name: data.name.trim(),
-          slug,
-          domain: cleanDomain,
-          website: `https://${cleanDomain}`,
-          scraping_urls: scrapingUrls,
-          status: "tracked",
-          is_tracked: true,
-          is_primary: false,
-        } as any)
-        .select("id, slug")
-        .single() as unknown as Promise<{ data: InsertedCompetitor | null; error: { code: string; message: string } | null }>);
-
-      if (insertError) {
-        if (insertError.code === "23505") {
-          setError("A competitor with this domain already exists in your workspace.");
-        } else {
-          setError(insertError.message);
-        }
-        setSubmitting(false);
-        return;
-      }
-      if (!competitor) {
-        setError("Failed to save competitor. Please try again.");
-        setSubmitting(false);
-        return;
-      }
-
-      router.push(`/competitors/${competitor.slug}`);
+      router.push(`/competitors/${String(result.competitor.slug)}`);
       router.refresh();
     } catch (err) {
-      setError("An unexpected error occurred. Please try again.");
-      console.error(err);
+      setError(err instanceof Error ? err.message : "Could not save this competitor. Please try again.");
       setSubmitting(false);
     }
   }

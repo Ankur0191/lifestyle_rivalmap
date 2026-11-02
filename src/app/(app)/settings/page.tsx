@@ -247,7 +247,7 @@ export default function WorkspaceSettingsPage() {
         )}
         {!canManage && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[11px] font-medium text-amber-800">
-            You can view these settings, but only workspace owners and admins can change them.
+            You can view these settings, but only the workspace CEO can change workspace-wide settings. Role-specific defaults and personal overrides are managed separately.
           </div>
         )}
 

@@ -99,7 +99,7 @@ function mapWorkspaceNotification(row: Record<string, unknown>): IntelligenceNot
     event_type: String(row.notification_type ?? "notification"),
     title: String(row.title ?? "Workspace notification"),
     summary: typeof row.body === "string" ? row.body : null,
-    source_url: actionUrl && /^https?:\\/\\//i.test(actionUrl) ? actionUrl : null,
+    source_url: actionUrl && /^https?:\/\//i.test(actionUrl) ? actionUrl : null,
     entity_type: typeof row.entity_type === "string" ? row.entity_type : "notification",
     entity_id: typeof row.entity_id === "string" ? row.entity_id : null,
     label: readAt ? "updated" : "new",
@@ -629,7 +629,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }));
       console.error("[RivalMap] Could not mark notification as read.", error.message);
     }
-  }, [notifications, organizationId]);
+  }, [notifications, organizationId, userId]);
 
   const markAllRead = useCallback(async () => {
     if (!organizationId || !SUPABASE_CONFIGURED || unreadCount === 0) return;
@@ -657,7 +657,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       );
       console.error("[RivalMap] Could not mark notifications as read.", error.message);
     }
-  }, [organizationId, unreadCount, unreadCountsByPillar]);
+  }, [organizationId, userId, unreadCount, unreadCountsByPillar]);
 
   useEffect(() => {
     if (!SUPABASE_CONFIGURED || !organizationId || !userId) return;

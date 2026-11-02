@@ -1,12 +1,13 @@
 "use server";
 
-import { createServerSupabaseClient, createServiceRoleClient, SUPABASE_CONFIGURED } from "@/lib/supabase/server";
+import { createServerSupabaseClient, SUPABASE_CONFIGURED } from "@/lib/supabase/server";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import {
   DEFAULT_WORKSPACE_SETTINGS,
   normalizeWorkspaceSettings,
   type WorkspaceSettings,
 } from "@/lib/workspace/settings";
+import type { SupabaseClient } from "@supabase/supabase-js";
 
 type WorkspaceContext = {
   organizationId: string;
@@ -23,21 +24,55 @@ async function getWorkspaceContext(): Promise<WorkspaceContext> {
   const { data: { user }, error: authError } = await sessionClient.auth.getUser();
   if (authError || !user) throw new Error("Please sign in to manage workspace settings.");
 
-  const { data: membership, error: membershipError } = await sessionClient
+  // This cast updates compile-time metadata only. All queries keep the
+  // current user's cookie session and are enforced by PostgreSQL RLS.
+  const database = sessionClient as unknown as SupabaseClient;
+  const { data: membership, error: membershipError } = await (database
     .from("organization_members")
-    .select("role")
+    .select("id")
     .eq("organization_id", tenant.id)
     .eq("user_id", user.id)
-    .maybeSingle();
+    .eq("status", "active")
+    .maybeSingle() as unknown as Promise<{
+      data: { id: string } | null;
+      error: unknown;
+    }>);
 
   if (membershipError) throw new Error("Could not verify workspace membership.");
   if (!membership) throw new Error("You do not have access to this workspace.");
+
+  const { data: assignment, error: assignmentError } = await (database
+    .from("member_role_assignments")
+    .select("role_id")
+    .eq("organization_id", tenant.id)
+    .eq("member_id", membership.id)
+    .eq("is_primary", true)
+    .maybeSingle() as unknown as Promise<{
+      data: { role_id: string } | null;
+      error: unknown;
+    }>);
+
+  if (assignmentError) throw new Error("Could not resolve your workspace role.");
+
+  let role = "analyst";
+  if (assignment?.role_id) {
+    const { data: roleRow } = await (database
+      .from("workspace_roles")
+      .select("code")
+      .eq("organization_id", tenant.id)
+      .eq("id", assignment.role_id)
+      .maybeSingle() as unknown as Promise<{
+        data: { code: string } | null;
+        error: unknown;
+      }>);
+    if (roleRow?.code) role = roleRow.code;
+  }
 
   return {
     organizationId: tenant.id,
     organizationName: tenant.name,
     userId: user.id,
-    role: membership.role,
+    role,
   };
 }
 
@@ -52,8 +87,38 @@ function settingsFromRow(row: Record<string, unknown> | null): WorkspaceSettings
   });
 }
 
+function asPreferences(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : null;
+}
+
+/**
+ * The database resolves workspace baseline → primary role defaults →
+ * member-specific overrides, using the authenticated user's RLS context.
+ */
+export async function getMyWorkspacePreferences() {
+  if (!SUPABASE_CONFIGURED) {
+    return { preferences: null, persistence: "local" as const };
+  }
+
+  const workspace = await getWorkspaceContext();
+  const sessionClient = await createServerSupabaseClient();
+  const database = sessionClient as unknown as SupabaseClient;
+  const { data, error } = await (database.rpc(
+    "get_my_workspace_preferences",
+    { p_organization_id: workspace.organizationId }
+  ) as unknown as Promise<{ data: unknown; error: { message: string } | null }>);
+
+  if (error) throw new Error("Your role preferences could not be loaded.");
+  return {
+    preferences: asPreferences(data),
+    persistence: "workspace" as const,
+  };
+}
+
 export async function getWorkspaceSettings() {
-  if (!SUPABASE_CONFIGURED || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!SUPABASE_CONFIGURED) {
     return {
       settings: DEFAULT_WORKSPACE_SETTINGS,
       workspaceName: "Local preview",
@@ -63,31 +128,25 @@ export async function getWorkspaceSettings() {
   }
 
   const workspace = await getWorkspaceContext();
-  const supabase = await createServiceRoleClient();
-  const { data, error } = await supabase
+  const sessionClient = await createServerSupabaseClient();
+  const database = sessionClient as unknown as SupabaseClient;
+  const { data, error } = await (database
     .from("workspace_settings")
     .select("*")
     .eq("organization_id", workspace.organizationId)
-    .maybeSingle();
+    .maybeSingle() as unknown as Promise<{
+      data: Record<string, unknown> | null;
+      error: { message: string } | null;
+    }>);
 
-  if (error) {
-    const settingsStorageMissing =
-      error.code === "42P01" ||
-      error.code === "PGRST205" ||
-      error.message.toLowerCase().includes("workspace_settings");
-    if (!settingsStorageMissing) throw new Error(error.message);
-    return {
-      settings: DEFAULT_WORKSPACE_SETTINGS,
-      workspaceName: workspace.organizationName,
-      canManage: workspace.role === "owner" || workspace.role === "admin",
-      persistence: "local" as const,
-    };
-  }
+  if (error) throw new Error("Workspace settings could not be loaded.");
 
   return {
-    settings: settingsFromRow((data ?? null) as Record<string, unknown> | null),
+    settings: settingsFromRow(data ?? null),
     workspaceName: workspace.organizationName,
-    canManage: workspace.role === "owner" || workspace.role === "admin",
+    // The DB permission templates currently grant workspace-wide management
+    // to CEO. Row-level security remains the final authority on every write.
+    canManage: workspace.role === "ceo",
     persistence: "workspace" as const,
   };
 }
@@ -95,20 +154,20 @@ export async function getWorkspaceSettings() {
 export async function saveWorkspaceSettings(input: unknown) {
   const settings = normalizeWorkspaceSettings(input);
 
-  if (!SUPABASE_CONFIGURED || !process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  if (!SUPABASE_CONFIGURED) {
     return { settings, persistence: "local" as const };
   }
 
   const workspace = await getWorkspaceContext();
-  if (workspace.role !== "owner" && workspace.role !== "admin") {
-    throw new Error("Only workspace owners and admins can change workspace settings.");
+  if (workspace.role !== "ceo") {
+    throw new Error("Only the workspace CEO can change workspace-wide settings.");
   }
 
-  const supabase = await createServiceRoleClient();
-  const { error } = await supabase
+  const sessionClient = await createServerSupabaseClient();
+  const database = sessionClient as unknown as SupabaseClient;
+  const { data, error } = await (database
     .from("workspace_settings")
-    .upsert({
-      organization_id: workspace.organizationId,
+    .update({
       theme: settings.theme,
       service_lines: settings.serviceLines,
       geographies: settings.geographies,
@@ -116,15 +175,18 @@ export async function saveWorkspaceSettings(input: unknown) {
       notification_settings: settings.notifications,
       updated_by: workspace.userId,
       updated_at: new Date().toISOString(),
-    }, { onConflict: "organization_id" });
+    })
+    .eq("organization_id", workspace.organizationId)
+    .select("organization_id")
+    .maybeSingle() as unknown as Promise<{
+      data: { organization_id: string } | null;
+      error: { message: string } | null;
+    }>);
 
-  if (error) {
-    const settingsStorageMissing =
-      error.code === "42P01" ||
-      error.code === "PGRST205" ||
-      error.message.toLowerCase().includes("workspace_settings");
-    if (settingsStorageMissing) return { settings, persistence: "local" as const };
-    throw new Error(error.message);
+  if (error) throw new Error("Workspace settings could not be saved.");
+  if (!data) {
+    throw new Error("The database did not authorize this workspace settings change.");
   }
+
   return { settings, persistence: "workspace" as const };
 }

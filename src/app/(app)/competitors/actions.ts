@@ -1,6 +1,8 @@
 "use server";
 
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createServiceRoleClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import { CompetitorRow } from "@/lib/supabase/types";
 import { ScrapingUrls } from "@/lib/competitors/types";
 
@@ -187,27 +189,29 @@ export async function updateCompetitorSources(
 }
 
 export async function fetchAllCompetitors(organizationId: string | null) {
-  dbg("fetchAllCompetitors → orgId", organizationId);
-  const supabase = await createServiceRoleClient();
-  
-  let query = supabase
+  const tenant = await resolveTenant();
+  if (!tenant) return [];
+
+  // The caller may pass the active organization as a rendering hint, but the
+  // server resolves the authoritative membership from the signed-in session.
+  if (organizationId && organizationId !== tenant.id) return [];
+
+  const client = await createServerSupabaseClient();
+  const database = client as unknown as SupabaseClient;
+  const { data, error } = await database
     .from("competitors")
     .select("*")
+    .eq("organization_id", tenant.id)
     .order("is_primary", { ascending: false })
     .order("name");
-    
-  if (organizationId) {
-    query = query.eq("organization_id", organizationId);
-  }
 
-  const { data, error } = await query;
   if (error) {
-    console.error("Error fetching competitors:", error);
+    console.error("[competitors/actions] Could not load workspace competitors:", error.message);
     throw new Error(error.message);
   }
-  
+
   dbg("fetchAllCompetitors → count", data?.length);
-  return data;
+  return data ?? [];
 }
 
 import { getCompetitorIntelligence } from "@/lib/intelligence/getCompetitorIntelligence";

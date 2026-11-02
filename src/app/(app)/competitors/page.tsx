@@ -42,6 +42,7 @@ function mapWorkspaceCompetitor(row: WorkspaceCompetitorRow): Competitor {
     name: textValue(row.name),
     slug: textValue(row.slug),
     isPrimary: row.is_primary === true,
+    providerType: row.provider_type === "partner" || row.provider_type === "client" || row.provider_type === "supplier" || row.provider_type === "market_reference" ? row.provider_type : "competitor",
     isTracked: row.is_tracked !== false && rawStatus !== "archived",
     status,
     description: textValue(row.description),

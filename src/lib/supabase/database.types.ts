@@ -385,6 +385,1199 @@ export type Database = {
           },
         ]
       }
+      financial_commentary: {
+        Row: {
+          business_area: string | null
+          commentary_type: string
+          competitor_id: string
+          confidence_score: number | null
+          created_at: string
+          direction: string | null
+          document_id: string | null
+          fiscal_period: string | null
+          fiscal_year: number | null
+          geographic_region: string | null
+          id: string
+          metadata: Json
+          organization_id: string
+          sentiment: string | null
+          source_id: string
+          source_page: number | null
+          statement: string
+          subtopic: string | null
+          topic: string
+        }
+        Insert: {
+          business_area?: string | null
+          commentary_type?: string
+          competitor_id: string
+          confidence_score?: number | null
+          created_at?: string
+          direction?: string | null
+          document_id?: string | null
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          geographic_region?: string | null
+          id?: string
+          metadata?: Json
+          organization_id: string
+          sentiment?: string | null
+          source_id: string
+          source_page?: number | null
+          statement: string
+          subtopic?: string | null
+          topic: string
+        }
+        Update: {
+          business_area?: string | null
+          commentary_type?: string
+          competitor_id?: string
+          confidence_score?: number | null
+          created_at?: string
+          direction?: string | null
+          document_id?: string | null
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          geographic_region?: string | null
+          id?: string
+          metadata?: Json
+          organization_id?: string
+          sentiment?: string | null
+          source_id?: string
+          source_page?: number | null
+          statement?: string
+          subtopic?: string | null
+          topic?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_commentary_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_commentary_document_fk"
+            columns: ["organization_id", "competitor_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "financial_documents"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_commentary_source_fk"
+            columns: ["organization_id", "competitor_id", "source_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_sources"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
+      financial_documents: {
+        Row: {
+          canonical_url: string
+          competitor_id: string
+          created_at: string
+          document_date: string | null
+          document_hash: string | null
+          document_type: string
+          extracted_text_path: string | null
+          extraction_status: string
+          fiscal_period: string | null
+          fiscal_year: number | null
+          id: string
+          language_code: string | null
+          last_downloaded_at: string | null
+          last_extracted_at: string | null
+          metadata: Json
+          mime_type: string | null
+          organization_id: string
+          page_count: number | null
+          period_end: string | null
+          period_start: string | null
+          published_at: string | null
+          publisher: string | null
+          source_id: string
+          storage_bucket: string | null
+          storage_path: string | null
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          canonical_url: string
+          competitor_id: string
+          created_at?: string
+          document_date?: string | null
+          document_hash?: string | null
+          document_type: string
+          extracted_text_path?: string | null
+          extraction_status?: string
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          id?: string
+          language_code?: string | null
+          last_downloaded_at?: string | null
+          last_extracted_at?: string | null
+          metadata?: Json
+          mime_type?: string | null
+          organization_id: string
+          page_count?: number | null
+          period_end?: string | null
+          period_start?: string | null
+          published_at?: string | null
+          publisher?: string | null
+          source_id: string
+          storage_bucket?: string | null
+          storage_path?: string | null
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          canonical_url?: string
+          competitor_id?: string
+          created_at?: string
+          document_date?: string | null
+          document_hash?: string | null
+          document_type?: string
+          extracted_text_path?: string | null
+          extraction_status?: string
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          id?: string
+          language_code?: string | null
+          last_downloaded_at?: string | null
+          last_extracted_at?: string | null
+          metadata?: Json
+          mime_type?: string | null
+          organization_id?: string
+          page_count?: number | null
+          period_end?: string | null
+          period_start?: string | null
+          published_at?: string | null
+          publisher?: string | null
+          source_id?: string
+          storage_bucket?: string | null
+          storage_path?: string | null
+          title?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_documents_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_documents_source_fk"
+            columns: ["organization_id", "competitor_id", "source_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_sources"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
+      financial_entity_profiles: {
+        Row: {
+          accounting_standard: string | null
+          competitor_id: string
+          consolidation_scope: string
+          country_code: string | null
+          created_at: string
+          entity_type: string
+          exchange_mic: string | null
+          external_identifiers: Json
+          fiscal_year_end_day: number | null
+          fiscal_year_end_month: number | null
+          id: string
+          industry_code: string | null
+          industry_name: string | null
+          industry_scheme: string | null
+          isin: string | null
+          lei: string | null
+          listing_status: string
+          local_registry_id: string | null
+          organization_id: string
+          profile_config: Json
+          reporting_currency: string | null
+          sec_cik: string | null
+          ticker: string | null
+          updated_at: string
+        }
+        Insert: {
+          accounting_standard?: string | null
+          competitor_id: string
+          consolidation_scope?: string
+          country_code?: string | null
+          created_at?: string
+          entity_type?: string
+          exchange_mic?: string | null
+          external_identifiers?: Json
+          fiscal_year_end_day?: number | null
+          fiscal_year_end_month?: number | null
+          id?: string
+          industry_code?: string | null
+          industry_name?: string | null
+          industry_scheme?: string | null
+          isin?: string | null
+          lei?: string | null
+          listing_status?: string
+          local_registry_id?: string | null
+          organization_id: string
+          profile_config?: Json
+          reporting_currency?: string | null
+          sec_cik?: string | null
+          ticker?: string | null
+          updated_at?: string
+        }
+        Update: {
+          accounting_standard?: string | null
+          competitor_id?: string
+          consolidation_scope?: string
+          country_code?: string | null
+          created_at?: string
+          entity_type?: string
+          exchange_mic?: string | null
+          external_identifiers?: Json
+          fiscal_year_end_day?: number | null
+          fiscal_year_end_month?: number | null
+          id?: string
+          industry_code?: string | null
+          industry_name?: string | null
+          industry_scheme?: string | null
+          isin?: string | null
+          lei?: string | null
+          listing_status?: string
+          local_registry_id?: string | null
+          organization_id?: string
+          profile_config?: Json
+          reporting_currency?: string | null
+          sec_cik?: string | null
+          ticker?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_entity_profiles_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: true
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
+      financial_extraction_jobs: {
+        Row: {
+          attempt_count: number
+          competitor_id: string
+          completed_at: string | null
+          created_at: string
+          document_id: string | null
+          id: string
+          idempotency_key: string | null
+          job_type: string
+          last_error: string | null
+          lock_expires_at: string | null
+          locked_at: string | null
+          locked_by: string | null
+          max_attempts: number
+          organization_id: string
+          payload: Json
+          priority: number
+          run_after: string
+          source_id: string | null
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          attempt_count?: number
+          competitor_id: string
+          completed_at?: string | null
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          idempotency_key?: string | null
+          job_type: string
+          last_error?: string | null
+          lock_expires_at?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          organization_id: string
+          payload?: Json
+          priority?: number
+          run_after?: string
+          source_id?: string | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          attempt_count?: number
+          competitor_id?: string
+          completed_at?: string | null
+          created_at?: string
+          document_id?: string | null
+          id?: string
+          idempotency_key?: string | null
+          job_type?: string
+          last_error?: string | null
+          lock_expires_at?: string | null
+          locked_at?: string | null
+          locked_by?: string | null
+          max_attempts?: number
+          organization_id?: string
+          payload?: Json
+          priority?: number
+          run_after?: string
+          source_id?: string | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_extraction_jobs_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_extraction_jobs_document_fk"
+            columns: ["organization_id", "competitor_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "financial_documents"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_extraction_jobs_source_fk"
+            columns: ["organization_id", "competitor_id", "source_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_sources"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
+      financial_facts: {
+        Row: {
+          accounting_standard: string | null
+          competitor_id: string
+          confidence_score: number | null
+          created_at: string
+          currency_code: string | null
+          document_id: string | null
+          extraction_method: string | null
+          fact_key: string | null
+          fiscal_period: string | null
+          fiscal_year: number | null
+          geographic_code: string | null
+          geographic_region: string | null
+          id: string
+          intelligence_item_id: string | null
+          is_reported: boolean
+          metadata: Json
+          metric_code: string
+          metric_name: string
+          normalized_currency: string | null
+          normalized_value: number | null
+          numeric_value: number | null
+          organization_id: string
+          original_currency: string | null
+          original_value: number | null
+          period_end: string | null
+          period_start: string | null
+          period_type: string
+          scale_factor: number
+          segment_code: string | null
+          segment_name: string | null
+          source_id: string
+          source_page: number | null
+          source_section: string | null
+          text_value: string | null
+          unit: string
+          updated_at: string
+          validation_score: number | null
+          validation_status: string
+          xbrl_tag: string | null
+        }
+        Insert: {
+          accounting_standard?: string | null
+          competitor_id: string
+          confidence_score?: number | null
+          created_at?: string
+          currency_code?: string | null
+          document_id?: string | null
+          extraction_method?: string | null
+          fact_key?: string | null
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          geographic_code?: string | null
+          geographic_region?: string | null
+          id?: string
+          intelligence_item_id?: string | null
+          is_reported?: boolean
+          metadata?: Json
+          metric_code: string
+          metric_name: string
+          normalized_currency?: string | null
+          normalized_value?: number | null
+          numeric_value?: number | null
+          organization_id: string
+          original_currency?: string | null
+          original_value?: number | null
+          period_end?: string | null
+          period_start?: string | null
+          period_type: string
+          scale_factor?: number
+          segment_code?: string | null
+          segment_name?: string | null
+          source_id: string
+          source_page?: number | null
+          source_section?: string | null
+          text_value?: string | null
+          unit?: string
+          updated_at?: string
+          validation_score?: number | null
+          validation_status?: string
+          xbrl_tag?: string | null
+        }
+        Update: {
+          accounting_standard?: string | null
+          competitor_id?: string
+          confidence_score?: number | null
+          created_at?: string
+          currency_code?: string | null
+          document_id?: string | null
+          extraction_method?: string | null
+          fact_key?: string | null
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          geographic_code?: string | null
+          geographic_region?: string | null
+          id?: string
+          intelligence_item_id?: string | null
+          is_reported?: boolean
+          metadata?: Json
+          metric_code?: string
+          metric_name?: string
+          normalized_currency?: string | null
+          normalized_value?: number | null
+          numeric_value?: number | null
+          organization_id?: string
+          original_currency?: string | null
+          original_value?: number | null
+          period_end?: string | null
+          period_start?: string | null
+          period_type?: string
+          scale_factor?: number
+          segment_code?: string | null
+          segment_name?: string | null
+          source_id?: string
+          source_page?: number | null
+          source_section?: string | null
+          text_value?: string | null
+          unit?: string
+          updated_at?: string
+          validation_score?: number | null
+          validation_status?: string
+          xbrl_tag?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_facts_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_facts_document_fk"
+            columns: ["organization_id", "competitor_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "financial_documents"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_facts_intelligence_item_fk"
+            columns: ["organization_id", "intelligence_item_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_items"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_facts_metric_code_fkey"
+            columns: ["metric_code"]
+            isOneToOne: false
+            referencedRelation: "financial_metric_catalog"
+            referencedColumns: ["metric_code"]
+          },
+          {
+            foreignKeyName: "financial_facts_source_fk"
+            columns: ["organization_id", "competitor_id", "source_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_sources"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
+      financial_guidance: {
+        Row: {
+          announced_at: string | null
+          competitor_id: string
+          confidence_score: number | null
+          created_at: string
+          document_id: string | null
+          fiscal_year: number | null
+          guidance_period: string | null
+          guidance_text: string | null
+          id: string
+          metadata: Json
+          metric_code: string | null
+          organization_id: string
+          source_id: string
+          status: string
+          target_currency: string | null
+          target_high: number | null
+          target_low: number | null
+          target_unit: string | null
+          target_value: number | null
+          updated_at: string
+        }
+        Insert: {
+          announced_at?: string | null
+          competitor_id: string
+          confidence_score?: number | null
+          created_at?: string
+          document_id?: string | null
+          fiscal_year?: number | null
+          guidance_period?: string | null
+          guidance_text?: string | null
+          id?: string
+          metadata?: Json
+          metric_code?: string | null
+          organization_id: string
+          source_id: string
+          status?: string
+          target_currency?: string | null
+          target_high?: number | null
+          target_low?: number | null
+          target_unit?: string | null
+          target_value?: number | null
+          updated_at?: string
+        }
+        Update: {
+          announced_at?: string | null
+          competitor_id?: string
+          confidence_score?: number | null
+          created_at?: string
+          document_id?: string | null
+          fiscal_year?: number | null
+          guidance_period?: string | null
+          guidance_text?: string | null
+          id?: string
+          metadata?: Json
+          metric_code?: string | null
+          organization_id?: string
+          source_id?: string
+          status?: string
+          target_currency?: string | null
+          target_high?: number | null
+          target_low?: number | null
+          target_unit?: string | null
+          target_value?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_guidance_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_guidance_document_fk"
+            columns: ["organization_id", "competitor_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "financial_documents"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_guidance_metric_code_fkey"
+            columns: ["metric_code"]
+            isOneToOne: false
+            referencedRelation: "financial_metric_catalog"
+            referencedColumns: ["metric_code"]
+          },
+          {
+            foreignKeyName: "financial_guidance_source_fk"
+            columns: ["organization_id", "competitor_id", "source_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_sources"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
+      financial_industry_metric_profiles: {
+        Row: {
+          applicability: string
+          benchmark_direction: string
+          created_at: string
+          importance_score: number
+          industry_code: string
+          industry_name: string
+          industry_scheme: string
+          metric_code: string
+          notes: string | null
+          profile_config: Json
+          updated_at: string
+        }
+        Insert: {
+          applicability: string
+          benchmark_direction?: string
+          created_at?: string
+          importance_score?: number
+          industry_code: string
+          industry_name: string
+          industry_scheme: string
+          metric_code: string
+          notes?: string | null
+          profile_config?: Json
+          updated_at?: string
+        }
+        Update: {
+          applicability?: string
+          benchmark_direction?: string
+          created_at?: string
+          importance_score?: number
+          industry_code?: string
+          industry_name?: string
+          industry_scheme?: string
+          metric_code?: string
+          notes?: string | null
+          profile_config?: Json
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_industry_metric_profiles_metric_code_fkey"
+            columns: ["metric_code"]
+            isOneToOne: false
+            referencedRelation: "financial_metric_catalog"
+            referencedColumns: ["metric_code"]
+          },
+        ]
+      }
+      financial_market_observations: {
+        Row: {
+          annual_dividend_per_share: number | null
+          competitor_id: string
+          created_at: string
+          currency_code: string | null
+          exchange_mic: string | null
+          id: string
+          instrument_code: string | null
+          market_cap: number | null
+          metadata: Json
+          observed_at: string
+          organization_id: string
+          price_basis: string
+          share_price: number | null
+          shares_outstanding: number | null
+          source_id: string
+          ticker: string | null
+        }
+        Insert: {
+          annual_dividend_per_share?: number | null
+          competitor_id: string
+          created_at?: string
+          currency_code?: string | null
+          exchange_mic?: string | null
+          id?: string
+          instrument_code?: string | null
+          market_cap?: number | null
+          metadata?: Json
+          observed_at: string
+          organization_id: string
+          price_basis?: string
+          share_price?: number | null
+          shares_outstanding?: number | null
+          source_id: string
+          ticker?: string | null
+        }
+        Update: {
+          annual_dividend_per_share?: number | null
+          competitor_id?: string
+          created_at?: string
+          currency_code?: string | null
+          exchange_mic?: string | null
+          id?: string
+          instrument_code?: string | null
+          market_cap?: number | null
+          metadata?: Json
+          observed_at?: string
+          organization_id?: string
+          price_basis?: string
+          share_price?: number | null
+          shares_outstanding?: number | null
+          source_id?: string
+          ticker?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_market_observations_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_market_observations_source_fk"
+            columns: ["organization_id", "competitor_id", "source_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_sources"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
+      financial_metric_catalog: {
+        Row: {
+          calculation_version: string
+          canonical_unit: string
+          category: string
+          created_at: string
+          description: string
+          display_precision: number
+          formula_spec: Json
+          is_active: boolean
+          metadata: Json
+          metric_code: string
+          metric_kind: string
+          metric_name: string
+          required_input_codes: string[]
+          requires_public_listing: boolean
+          updated_at: string
+        }
+        Insert: {
+          calculation_version?: string
+          canonical_unit: string
+          category: string
+          created_at?: string
+          description: string
+          display_precision?: number
+          formula_spec?: Json
+          is_active?: boolean
+          metadata?: Json
+          metric_code: string
+          metric_kind: string
+          metric_name: string
+          required_input_codes?: string[]
+          requires_public_listing?: boolean
+          updated_at?: string
+        }
+        Update: {
+          calculation_version?: string
+          canonical_unit?: string
+          category?: string
+          created_at?: string
+          description?: string
+          display_precision?: number
+          formula_spec?: Json
+          is_active?: boolean
+          metadata?: Json
+          metric_code?: string
+          metric_kind?: string
+          metric_name?: string
+          required_input_codes?: string[]
+          requires_public_listing?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      financial_ratio_components: {
+        Row: {
+          competitor_id: string
+          created_at: string
+          fact_id: string | null
+          id: string
+          input_metric_code: string
+          input_role: string
+          input_unit: string | null
+          input_value: number
+          market_observation_id: string | null
+          organization_id: string
+          ratio_id: string
+        }
+        Insert: {
+          competitor_id: string
+          created_at?: string
+          fact_id?: string | null
+          id?: string
+          input_metric_code: string
+          input_role: string
+          input_unit?: string | null
+          input_value: number
+          market_observation_id?: string | null
+          organization_id: string
+          ratio_id: string
+        }
+        Update: {
+          competitor_id?: string
+          created_at?: string
+          fact_id?: string | null
+          id?: string
+          input_metric_code?: string
+          input_role?: string
+          input_unit?: string | null
+          input_value?: number
+          market_observation_id?: string | null
+          organization_id?: string
+          ratio_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_ratio_components_fact_fk"
+            columns: ["organization_id", "competitor_id", "fact_id"]
+            isOneToOne: false
+            referencedRelation: "financial_facts"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_ratio_components_input_metric_code_fkey"
+            columns: ["input_metric_code"]
+            isOneToOne: false
+            referencedRelation: "financial_metric_catalog"
+            referencedColumns: ["metric_code"]
+          },
+          {
+            foreignKeyName: "financial_ratio_components_market_fk"
+            columns: [
+              "organization_id",
+              "competitor_id",
+              "market_observation_id",
+            ]
+            isOneToOne: false
+            referencedRelation: "financial_market_observations"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_ratio_components_ratio_fk"
+            columns: ["organization_id", "competitor_id", "ratio_id"]
+            isOneToOne: false
+            referencedRelation: "financial_ratios"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
+      financial_ratios: {
+        Row: {
+          as_of_date: string | null
+          calculated_at: string
+          calculation_inputs: Json
+          calculation_status: string
+          calculation_version: string
+          competitor_id: string
+          confidence_score: number | null
+          created_at: string
+          data_completeness_score: number | null
+          denominator_value: number | null
+          fiscal_period: string | null
+          fiscal_year: number | null
+          formula_spec: Json
+          id: string
+          metadata: Json
+          metric_code: string
+          numerator_value: number | null
+          numeric_value: number | null
+          organization_id: string
+          period_end: string | null
+          period_start: string | null
+          period_type: string
+          unit: string
+        }
+        Insert: {
+          as_of_date?: string | null
+          calculated_at?: string
+          calculation_inputs?: Json
+          calculation_status?: string
+          calculation_version?: string
+          competitor_id: string
+          confidence_score?: number | null
+          created_at?: string
+          data_completeness_score?: number | null
+          denominator_value?: number | null
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          formula_spec?: Json
+          id?: string
+          metadata?: Json
+          metric_code: string
+          numerator_value?: number | null
+          numeric_value?: number | null
+          organization_id: string
+          period_end?: string | null
+          period_start?: string | null
+          period_type: string
+          unit: string
+        }
+        Update: {
+          as_of_date?: string | null
+          calculated_at?: string
+          calculation_inputs?: Json
+          calculation_status?: string
+          calculation_version?: string
+          competitor_id?: string
+          confidence_score?: number | null
+          created_at?: string
+          data_completeness_score?: number | null
+          denominator_value?: number | null
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          formula_spec?: Json
+          id?: string
+          metadata?: Json
+          metric_code?: string
+          numerator_value?: number | null
+          numeric_value?: number | null
+          organization_id?: string
+          period_end?: string | null
+          period_start?: string | null
+          period_type?: string
+          unit?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_ratios_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_ratios_metric_code_fkey"
+            columns: ["metric_code"]
+            isOneToOne: false
+            referencedRelation: "financial_metric_catalog"
+            referencedColumns: ["metric_code"]
+          },
+        ]
+      }
+      financial_segments: {
+        Row: {
+          comparable_industry_code: string | null
+          competitor_id: string
+          confidence_score: number | null
+          created_at: string
+          document_id: string | null
+          fiscal_period: string | null
+          fiscal_year: number | null
+          id: string
+          metadata: Json
+          operating_margin: number | null
+          operating_profit: number | null
+          organic_growth: number | null
+          organization_id: string
+          period_end: string | null
+          period_start: string | null
+          period_type: string
+          revenue: number | null
+          revenue_currency: string | null
+          revenue_growth: number | null
+          segment_code: string | null
+          segment_name: string
+          segment_type: string
+          source_id: string
+          source_page: number | null
+          updated_at: string
+          validation_status: string
+        }
+        Insert: {
+          comparable_industry_code?: string | null
+          competitor_id: string
+          confidence_score?: number | null
+          created_at?: string
+          document_id?: string | null
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          id?: string
+          metadata?: Json
+          operating_margin?: number | null
+          operating_profit?: number | null
+          organic_growth?: number | null
+          organization_id: string
+          period_end?: string | null
+          period_start?: string | null
+          period_type?: string
+          revenue?: number | null
+          revenue_currency?: string | null
+          revenue_growth?: number | null
+          segment_code?: string | null
+          segment_name: string
+          segment_type: string
+          source_id: string
+          source_page?: number | null
+          updated_at?: string
+          validation_status?: string
+        }
+        Update: {
+          comparable_industry_code?: string | null
+          competitor_id?: string
+          confidence_score?: number | null
+          created_at?: string
+          document_id?: string | null
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          id?: string
+          metadata?: Json
+          operating_margin?: number | null
+          operating_profit?: number | null
+          organic_growth?: number | null
+          organization_id?: string
+          period_end?: string | null
+          period_start?: string | null
+          period_type?: string
+          revenue?: number | null
+          revenue_currency?: string | null
+          revenue_growth?: number | null
+          segment_code?: string | null
+          segment_name?: string
+          segment_type?: string
+          source_id?: string
+          source_page?: number | null
+          updated_at?: string
+          validation_status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_segments_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_segments_document_fk"
+            columns: ["organization_id", "competitor_id", "document_id"]
+            isOneToOne: false
+            referencedRelation: "financial_documents"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_segments_source_fk"
+            columns: ["organization_id", "competitor_id", "source_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_sources"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
+      financial_signals: {
+        Row: {
+          calculation: Json
+          competitor_id: string
+          confidence_score: number | null
+          created_at: string
+          direction: string | null
+          evidence: Json
+          fiscal_period: string | null
+          fiscal_year: number | null
+          generated_by: string | null
+          id: string
+          intelligence_item_id: string | null
+          metric_code: string | null
+          organization_id: string
+          period_type: string | null
+          related_ratio_id: string | null
+          severity: string | null
+          signal_strength: number | null
+          signal_summary: string
+          signal_title: string
+          signal_type: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          calculation?: Json
+          competitor_id: string
+          confidence_score?: number | null
+          created_at?: string
+          direction?: string | null
+          evidence?: Json
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          generated_by?: string | null
+          id?: string
+          intelligence_item_id?: string | null
+          metric_code?: string | null
+          organization_id: string
+          period_type?: string | null
+          related_ratio_id?: string | null
+          severity?: string | null
+          signal_strength?: number | null
+          signal_summary: string
+          signal_title: string
+          signal_type: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          calculation?: Json
+          competitor_id?: string
+          confidence_score?: number | null
+          created_at?: string
+          direction?: string | null
+          evidence?: Json
+          fiscal_period?: string | null
+          fiscal_year?: number | null
+          generated_by?: string | null
+          id?: string
+          intelligence_item_id?: string | null
+          metric_code?: string | null
+          organization_id?: string
+          period_type?: string | null
+          related_ratio_id?: string | null
+          severity?: string | null
+          signal_strength?: number | null
+          signal_summary?: string
+          signal_title?: string
+          signal_type?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "financial_signals_competitor_fk"
+            columns: ["organization_id", "competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_signals_intelligence_item_fk"
+            columns: ["organization_id", "intelligence_item_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_items"
+            referencedColumns: ["organization_id", "id"]
+          },
+          {
+            foreignKeyName: "financial_signals_metric_code_fkey"
+            columns: ["metric_code"]
+            isOneToOne: false
+            referencedRelation: "financial_metric_catalog"
+            referencedColumns: ["metric_code"]
+          },
+          {
+            foreignKeyName: "financial_signals_ratio_fk"
+            columns: ["organization_id", "competitor_id", "related_ratio_id"]
+            isOneToOne: false
+            referencedRelation: "financial_ratios"
+            referencedColumns: ["organization_id", "competitor_id", "id"]
+          },
+        ]
+      }
       ingestion_runs: {
         Row: {
           created_at: string
@@ -665,6 +1858,133 @@ export type Database = {
           {
             foreignKeyName: "intelligence_items_pillar_id_fkey"
             columns: ["pillar_id"]
+            isOneToOne: false
+            referencedRelation: "pillars"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intelligence_notification_user_state: {
+        Row: {
+          created_at: string
+          dismissed_at: string | null
+          notification_id: string
+          organization_id: string
+          reminder_at: string | null
+          reminder_fired_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dismissed_at?: string | null
+          notification_id: string
+          organization_id: string
+          reminder_at?: string | null
+          reminder_fired_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dismissed_at?: string | null
+          notification_id?: string
+          organization_id?: string
+          reminder_at?: string | null
+          reminder_fired_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intelligence_notification_user_state_notification_fk"
+            columns: ["notification_id", "organization_id"]
+            isOneToOne: false
+            referencedRelation: "intelligence_notifications"
+            referencedColumns: ["id", "organization_id"]
+          },
+          {
+            foreignKeyName: "intelligence_notification_user_state_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      intelligence_notifications: {
+        Row: {
+          competitor_id: string
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          event_type: string
+          id: string
+          is_new: boolean
+          label: string
+          organization_id: string
+          payload: Json
+          pillar: string
+          read_at: string | null
+          source_pillar_id: string | null
+          source_url: string | null
+          summary: string | null
+          title: string
+        }
+        Insert: {
+          competitor_id: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          event_type: string
+          id?: string
+          is_new?: boolean
+          label?: string
+          organization_id: string
+          payload?: Json
+          pillar: string
+          read_at?: string | null
+          source_pillar_id?: string | null
+          source_url?: string | null
+          summary?: string | null
+          title: string
+        }
+        Update: {
+          competitor_id?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          event_type?: string
+          id?: string
+          is_new?: boolean
+          label?: string
+          organization_id?: string
+          payload?: Json
+          pillar?: string
+          read_at?: string | null
+          source_pillar_id?: string | null
+          source_url?: string | null
+          summary?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "intelligence_notifications_competitor_id_fkey"
+            columns: ["competitor_id"]
+            isOneToOne: false
+            referencedRelation: "competitors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intelligence_notifications_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "intelligence_notifications_source_pillar_id_fkey"
+            columns: ["source_pillar_id"]
             isOneToOne: false
             referencedRelation: "pillars"
             referencedColumns: ["id"]
@@ -953,6 +2273,54 @@ export type Database = {
           },
         ]
       }
+      notification_user_state: {
+        Row: {
+          created_at: string
+          dismissed_at: string | null
+          notification_id: string
+          organization_id: string
+          reminder_at: string | null
+          reminder_fired_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          dismissed_at?: string | null
+          notification_id: string
+          organization_id: string
+          reminder_at?: string | null
+          reminder_fired_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          dismissed_at?: string | null
+          notification_id?: string
+          organization_id?: string
+          reminder_at?: string | null
+          reminder_fired_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notification_user_state_notification_id_fkey"
+            columns: ["notification_id"]
+            isOneToOne: false
+            referencedRelation: "notifications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notification_user_state_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: false
+            referencedRelation: "organizations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           action_url: string | null
@@ -963,6 +2331,7 @@ export type Database = {
           id: string
           notification_type: string
           organization_id: string
+          pillar: string
           read_at: string | null
           title: string
           user_id: string
@@ -976,6 +2345,7 @@ export type Database = {
           id?: string
           notification_type: string
           organization_id: string
+          pillar?: string
           read_at?: string | null
           title: string
           user_id: string
@@ -989,6 +2359,7 @@ export type Database = {
           id?: string
           notification_type?: string
           organization_id?: string
+          pillar?: string
           read_at?: string | null
           title?: string
           user_id?: string

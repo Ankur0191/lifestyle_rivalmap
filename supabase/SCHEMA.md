@@ -1,0 +1,81 @@
+# Rivalmap database foundation
+
+Project: `lifestyle_rivalmap` (`sfdggtcyzqmksgilzyea`)
+Database: PostgreSQL 17, Supabase
+Architecture: shared SaaS core with an isolated-dedicated deployment mode.
+
+## Migration history
+
+The following migrations were applied to the connected Supabase project:
+
+| Version | Name |
+|---|---|
+| 20261102091212 | rivalmap_core_multitenant_foundation |
+| 20261102091541 | rivalmap_security_hardening_and_tenant_integrity |
+| 20261102091732 | rivalmap_explicit_permission_policies |
+| 20261102091813 | rivalmap_foreign_key_indexes |
+| 2026110209* | rivalmap_final_policy_and_index_cleanup |
+
+The live Supabase migration history is the authoritative record of applied SQL. Keep the matching SQL migration files in `supabase/migrations` when establishing the CLI-managed migration workflow before deploying schema changes to additional projects.
+
+## Tenant and deployment model
+
+- `app_private.deployment_instances`: deployment registry; the current project is a shared SaaS deployment.
+- `organizations`: workspace tenant, linked to one deployment instance, with `hosting_mode = shared | dedicated`.
+- Dedicated enterprise mode means a separate Supabase project/database per enterprise tenant, using the same schema and application code. It is not a row-level flag that permits multiple dedicated customers to share database rows.
+- `profiles`: profile for each Supabase Auth user.
+- `organization_members`: workspace membership, member status, reporting line and invitation provenance.
+
+## Roles and permissions
+
+- Global templates: CEO, CFO, CSO, CIO, CTO, Project Manager, Finance Analyst, Strategy Analyst, Research Analyst, Analyst and Viewer.
+- Workspace copies: `workspace_roles`.
+- Assignments: `member_role_assignments`.
+- Permission catalog and grants: `permission_catalog`, `workspace_role_permissions`, `member_permission_overrides`.
+- Delegation boundaries: `role_delegation_templates`, `role_delegation_rules`.
+- Pillar permissions: `member_pillar_access` with `none | read | contribute | admin`.
+- The creator of a workspace is always assigned CEO by `create_workspace_for_current_user`.
+- CEO may assign the C-suite. CTO can delegate to Project Managers, Analysts, Research Analysts and Viewers. CFO, CSO and CIO have scoped delegation to their respective analyst roles. No delegated template can grant CEO.
+
+## Eleven pillar APIs
+
+Each pillar has a domain table; records link to normalized `intelligence_items` and source/evidence rows.
+
+| Pillar code | Domain table |
+|---|---|
+| business-intelligence | pillar_business_intelligence |
+| financial-intelligence | pillar_financial_intelligence |
+| ma-intelligence | pillar_ma_intelligence |
+| strategic-movement | pillar_strategic_movement |
+| governance-intelligence | pillar_governance_intelligence |
+| commercial-feedback | pillar_commercial_feedback |
+| digital-social-intelligence | pillar_digital_social_intelligence |
+| business-client-intelligence | pillar_business_client_intelligence |
+| threat-intelligence | pillar_threat_intelligence |
+| corporate-intelligence | pillar_corporate_intelligence |
+| consumer-sentiment | pillar_consumer_sentiment |
+
+Executive Reports are cross-pillar synthesis, not a twelfth intelligence pillar.
+
+## Research and operational data
+
+- Persistent competitor registry: `competitors`, `competitor_aliases`, `competitor_relationships`, `competitor_pillars`.
+- Source and ingestion pipeline: `intelligence_sources`, `ingestion_runs`.
+- Evidence-backed normalized feed: `intelligence_items`, `intelligence_evidence`.
+- Analysis and output: `executive_reports`, `executive_report_items`.
+- Team execution: `projects`, `project_members`, `tasks`, `task_comments`.
+- Workspace operations: `workspace_settings`, `workspace_invitations`, `organization_domains`, `workspace_integrations`, `notifications`, `saved_views`, `audit_events`.
+
+## Security model
+
+- RLS is enabled on all 49 public tables.
+- Every tenant-owned row carries an `organization_id`, with composite foreign keys on related records to prevent cross-tenant references.
+- Membership, permission, pillar-access and delegation checks live in non-exposed `app_private` helper functions.
+- Public workspace bootstrap is an invoker RPC which delegates to a private, checked function. It uses `auth.uid()`; unauthenticated workspace creation is rejected.
+- CEO identity and deployment placement are immutable through ordinary workspace updates.
+- Authenticated Data API grants are explicit; anonymous Data API table privileges are revoked.
+- The Supabase Security Advisor returned no findings after the hardening migrations.
+
+## Authentication note
+
+This step created the database-side profile bootstrap trigger and workspace bootstrap RPC. It did not change the Supabase Auth dashboard's email-confirmation setting, nor implement the login/signup frontend. The requested temporary no-email/OTP-verification flow belongs to Step 2 (Auth UI + Auth provider settings).

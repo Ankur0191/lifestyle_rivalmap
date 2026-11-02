@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
+import { createClient, SUPABASE_CONFIGURED } from "@/lib/supabase/client";
 import Link from "next/link";
 import RivalMapLoader from "@/components/ui/RivalMapLoader";
 
@@ -20,6 +20,19 @@ export default function SignupPage() {
     setError(null);
     setLoading(true);
 
+    // Keep this stage marker so a failure tells us exactly how far execution got.
+    // Never log the password, full email address, access token, or publishable key.
+    let stage = "submit_received";
+    console.info("[RivalMap signup] Submit received", {
+      supabaseConfigured: SUPABASE_CONFIGURED,
+      hasSupabaseUrl: Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL),
+      hasPublishableKey: Boolean(
+        process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+          process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+      ),
+      origin: window.location.origin,
+    });
+
     const requestedNext = new URLSearchParams(window.location.search).get("next");
     const nextPath =
       requestedNext?.startsWith("/") &&
@@ -29,9 +42,25 @@ export default function SignupPage() {
         : "/onboarding/claim";
 
     try {
+      stage = "client_initialization";
+      console.info("[RivalMap signup] Initializing Supabase browser client");
       const supabase = createClient();
+      console.info("[RivalMap signup] Supabase browser client initialized");
+
+      stage = "callback_url_creation";
       const callbackUrl = new URL("/auth/callback", window.location.origin);
       callbackUrl.searchParams.set("next", nextPath);
+      console.info("[RivalMap signup] Callback URL prepared", {
+        callbackOrigin: callbackUrl.origin,
+        callbackPath: callbackUrl.pathname,
+        nextPath,
+      });
+
+      stage = "auth_signup_request";
+      console.info("[RivalMap signup] Calling supabase.auth.signUp", {
+        supabaseConfigured: SUPABASE_CONFIGURED,
+      });
+
       const { data, error: authError } = await supabase.auth.signUp({
         email,
         password,
@@ -41,8 +70,25 @@ export default function SignupPage() {
         },
       });
 
+      console.info("[RivalMap signup] supabase.auth.signUp resolved", {
+        hasUser: Boolean(data?.user),
+        hasSession: Boolean(data?.session),
+        identityCount: data?.user?.identities?.length ?? null,
+        hasAuthError: Boolean(authError),
+      });
+
       if (authError) {
-        setError(authError.message);
+        console.error("[RivalMap signup] Supabase Auth returned an error", {
+          name: authError.name,
+          message: authError.message,
+          status: authError.status,
+          code: authError.code,
+        });
+        setError(
+          authError.status
+            ? `Supabase signup failed (${authError.status}): ${authError.message}`
+            : `Supabase signup failed: ${authError.message}`
+        );
         setLoading(false);
         return;
       }
@@ -50,14 +96,28 @@ export default function SignupPage() {
       // Projects with email confirmation disabled receive a session immediately.
       // Otherwise the PKCE callback will send the user to the same internal path.
       if (data.session) {
+        console.info("[RivalMap signup] Session returned; redirecting to onboarding");
         router.replace(nextPath);
         router.refresh();
         return;
       }
 
+      console.info("[RivalMap signup] Signup accepted; awaiting email confirmation");
       setDone(true);
-    } catch {
-      setError("An unexpected error occurred. Please try again.");
+    } catch (caughtError: unknown) {
+      const errorMessage =
+        caughtError instanceof Error
+          ? `${caughtError.name}: ${caughtError.message}`
+          : String(caughtError);
+
+      console.error("[RivalMap signup] Unexpected exception", {
+        stage,
+        supabaseConfigured: SUPABASE_CONFIGURED,
+        errorMessage,
+        stack: caughtError instanceof Error ? caughtError.stack : undefined,
+      }, caughtError);
+
+      setError(`Signup failed during ${stage.replace(/_/g, " ")}: ${errorMessage}`);
       setLoading(false);
     }
   }
@@ -171,7 +231,10 @@ export default function SignupPage() {
             </div>
 
             {error && (
-              <div className="p-3 rounded-lg bg-red-50 border border-red-100 text-sm text-red-700 font-medium">
+              <div
+                role="alert"
+                className="p-3 rounded-lg bg-red-50 border border-red-100 text-sm text-red-700 font-medium break-words"
+              >
                 {error}
               </div>
             )}

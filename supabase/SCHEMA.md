@@ -14,9 +14,9 @@ The following migrations were applied to the connected Supabase project:
 | 20261102091541 | rivalmap_security_hardening_and_tenant_integrity |
 | 20261102091732 | rivalmap_explicit_permission_policies |
 | 20261102091813 | rivalmap_foreign_key_indexes |
-| 2026110209* | rivalmap_final_policy_and_index_cleanup |
+| 20261102091930 | rivalmap_final_policy_and_index_cleanup |
 
-The live Supabase migration history is the authoritative record of applied SQL. Keep the matching SQL migration files in `supabase/migrations` when establishing the CLI-managed migration workflow before deploying schema changes to additional projects.
+The five migrations above were applied directly to the connected Supabase project and verified in its migration history. Their SQL bodies have not yet been mirrored into this repository's `supabase/migrations` directory; before provisioning a second project or dedicated deployment, export/sync the exact migration SQL into version control and use the repository-managed migration workflow. Do not replay these DDL statements against this already-provisioned project.
 
 ## Tenant and deployment model
 
@@ -75,6 +75,7 @@ Executive Reports are cross-pillar synthesis, not a twelfth intelligence pillar.
 - CEO identity and deployment placement are immutable through ordinary workspace updates.
 - Authenticated Data API grants are explicit; anonymous Data API table privileges are revoked.
 - The Supabase Security Advisor returned no findings after the hardening migrations.
+- An unauthenticated SQL/RPC attempt to create a workspace was rejected with SQLSTATE `28000`; the organization count remained zero.
 
 ## Authentication note
 

@@ -599,6 +599,7 @@ export type IntelligenceNotificationRow = {
   id: string;
   organization_id: string;
   competitor_id: string;
+  source_pillar_id: string | null;
   pillar: "digital" | "service" | "operational";
   event_type: string;
   title: string;

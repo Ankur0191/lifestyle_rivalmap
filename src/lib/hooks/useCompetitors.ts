@@ -8,38 +8,34 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { createClient, SUPABASE_CONFIGURED } from "@/lib/supabase/client";
 import { useOrgContext } from "@/lib/context/OrgContext";
-import type { CompetitorRow } from "@/lib/supabase/types";
 import type { Competitor } from "@/lib/competitors/types";
 import { fetchAllCompetitors } from "@/app/(app)/competitors/actions";
 
 // ── Row → domain type mapper ──────────────────────────────────────────────────
 
-export function dbRowToCompetitor(row: CompetitorRow): Competitor {
+type WorkspaceDashboardCompetitor = Awaited<ReturnType<typeof fetchAllCompetitors>>[number];
+
+export function dbRowToCompetitor(row: WorkspaceDashboardCompetitor): Competitor {
+  const status = row.status === "paused" ? "paused" : row.is_tracked ? "tracked" : "recently-added";
   return {
     id: row.id,
     slug: row.slug,
     name: row.name,
-    domain: row.domain,
+    domain: row.domain ?? "",
     description: row.description ?? "",
     website: row.website ?? undefined,
     isPrimary: row.is_primary,
     isTracked: row.is_tracked,
-    status: row.status,
-    revenue: row.revenue ?? undefined,
-    revenueRaw: row.revenue_raw ?? undefined,
-    employees: row.employees ?? undefined,
-    employeesRaw: row.employees_raw ?? undefined,
-    growth: row.growth ?? undefined,
-    growthRaw: row.growth_raw ?? undefined,
-    coreBusiness: row.core_business ?? [],
+    status,
+    coreBusiness: row.core_services ?? [],
     keyMarkets: row.key_markets ?? [],
-    scrapingUrls: (row.scraping_urls as Record<string, unknown>) ?? {},
-    addedAt: row.added_at ?? undefined,
+    scrapingUrls: (row.scraping_urls as Competitor["scrapingUrls"]) ?? {},
+    addedAt: row.created_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    externalId: row.external_id ?? undefined,
+    externalId: row.external_reference ?? undefined,
     latestSignalId: undefined,
-    logo_url: (row as any).logo_url ?? undefined,
+    logo_url: row.logo_url ?? undefined,
   };
 }
 
@@ -49,7 +45,7 @@ async function fetchCompetitorsWrapper(organizationId: string | null): Promise<{
   try {
     const data = await fetchAllCompetitors(organizationId);
     return {
-      data: ((data as CompetitorRow[] | null) ?? []).map(dbRowToCompetitor),
+      data: (data ?? []).map(dbRowToCompetitor),
       error: null,
     };
   } catch (err: any) {
@@ -103,9 +99,9 @@ export function useCompetitors(): UseCompetitorsResult {
         filter: `organization_id=eq.${organizationId}`,
       }, (payload) => {
         if (payload.eventType === "INSERT") {
-          setCompetitors(prev => [...prev, dbRowToCompetitor(payload.new as CompetitorRow)]);
+          setCompetitors(prev => [...prev, dbRowToCompetitor(payload.new as WorkspaceDashboardCompetitor)]);
         } else if (payload.eventType === "UPDATE") {
-          const updated = dbRowToCompetitor(payload.new as CompetitorRow);
+          const updated = dbRowToCompetitor(payload.new as WorkspaceDashboardCompetitor);
           setCompetitors(prev => prev.map(c => c.id === updated.id ? updated : c));
         } else if (payload.eventType === "DELETE") {
           const deleted = payload.old as { id: string };

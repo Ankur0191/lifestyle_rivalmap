@@ -1,6 +1,8 @@
 "use server";
 
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createServiceRoleClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import { CompetitorRow } from "@/lib/supabase/types";
 import { ScrapingUrls } from "@/lib/competitors/types";
 
@@ -186,28 +188,54 @@ export async function updateCompetitorSources(
   return { ok: true };
 }
 
-export async function fetchAllCompetitors(organizationId: string | null) {
+type WorkspaceDashboardCompetitor = {
+  id: string;
+  organization_id: string;
+  name: string;
+  slug: string;
+  domain: string | null;
+  description: string | null;
+  website: string | null;
+  provider_type: string;
+  status: string;
+  logo_url: string | null;
+  is_primary: boolean;
+  is_tracked: boolean;
+  external_reference: string | null;
+  core_services: string[];
+  key_markets: string[];
+  scraping_urls: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+};
+
+/**
+ * Read competitors from the signed-in user's active workspace.
+ * RLS enforces membership; the client-provided organization ID is also
+ * checked against the server-resolved tenant before any query is executed.
+ */
+export async function fetchAllCompetitors(organizationId?: string | null): Promise<WorkspaceDashboardCompetitor[]> {
   dbg("fetchAllCompetitors → orgId", organizationId);
-  const supabase = await createServiceRoleClient();
-  
-  let query = supabase
+  const tenant = await resolveTenant();
+  const requestedOrganizationId = organizationId ?? tenant?.id ?? null;
+  if (!tenant || !requestedOrganizationId || tenant.id !== requestedOrganizationId) return [];
+
+  const supabase = await createServerSupabaseClient();
+  const database = supabase as unknown as SupabaseClient;
+  const { data, error } = await database
     .from("competitors")
-    .select("*")
+    .select("id, organization_id, name, slug, domain, description, website, provider_type, status, logo_url, is_primary, is_tracked, external_reference, core_services, key_markets, scraping_urls, created_at, updated_at")
+    .eq("organization_id", tenant.id)
     .order("is_primary", { ascending: false })
     .order("name");
-    
-  if (organizationId) {
-    query = query.eq("organization_id", organizationId);
-  }
 
-  const { data, error } = await query;
   if (error) {
-    console.error("Error fetching competitors:", error);
+    console.error("Error fetching workspace competitors:", error);
     throw new Error(error.message);
   }
-  
+
   dbg("fetchAllCompetitors → count", data?.length);
-  return data;
+  return (data ?? []) as unknown as WorkspaceDashboardCompetitor[];
 }
 
 import { getCompetitorIntelligence } from "@/lib/intelligence/getCompetitorIntelligence";

@@ -106,3 +106,48 @@ This step created the database-side profile bootstrap trigger and workspace boot
 Aspire currently has 11 role-specific settings rows. Its default themes and priorities are deliberately differentiated: CEO violet/executive materiality; CFO ocean/financial materiality; CSO coral/strategic impact; CIO sage/intelligence quality; CTO violet/technical impact; with separate presets for project managers, finance analysts, strategy analysts, research analysts, analysts and viewers.
 
 For other companies in the same vertical, provision a new organization row with a different UUID and the same `industry = 'lifestyle_concierge'`. Competitors, workspace settings, role preferences, memberships, intelligence and reports all remain scoped by that organization's ID.
+
+
+## Financial-intelligence data foundation
+
+Provisioned on `lifestyle_rivalmap` on 2026-11-02. The schema is designed to extend the existing shared workspace model rather than duplicate the separate TICRivalmap implementation.
+
+### Data model
+
+- `financial_entity_profiles`: per-workspace company/entity configuration: industry taxonomy and code, listing status, country, reporting currency, accounting standard, fiscal year-end, identifiers, ticker/exchange and consolidation scope.
+- `financial_documents`: discovered and downloaded annual/quarterly reports, regulatory filings, earnings releases, presentations, transcripts and financial pages. Each document references the canonical workspace source record.
+- `financial_facts`: source-backed normalized company facts, with reported/original/normalized values, currency and scale, period, segment/geography, XBRL tag, extraction method, page/section, validation and confidence.
+- `financial_market_observations`: timestamped market price, market capitalization, shares outstanding and annual dividend observations for listed entities.
+- `financial_ratios`: calculated ratios with formula/version, periods, status, confidence and completeness.
+- `financial_ratio_components`: auditable lineage from each ratio back to source facts or market observations.
+- `financial_segments`, `financial_guidance`, `financial_commentary`: operating and geographic segment results, management guidance, and earnings/management commentary.
+- `financial_signals`: derived signals that can link back into canonical `intelligence_items`.
+- `financial_extraction_jobs`: idempotent discovery, retrieval, extraction, validation, ratio-calculation and signal-generation work queue.
+- `financial_metric_catalog` and `financial_industry_metric_profiles`: shared metric definitions, formula specifications, required inputs, units, public-listing requirements, industry applicability and comparison direction.
+
+### Multi-tenant and industry model
+
+All 11 tenant-owned financial tables carry both `organization_id` and `competitor_id`. Composite foreign keys prevent a financial record from linking to a company, source, document or intelligence item belonging to another workspace. All 13 financial tables have RLS enabled and 22 policies are present: tenant data access uses the `financial-intelligence` pillar permissions; global metric definitions are read-only to authenticated users and managed by server-side code.
+
+The existing `intelligence_sources` table remains the single source registry. Financial source URLs should be registered there with the financial pillar and source configuration; `financial_documents` stores discovered document instances, hashes, extraction state and storage locations. This avoids two competing source catalogues.
+
+Industry is stored as `industry_scheme + industry_code` rather than a hard-coded industry enum, so company profiles can use GICS, NAICS, SIC, NACE, ICB or a workspace-specific taxonomy. The `internal/all` metric profile is a cross-industry default; sector-specific applicability and benchmark rules can override it without changing the metric catalogue.
+
+### Initial metric coverage
+
+The shared catalogue contains 65 active metric definitions at initial seed time (reported inputs, market observations, derived inputs and ratio formulas). The ratio set includes the requested P/E, EPS, P/B, P/S, dividend yield/payout, gross/operating/net margins, ROE, ROA, ROIC, current/quick ratios, debt/equity, interest coverage, DSCR, inventory/asset/receivables turnover, plus liabilities/equity, EBITDA margin, free-cash-flow margin, net-debt/EBITDA and revenue growth.
+
+Formula safeguards:
+- Market valuation ratios are conditional on public listing and usable market observations.
+- P/E and other division-based ratios require valid denominators; unavailable/negative-denominator cases should not be presented as meaningful multiples.
+- ROE and ROA use average equity/assets; ROIC uses NOPAT and average invested capital.
+- Quick ratio uses cash, short-term investments and receivables; inventory and prepaid expenses are excluded.
+- Debt/equity uses interest-bearing debt; total liabilities/equity is separately defined.
+- DSCR defaults to cash flow available for debt service / principal plus interest, with sector-specific variants such as NOI for real estate kept explicit.
+- Book value per share uses period-end shares, while basic EPS uses weighted-average common shares.
+
+### Operational status and migration note
+
+The live target currently has 13 financial tables, 13 with RLS enabled, 22 finance policies, 24 baseline industry-profile rows, and no company financial profiles/documents/facts/ratios seeded yet. Aspire's financial-intelligence pillar is enabled and the CEO currently has admin access. No financial scrape or extraction job has been run.
+
+The follow-on index/formula refinement migration is recorded as `20261102153530_financial_intelligence_indexes_and_formula_refinements`. The original foundation DDL was provisioned directly to the live database before being mirrored into this repository; **export and commit that complete foundation SQL before provisioning a second Supabase project or dedicated tenant database**. Do not replay the base DDL on the already-provisioned target.

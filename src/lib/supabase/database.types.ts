@@ -903,6 +903,56 @@ export type Database = {
           },
         ]
       }
+      member_workspace_preferences: {
+        Row: {
+          additional_settings: Json
+          created_at: string
+          dashboard_overrides: Json
+          filter_overrides: Json
+          id: string
+          member_id: string
+          notification_overrides: Json
+          organization_id: string
+          priority_overrides: Json
+          theme_override: string | null
+          updated_at: string
+        }
+        Insert: {
+          additional_settings?: Json
+          created_at?: string
+          dashboard_overrides?: Json
+          filter_overrides?: Json
+          id?: string
+          member_id: string
+          notification_overrides?: Json
+          organization_id: string
+          priority_overrides?: Json
+          theme_override?: string | null
+          updated_at?: string
+        }
+        Update: {
+          additional_settings?: Json
+          created_at?: string
+          dashboard_overrides?: Json
+          filter_overrides?: Json
+          id?: string
+          member_id?: string
+          notification_overrides?: Json
+          organization_id?: string
+          priority_overrides?: Json
+          theme_override?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_workspace_preferences_organization_id_member_id_fkey"
+            columns: ["organization_id", "member_id"]
+            isOneToOne: true
+            referencedRelation: "organization_members"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       notifications: {
         Row: {
           action_url: string | null
@@ -1050,14 +1100,15 @@ export type Database = {
       }
       organizations: {
         Row: {
-          ceo_user_id: string
+          ceo_user_id: string | null
           created_at: string
-          created_by: string
+          created_by: string | null
           deployment_instance_id: string
           hosting_mode: string
           id: string
           industry: string
           name: string
+          onboarding_status: string
           plan: string
           region: string | null
           settings: Json
@@ -1067,14 +1118,15 @@ export type Database = {
           updated_at: string
         }
         Insert: {
-          ceo_user_id: string
+          ceo_user_id?: string | null
           created_at?: string
-          created_by: string
+          created_by?: string | null
           deployment_instance_id: string
           hosting_mode?: string
           id?: string
           industry?: string
           name: string
+          onboarding_status?: string
           plan?: string
           region?: string | null
           settings?: Json
@@ -1084,14 +1136,15 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          ceo_user_id?: string
+          ceo_user_id?: string | null
           created_at?: string
-          created_by?: string
+          created_by?: string | null
           deployment_instance_id?: string
           hosting_mode?: string
           id?: string
           industry?: string
           name?: string
+          onboarding_status?: string
           plan?: string
           region?: string | null
           settings?: Json
@@ -2104,6 +2157,50 @@ export type Database = {
           },
         ]
       }
+      role_preference_templates: {
+        Row: {
+          dashboard_settings: Json
+          default_date_window: string
+          filter_settings: Json
+          locale: string
+          notification_settings: Json
+          priority_settings: Json
+          role_code: string
+          theme: string
+          updated_at: string
+        }
+        Insert: {
+          dashboard_settings?: Json
+          default_date_window?: string
+          filter_settings?: Json
+          locale?: string
+          notification_settings?: Json
+          priority_settings?: Json
+          role_code: string
+          theme: string
+          updated_at?: string
+        }
+        Update: {
+          dashboard_settings?: Json
+          default_date_window?: string
+          filter_settings?: Json
+          locale?: string
+          notification_settings?: Json
+          priority_settings?: Json
+          role_code?: string
+          theme?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_preference_templates_role_code_fkey"
+            columns: ["role_code"]
+            isOneToOne: true
+            referencedRelation: "role_templates"
+            referencedColumns: ["code"]
+          },
+        ]
+      }
       role_templates: {
         Row: {
           code: string
@@ -2541,6 +2638,65 @@ export type Database = {
           },
         ]
       }
+      workspace_role_preferences: {
+        Row: {
+          additional_settings: Json
+          created_at: string
+          dashboard_settings: Json
+          default_date_window: string
+          filter_settings: Json
+          id: string
+          locale: string
+          notification_settings: Json
+          organization_id: string
+          priority_settings: Json
+          role_id: string
+          theme: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          additional_settings?: Json
+          created_at?: string
+          dashboard_settings?: Json
+          default_date_window?: string
+          filter_settings?: Json
+          id?: string
+          locale?: string
+          notification_settings?: Json
+          organization_id: string
+          priority_settings?: Json
+          role_id: string
+          theme?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          additional_settings?: Json
+          created_at?: string
+          dashboard_settings?: Json
+          default_date_window?: string
+          filter_settings?: Json
+          id?: string
+          locale?: string
+          notification_settings?: Json
+          organization_id?: string
+          priority_settings?: Json
+          role_id?: string
+          theme?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_role_preferences_organization_id_role_id_fkey"
+            columns: ["organization_id", "role_id"]
+            isOneToOne: true
+            referencedRelation: "workspace_roles"
+            referencedColumns: ["organization_id", "id"]
+          },
+        ]
+      }
       workspace_roles: {
         Row: {
           code: string
@@ -2646,9 +2802,17 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      claim_provisioned_workspace: {
+        Args: { p_claim_token: string; p_organization_id: string }
+        Returns: string
+      }
       create_workspace_for_current_user: {
         Args: { p_name: string; p_slug: string }
         Returns: string
+      }
+      get_my_workspace_preferences: {
+        Args: { p_organization_id: string }
+        Returns: Json
       }
     }
     Enums: {

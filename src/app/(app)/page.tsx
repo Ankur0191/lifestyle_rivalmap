@@ -14,7 +14,6 @@ import { FilterState, IntelligenceSignal } from "@/lib/types";
 import { MOCK_INTELLIGENCE } from "@/data/mockIntelligence";
 import { fetchAllDevelopments } from "./actions";
 import { fetchAllCompetitors } from "./competitors/actions";
-import type { CompetitorRow, DevelopmentRow } from "@/lib/supabase/types";
 import { useOrgContext } from "@/lib/context/OrgContext";
 import {
   inferSignalFunction,
@@ -26,6 +25,9 @@ import {
   parseSignalDate,
 } from "@/lib/intelligence/normalization";
 
+type WorkspaceDashboardCompetitor = Awaited<ReturnType<typeof fetchAllCompetitors>>[number];
+type WorkspaceDashboardIntelligence = Awaited<ReturnType<typeof fetchAllDevelopments>>[number];
+
 type DashboardCompetitor = {
   id: string;
   slug: string;
@@ -34,18 +36,19 @@ type DashboardCompetitor = {
   logoUrl?: string | null;
   isPrimary: boolean;
   isTracked: boolean;
+  externalId?: string;
 };
 
-function toDashboardCompetitor(row: Partial<CompetitorRow> & { id: string; slug: string; name: string }): DashboardCompetitor {
-  const extended = row as Partial<CompetitorRow> & { logo_url?: string | null; logoUrl?: string | null };
+function toDashboardCompetitor(row: WorkspaceDashboardCompetitor): DashboardCompetitor {
   return {
     id: row.id,
     slug: row.slug,
     name: row.name,
     domain: row.domain ?? null,
-    logoUrl: extended.logo_url ?? extended.logoUrl ?? null,
+    logoUrl: row.logo_url ?? null,
     isPrimary: Boolean(row.is_primary),
     isTracked: Boolean(row.is_tracked),
+    externalId: row.external_reference ?? undefined,
   };
 }
 
@@ -64,7 +67,7 @@ function slugifyCompany(value: string) {
   return normalizeSearchText(value).replace(/\s+/g, "-") || "unknown-company";
 }
 
-function detailsString(details: DevelopmentRow["details"], keys: string[]): string | undefined {
+function detailsString(details: unknown, keys: string[]): string | undefined {
   if (!details || typeof details !== "object" || Array.isArray(details)) return undefined;
   const record = details as Record<string, unknown>;
   for (const key of keys) {
@@ -75,7 +78,7 @@ function detailsString(details: DevelopmentRow["details"], keys: string[]): stri
 }
 
 function signalFromDevelopment(
-  development: DevelopmentRow,
+  development: WorkspaceDashboardIntelligence,
   competitors: DashboardCompetitor[],
 ): IntelligenceSignal {
   const companyName = development.company_name || "Unknown competitor";
@@ -165,7 +168,7 @@ export default function IntelPage() {
         // Isolate the two reads: a competitor lookup problem should not stop
         // fresh development records from reaching the activity graph.
         const [developmentsResponse, competitorsResponse] = await Promise.allSettled([
-          fetchAllDevelopments(),
+          fetchAllDevelopments(organizationId),
           fetchAllCompetitors(organizationId),
         ]);
 
@@ -173,11 +176,8 @@ export default function IntelPage() {
 
         let dashboardCompetitors: (DashboardCompetitor & { externalId?: string })[] = FALLBACK_COMPETITORS;
         if (competitorsResponse.status === "fulfilled") {
-          const rows = (competitorsResponse.value ?? []) as CompetitorRow[];
-          dashboardCompetitors = rows.map((row) => ({
-            ...toDashboardCompetitor(row),
-            externalId: row.external_id ?? undefined,
-          }));
+          const rows = competitorsResponse.value ?? [];
+          dashboardCompetitors = rows.map(toDashboardCompetitor);
           if (dashboardCompetitors.length > 0) setTrackedCompetitors(dashboardCompetitors);
         } else {
           console.error("Failed to refresh intelligence competitors.", competitorsResponse.reason);

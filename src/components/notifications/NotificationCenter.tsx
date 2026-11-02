@@ -597,7 +597,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [persistNotificationUserState]);
 
   const markRead = useCallback(async (id: string) => {
-    if (!organizationId || !SUPABASE_CONFIGURED) return;
+    if (!organizationId || !userId || !SUPABASE_CONFIGURED) return;
     const existing = notifications.find((item) => item.id === id);
     if (!existing || !existing.is_new) return;
 
@@ -632,7 +632,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }, [notifications, organizationId, userId]);
 
   const markAllRead = useCallback(async () => {
-    if (!organizationId || !SUPABASE_CONFIGURED || unreadCount === 0) return;
+    if (!organizationId || !userId || !SUPABASE_CONFIGURED || unreadCount === 0) return;
     const readAt = new Date().toISOString();
     const previousUnread = unreadCount;
     const previousPillarUnread = unreadCountsByPillar;

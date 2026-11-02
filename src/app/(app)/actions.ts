@@ -2,7 +2,7 @@
 
 import { createServiceRoleClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, CompetitorRow, TechnologyIntelligenceFindingRow } from "@/lib/supabase/types";
+import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow, Json } from "@/lib/supabase/types";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 
 // These actions use the Service Role key to bypass RLS, ensuring we can fetch 
@@ -174,7 +174,7 @@ type WorkspaceIntelligenceItem = {
   implication: string | null;
   recommended_action: string | null;
   verification_status: string;
-  metadata: Record<string, unknown> | null;
+  metadata: Json;
   created_at: string;
 };
 
@@ -198,9 +198,10 @@ type WorkspacePillarReference = {
  * authenticated SSR client so workspace membership and pillar permissions are
  * enforced by PostgreSQL RLS; never use the service-role key for this read.
  */
-export async function fetchAllDevelopments(organizationId: string | null) {
+export async function fetchAllDevelopments(organizationId?: string | null): Promise<DevelopmentRow[]> {
   const tenant = await resolveTenant();
-  if (!tenant || !organizationId || tenant.id !== organizationId) return [];
+  const requestedOrganizationId = organizationId ?? tenant?.id ?? null;
+  if (!tenant || !requestedOrganizationId || tenant.id !== requestedOrganizationId) return [];
 
   const supabase = await createServerSupabaseClient();
   const database = supabase as unknown as SupabaseClient;
@@ -240,12 +241,12 @@ export async function fetchAllDevelopments(organizationId: string | null) {
     ((pillarsResult.data ?? []) as unknown as WorkspacePillarReference[]).map((row) => [row.id, row])
   );
 
-  return items.map((item) => {
+  return items.map((item): DevelopmentRow => {
     const competitor = item.competitor_id ? competitorById.get(item.competitor_id) : undefined;
     const pillar = pillarById.get(item.pillar_id);
     const metadata =
       item.metadata && typeof item.metadata === "object" && !Array.isArray(item.metadata)
-        ? item.metadata
+        ? item.metadata as Record<string, Json>
         : {};
 
     return {
@@ -272,7 +273,7 @@ export async function fetchAllDevelopments(organizationId: string | null) {
         implication: item.implication ?? metadata.implication ?? null,
         recommended_action: item.recommended_action ?? metadata.recommended_action ?? null,
         verification_status: item.verification_status,
-      },
+      } as Json,
       created_at: item.detected_at ?? item.created_at,
       source_engine: "workspace_intelligence",
     };

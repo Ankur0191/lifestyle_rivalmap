@@ -155,7 +155,7 @@ export default function AddCompetitorPage() {
     setError(null);
 
     try {
-      const domain = data.domain.trim().replace(/^https?:\\/\\//i, "").replace(/\\/$/, "");
+      const domain = data.domain.trim().replace(/^https?:\/\//i, "").replace(/\/$/, "");
       const result = await addCompetitorToSupabase({
         name: data.name.trim(),
         domain,

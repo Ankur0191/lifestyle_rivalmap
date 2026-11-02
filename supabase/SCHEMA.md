@@ -135,7 +135,7 @@ Industry is stored as `industry_scheme + industry_code` rather than a hard-coded
 
 ### Initial metric coverage
 
-The shared catalogue contains 65 active metric definitions at initial seed time (reported inputs, market observations, derived inputs and ratio formulas). The ratio set includes the requested P/E, EPS, P/B, P/S, dividend yield/payout, gross/operating/net margins, ROE, ROA, ROIC, current/quick ratios, debt/equity, interest coverage, DSCR, inventory/asset/receivables turnover, plus liabilities/equity, EBITDA margin, free-cash-flow margin, net-debt/EBITDA and revenue growth.
+The shared catalogue contains 65 active metric definitions at initial seed time (reported inputs, market observations, derived inputs and ratio formulas). The CEO output set covers all requested measures: EPS; P/E, P/B, P/S, dividend yield/payout; gross/operating/net margins, ROE, ROA, ROIC; current/quick ratios; debt/equity, interest coverage, DSCR; and inventory/asset/receivables turnover. Five additional ratios are included: liabilities/equity, EBITDA margin, free-cash-flow margin, net-debt/EBITDA and revenue growth.
 
 Formula safeguards:
 - Market valuation ratios are conditional on public listing and usable market observations.

@@ -688,7 +688,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         .from("intelligence_notification_user_state")
         .select("*")
         .eq("organization_id", organizationId)
-          .not("reminder_at", "is", null)
+        .eq("user_id", userId)
+        .not("reminder_at", "is", null)
         .is("reminder_fired_at", null)
         .lte("reminder_at", now)
         .order("reminder_at", { ascending: true })
@@ -720,7 +721,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             .eq("id", due.notification_id)
             .maybeSingle();
           if (!alive || !data) continue;
-          notification = mapWorkspaceNotification(data as Record<string, unknown>);
+          notification = mapIntelligenceNotification(data as Record<string, unknown>);
           setNotifications((current) => [notification!, ...current.filter((item) => item.id !== notification!.id)]
             .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
         }

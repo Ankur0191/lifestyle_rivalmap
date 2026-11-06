@@ -1,64 +1,99 @@
 "use client";
 
-import { useState } from "react";
-import { X, UserCheck, CalendarDays } from "lucide-react";
+import { useEffect, useState } from "react";
+import { X, UserCheck, CalendarDays, LoaderCircle, AlertCircle, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
-import { MOCK_ORG_MEMBERS, CURRENT_MOCK_USER } from "@/data/mockOrganizationMembers";
-import { collaborationService } from "@/lib/collaboration/mockCollaborationService";
-import type { TaskPriority } from "@/lib/collaboration/CollaborationService";
+import { createDelegatedTask, getDelegationTargets } from "@/app/(app)/team/actions";
 
 type Props = {
   competitorId: string;
   competitorName: string;
   sectionType: string;
+  sourceLabel?: string;
   intelligenceId?: string;
   onClose: () => void;
 };
 
-const PRIORITY_OPTIONS: { value: TaskPriority; label: string; className: string }[] = [
-  { value: "high",   label: "High",   className: "bg-[#FE9496]/10 text-[#FE9496] border-[#FE9496]/30" },
-  { value: "medium", label: "Medium", className: "bg-amber-100 text-amber-700 border-amber-200" },
-  { value: "low",    label: "Low",    className: "bg-gray-100 text-gray-600 border-gray-200" },
+type Target = Awaited<ReturnType<typeof getDelegationTargets>>[number];
+type TaskPriority = "low" | "normal" | "high" | "critical";
+
+const PRIORITY_OPTIONS: Array<{ value: TaskPriority; label: string; className: string }> = [
+  { value: "high", label: "High", className: "bg-rose-50 text-rose-700 border-rose-200" },
+  { value: "normal", label: "Medium", className: "bg-amber-50 text-amber-700 border-amber-200" },
+  { value: "low", label: "Low", className: "bg-gray-100 text-gray-600 border-gray-200" },
 ];
 
-export default function DelegateDialog({ competitorId, competitorName, sectionType, intelligenceId, onClose }: Props) {
-  const [assigneeId, setAssigneeId] = useState(MOCK_ORG_MEMBERS[1].id);
-  const [title, setTitle] = useState(`Review ${sectionType} intelligence — ${competitorName}`);
+function initials(name: string) {
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] ?? "").join("").toUpperCase() || "U";
+}
+
+export default function DelegateDialog({
+  competitorId,
+  competitorName,
+  sectionType,
+  sourceLabel,
+  onClose,
+}: Props) {
+  const displaySource = sourceLabel || (sectionType.charAt(0).toUpperCase() + sectionType.slice(1) + " · " + competitorName);
+  const [targets, setTargets] = useState<Target[]>([]);
+  const [assigneeId, setAssigneeId] = useState("");
+  const [title, setTitle] = useState("Review " + displaySource);
   const [description, setDescription] = useState("");
-  const [priority, setPriority] = useState<TaskPriority>("medium");
+  const [priority, setPriority] = useState<TaskPriority>("normal");
   const [dueDate, setDueDate] = useState("");
+  const [loadingTargets, setLoadingTargets] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void getDelegationTargets()
+      .then((rows) => {
+        if (!active) return;
+        setTargets(rows);
+        setAssigneeId(rows[0]?.id ?? "");
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : "Workspace members could not be loaded.");
+      })
+      .finally(() => {
+        if (active) setLoadingTargets(false);
+      });
+    return () => { active = false; };
+  }, []);
 
   const handleSubmit = async () => {
-    if (!title.trim() || !assigneeId) return;
+    if (!title.trim() || !assigneeId || submitting) return;
     setSubmitting(true);
-
-    const assignee = MOCK_ORG_MEMBERS.find(m => m.id === assigneeId)!;
-    await collaborationService.createTask({
-      competitorId,
-      competitorName,
-      sectionType,
-      intelligenceId,
-      assignedToId: assigneeId,
-      assignedToName: assignee.name,
-      title: title.trim(),
-      description: description.trim() || undefined,
-      priority,
-      dueDate: dueDate || undefined,
-    });
-
-    setSubmitting(false);
-    setSubmitted(true);
-    setTimeout(onClose, 1400);
+    setError(null);
+    try {
+      await createDelegatedTask({
+        assigneeMemberId: assigneeId,
+        title: title.trim(),
+        description: description.trim() || undefined,
+        priority,
+        dueDate: dueDate || undefined,
+        competitorId,
+        competitorName,
+        sectionType,
+        sourceLabel: displaySource,
+        intelligenceId: undefined,
+        labels: ["Delegated", displaySource, competitorName],
+      });
+      setSubmitted(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "The task could not be delegated.");
+      setSubmitting(false);
+    }
   };
 
   return (
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className="fixed inset-0 bg-black/40 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+        className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
         onClick={onClose}
       >
         <motion.div
@@ -66,101 +101,106 @@ export default function DelegateDialog({ competitorId, competitorName, sectionTy
           animate={{ opacity: 1, scale: 1, y: 0 }}
           exit={{ opacity: 0, scale: 0.95, y: 16 }}
           transition={{ duration: 0.2, ease: "easeOut" }}
-          className="bg-white rounded-2xl shadow-2xl w-full max-w-md flex flex-col max-h-[90vh] overflow-hidden"
-          onClick={e => e.stopPropagation()}
+          className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-2xl bg-white shadow-2xl"
+          onClick={(event) => event.stopPropagation()}
         >
-          <div className="px-6 pt-6 pb-4 border-b border-gray-100 flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-4 border-b border-gray-100 px-6 pb-4 pt-6">
             <div>
-              <h2 className="text-[17px] font-extrabold text-gray-900 tracking-tight">Delegate Task</h2>
-              <p className="text-[12px] font-medium text-gray-500 mt-0.5 capitalize">
-                {sectionType} · {competitorName}
-              </p>
+              <h2 className="text-[17px] font-extrabold tracking-tight text-gray-900">Delegate Task</h2>
+              <p className="mt-0.5 text-[12px] font-medium text-gray-500">{displaySource}</p>
             </div>
-            <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors">
-              <X className="w-4 h-4" />
+            <button onClick={onClose} className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-400 transition-colors hover:bg-gray-100 hover:text-gray-700">
+              <X className="h-4 w-4" />
             </button>
           </div>
 
           {submitted ? (
-            <div className="flex flex-col items-center justify-center py-10 gap-3">
-              <div className="w-12 h-12 rounded-full bg-[#1BCFB4]/10 flex items-center justify-center">
-                <UserCheck className="w-6 h-6 text-[#1BCFB4]" />
-              </div>
-              <p className="text-[14px] font-extrabold text-gray-900">Task delegated!</p>
+            <div className="flex flex-col items-center justify-center gap-3 px-6 py-12 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-50"><UserCheck className="h-6 w-6 text-emerald-600" /></div>
+              <p className="text-sm font-extrabold text-gray-900">Task delegated successfully</p>
+              <p className="max-w-xs text-xs leading-5 text-gray-500">
+                The selected teammate has been assigned this task and will receive a notification labelled “{displaySource}”.
+              </p>
+              <button onClick={onClose} className="mt-2 rounded-xl bg-violet-600 px-5 py-2.5 text-xs font-extrabold text-white hover:bg-violet-700">Done</button>
             </div>
           ) : (
-            <div className="px-6 py-5 space-y-4 overflow-y-auto flex-1">
-              {/* Assignee */}
+            <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
               <div>
-                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-2">Assign To</label>
-                <div className="grid grid-cols-1 gap-2 max-h-52 overflow-y-auto pr-1">
-                  {MOCK_ORG_MEMBERS.filter(m => m.id !== CURRENT_MOCK_USER.id).map(m => (
-                    <button
-                      key={m.id}
-                      onClick={() => setAssigneeId(m.id)}
-                      className={cn(
-                        "flex items-center gap-3 px-3 py-2.5 rounded-xl border text-left transition-colors",
-                        assigneeId === m.id
-                          ? "border-[#A05AFF]/40 bg-[#A05AFF]/5"
-                          : "border-gray-200 hover:bg-gray-50"
-                      )}
-                    >
-                      <div className="w-8 h-8 rounded-full flex items-center justify-center text-white text-[11px] font-black shrink-0"
-                        style={{ background: `linear-gradient(135deg, ${m.avatarGradient[0]}, ${m.avatarGradient[1]})` }}>
-                        {m.initials}
-                      </div>
-                      <div>
-                        <div className="text-[13px] font-bold text-gray-900">{m.name}</div>
-                        <div className="text-[11px] font-medium text-gray-400">{m.role}</div>
-                      </div>
-                      {assigneeId === m.id && <div className="ml-auto w-4 h-4 rounded-full bg-[#A05AFF] flex items-center justify-center"><div className="w-2 h-2 rounded-full bg-white" /></div>}
-                    </button>
-                  ))}
-                </div>
+                <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-gray-500">Assign to active teammate</label>
+                {loadingTargets ? (
+                  <div className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-4 text-xs font-semibold text-gray-500">
+                    <LoaderCircle className="h-4 w-4 animate-spin" /> Loading real workspace members…
+                  </div>
+                ) : targets.length === 0 ? (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-4 text-xs leading-5 text-amber-800">
+                    <Users className="mr-1.5 inline h-4 w-4" /> No other active teammates have joined this workspace yet. Invite and activate a teammate first.
+                  </div>
+                ) : (
+                  <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1">
+                    {targets.map((member) => (
+                      <button key={member.id} type="button" onClick={() => setAssigneeId(member.id)}
+                        className={cn(
+                          "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
+                          assigneeId === member.id ? "border-violet-300 bg-violet-50" : "border-gray-200 hover:bg-gray-50",
+                        )}>
+                        {member.avatarUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={member.avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+                        ) : (
+                          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-violet-500 to-cyan-500 text-[10px] font-black text-white">{initials(member.name)}</div>
+                        )}
+                        <div className="min-w-0">
+                          <div className="truncate text-[13px] font-bold text-gray-900">{member.name}</div>
+                          <div className="truncate text-[11px] font-medium text-gray-400">{member.title || member.roleName}{member.email ? " · " + member.email : ""}</div>
+                        </div>
+                        {assigneeId === member.id && <div className="ml-auto flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-violet-600"><div className="h-2 w-2 rounded-full bg-white" /></div>}
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* Task title */}
               <div>
-                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Task Title</label>
-                <input value={title} onChange={e => setTitle(e.target.value)} className="w-full text-[13px] font-medium bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#A05AFF]/30 text-gray-900" />
+                <label className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-gray-500">Task title</label>
+                <input value={title} onChange={(event) => setTitle(event.target.value)}
+                  className="w-full rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-[13px] font-medium text-gray-900 focus:border-violet-300 focus:outline-none focus:ring-2 focus:ring-violet-100" />
               </div>
 
-              {/* Description */}
               <div>
-                <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Description (optional)</label>
-                <textarea value={description} onChange={e => setDescription(e.target.value)} rows={2} className="w-full text-[13px] font-medium bg-gray-50 border border-gray-200 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-[#A05AFF]/30 text-gray-900 resize-none" />
+                <label className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-gray-500">Instructions (optional)</label>
+                <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={2}
+                  className="w-full resize-none rounded-xl border border-gray-200 bg-gray-50 px-3 py-2.5 text-[13px] font-medium text-gray-900 focus:border-violet-300 focus:outline-none focus:ring-2 focus:ring-violet-100" />
               </div>
 
-              {/* Priority + Due date */}
               <div className="flex gap-3">
-                <div className="flex-1">
-                  <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Priority</label>
+                <div className="min-w-0 flex-1">
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-gray-500">Priority</label>
                   <div className="flex gap-2">
-                    {PRIORITY_OPTIONS.map(opt => (
-                      <button key={opt.value} onClick={() => setPriority(opt.value)}
-                        className={cn("flex-1 py-1.5 text-[11px] font-black rounded-lg border transition-all", priority === opt.value ? opt.className : "border-gray-200 text-gray-400 hover:bg-gray-50")}>
-                        {opt.label}
+                    {PRIORITY_OPTIONS.map((option) => (
+                      <button key={option.value} type="button" onClick={() => setPriority(option.value)}
+                        className={cn("flex-1 rounded-lg border py-1.5 text-[11px] font-black transition-all", priority === option.value ? option.className : "border-gray-200 text-gray-400 hover:bg-gray-50")}>
+                        {option.label}
                       </button>
                     ))}
                   </div>
                 </div>
                 <div className="w-36">
-                  <label className="block text-[11px] font-bold text-gray-500 uppercase tracking-widest mb-1">Due Date</label>
+                  <label className="mb-1 block text-[11px] font-bold uppercase tracking-widest text-gray-500">Due date</label>
                   <div className="relative">
-                    <CalendarDays className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400" />
-                    <input type="date" value={dueDate} onChange={e => setDueDate(e.target.value)} className="w-full pl-8 text-[12px] font-medium bg-gray-50 border border-gray-200 rounded-xl py-2 focus:outline-none focus:ring-2 focus:ring-[#A05AFF]/30 text-gray-700" />
+                    <CalendarDays className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gray-400" />
+                    <input type="date" min={new Date().toISOString().slice(0, 10)} value={dueDate} onChange={(event) => setDueDate(event.target.value)}
+                      className="w-full rounded-xl border border-gray-200 bg-gray-50 py-2 pl-8 pr-2 text-[12px] font-medium text-gray-700 focus:border-violet-300 focus:outline-none" />
                   </div>
                 </div>
               </div>
 
+              {error && <div role="alert" className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-semibold text-rose-700"><AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />{error}</div>}
+
               <div className="flex gap-3 pt-1">
-                <button onClick={onClose} className="flex-1 py-2.5 text-[13px] font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-xl transition-colors">Cancel</button>
-                <button
-                  onClick={handleSubmit}
-                  disabled={submitting || !title.trim()}
-                  className={cn("flex-1 py-2.5 text-[13px] font-bold rounded-xl transition-all", title.trim() ? "bg-[#A05AFF] text-white hover:bg-[#A05AFF]/90 shadow-sm" : "bg-gray-100 text-gray-400 cursor-not-allowed")}
-                >
-                  {submitting ? "Delegating…" : "Delegate Task"}
+                <button onClick={onClose} className="flex-1 rounded-xl bg-gray-100 py-2.5 text-[13px] font-bold text-gray-600 transition-colors hover:bg-gray-200">Cancel</button>
+                <button onClick={() => void handleSubmit()} disabled={submitting || loadingTargets || !targets.length || !assigneeId || !title.trim()}
+                  className="flex-1 rounded-xl bg-violet-600 py-2.5 text-[13px] font-bold text-white transition-all hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50">
+                  {submitting ? "Delegating…" : "Delegate task"}
                 </button>
               </div>
             </div>

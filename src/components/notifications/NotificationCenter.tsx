@@ -81,31 +81,26 @@ function createDatabaseClient() {
   return createClient() as unknown as SupabaseClient;
 }
 
-function mapWorkspaceNotification(row: Record<string, unknown>): IntelligenceNotificationRow {
+function mapIntelligenceNotification(row: Record<string, unknown>): IntelligenceNotificationRow {
   const rawPillar = String(row.pillar ?? "operational").toLowerCase();
   const pillar = rawPillar === "digital" || rawPillar === "service" || rawPillar === "operational"
     ? rawPillar
     : "operational";
-  const readAt = typeof row.read_at === "string" ? row.read_at : null;
-  const actionUrl = typeof row.action_url === "string" ? row.action_url : null;
-
   return {
     id: String(row.id ?? ""),
     organization_id: String(row.organization_id ?? ""),
-    competitor_id: row.entity_type === "competitor" && typeof row.entity_id === "string"
-      ? row.entity_id
-      : "",
+    competitor_id: String(row.competitor_id ?? ""),
     pillar: pillar as IntelligenceNotificationRow["pillar"],
-    event_type: String(row.notification_type ?? "notification"),
-    title: String(row.title ?? "Workspace notification"),
-    summary: typeof row.body === "string" ? row.body : null,
-    source_url: actionUrl && /^https?:\/\//i.test(actionUrl) ? actionUrl : null,
-    entity_type: typeof row.entity_type === "string" ? row.entity_type : "notification",
+    event_type: String(row.event_type ?? "intelligence"),
+    title: String(row.title ?? "Competitive intelligence update"),
+    summary: typeof row.summary === "string" ? row.summary : null,
+    source_url: typeof row.source_url === "string" ? row.source_url : null,
+    entity_type: String(row.entity_type ?? "intelligence_item"),
     entity_id: typeof row.entity_id === "string" ? row.entity_id : null,
-    label: readAt ? "updated" : "new",
-    is_new: !readAt,
-    read_at: readAt,
-    payload: {} as IntelligenceNotificationRow["payload"],
+    label: row.label === "updated" ? "updated" : "new",
+    is_new: Boolean(row.is_new),
+    read_at: typeof row.read_at === "string" ? row.read_at : null,
+    payload: (row.payload ?? {}) as IntelligenceNotificationRow["payload"],
     created_at: typeof row.created_at === "string" ? row.created_at : new Date().toISOString(),
   };
 }
@@ -327,33 +322,23 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
       const pillars = ["digital", "service", "operational"] as const;
       const userStateQuery = supabase
-        .from("notification_user_state")
+        .from("intelligence_notification_user_state")
         .select("*")
         .eq("organization_id", activeOrganizationId)
         .eq("user_id", activeUserId)
-        .or("dismissed_at.not.is.null,reminder_at.not.is.null")
+        .or("dismissed_at.not.is.null,reminder_at.not.is.null,read_at.not.is.null")
         .order("updated_at", { ascending: false })
         .limit(1000);
 
-      const [listResults, unreadResults, competitorsResult, userStateResult] = await Promise.all([
+      const [listResults, competitorsResult, userStateResult] = await Promise.all([
         Promise.all(pillars.map((pillar) =>
           supabase
-            .from("notifications")
+            .from("intelligence_notifications")
             .select("*")
             .eq("organization_id", activeOrganizationId)
-            .eq("user_id", activeUserId)
             .eq("pillar", pillar)
             .order("created_at", { ascending: false })
             .limit(NOTIFICATION_LIMIT)
-        )),
-        Promise.all(pillars.map((pillar) =>
-          supabase
-            .from("notifications")
-            .select("id", { count: "exact", head: true })
-            .eq("organization_id", activeOrganizationId)
-            .eq("user_id", activeUserId)
-            .eq("pillar", pillar)
-            .is("read_at", null)
         )),
         supabase
           .from("competitors")
@@ -372,7 +357,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }
 
       const recentNotifications = listResults
-        .flatMap((result) => ((result.data ?? []) as Record<string, unknown>[]).map(mapWorkspaceNotification))
+        .flatMap((result) => ((result.data ?? []) as Record<string, unknown>[]).map(mapIntelligenceNotification))
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         .slice(0, NOTIFICATION_LIMIT * pillars.length);
 
@@ -385,29 +370,35 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       const relatedIds = stateRows.map((state) => state.notification_id).filter((id) => !knownIds.has(id));
       const relatedResult = relatedIds.length
         ? await supabase
-            .from("notifications")
+            .from("intelligence_notifications")
             .select("*")
             .eq("organization_id", activeOrganizationId)
-            .eq("user_id", activeUserId)
             .in("id", relatedIds)
         : { data: [], error: null };
       if (!alive) return;
 
-      const relatedNotifications = ((relatedResult.data ?? []) as Record<string, unknown>[]).map(mapWorkspaceNotification);
+      const relatedNotifications = ((relatedResult.data ?? []) as Record<string, unknown>[]).map(mapIntelligenceNotification);
       const combined = [...recentNotifications, ...relatedNotifications]
         .filter((item, index, items) => items.findIndex((candidate) => candidate.id === item.id) === index)
         .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
       const userStateMap: Record<string, IntelligenceNotificationUserStateRow> = {};
       for (const state of stateRows) userStateMap[state.notification_id] = state;
+      for (const item of combined) {
+        const personalState = userStateMap[item.id];
+        if (personalState?.read_at) {
+          item.is_new = false;
+          item.read_at = personalState.read_at;
+        }
+      }
 
       const unreadByPillar: PillarUnreadCounts = {
-        digital: unreadResults[0].error ? recentNotifications.filter((item) => item.pillar === "digital" && item.is_new).length : (unreadResults[0].count ?? 0),
-        service: unreadResults[1].error ? recentNotifications.filter((item) => item.pillar === "service" && item.is_new).length : (unreadResults[1].count ?? 0),
-        operational: unreadResults[2].error ? recentNotifications.filter((item) => item.pillar === "operational" && item.is_new).length : (unreadResults[2].count ?? 0),
+        digital: combined.filter((item) => item.pillar === "digital" && item.is_new).length,
+        service: combined.filter((item) => item.pillar === "service" && item.is_new).length,
+        operational: combined.filter((item) => item.pillar === "operational" && item.is_new).length,
       };
 
-      // Dismissal is per-user: subtract only this user's dismissed unread rows.
+      // Dismissal is per-user: only subtract this user's dismissed unread rows.
       for (const state of stateRows) {
         if (!state.dismissed_at) continue;
         const row = combined.find((item) => item.id === state.notification_id);
@@ -444,14 +435,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         {
           event: "INSERT",
           schema: "public",
-          table: "notifications",
+          table: "intelligence_notifications",
           filter: "organization_id=eq." + activeOrganizationId,
         },
         (payload) => {
           if (!alive) return;
           const rawNotification = payload.new as Record<string, unknown>;
-          if (rawNotification.user_id !== activeUserId) return;
-          const notification = mapWorkspaceNotification(rawNotification);
+          const notification = mapIntelligenceNotification(rawNotification);
           setNotifications((current) => {
             // Keep a separate rolling window per pillar so live service bursts
             // cannot erase the Digital or Operational history from the active feed.
@@ -524,7 +514,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const persistNotificationUserState = useCallback(async (
     notificationId: string,
-    patch: Partial<Pick<IntelligenceNotificationUserStateRow, "dismissed_at" | "reminder_at" | "reminder_fired_at">>
+    patch: Partial<Pick<IntelligenceNotificationUserStateRow, "dismissed_at" | "reminder_at" | "reminder_fired_at" | "read_at">>
   ) => {
     if (!organizationId || !userId || !SUPABASE_CONFIGURED) {
       console.error("[RivalMap] Personal notification actions require an authenticated workspace.");
@@ -539,11 +529,12 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       dismissed_at: existing?.dismissed_at ?? null,
       reminder_at: existing?.reminder_at ?? null,
       reminder_fired_at: existing?.reminder_fired_at ?? null,
+      read_at: existing?.read_at ?? null,
       ...patch,
     };
     const supabase = createDatabaseClient();
     const { data, error } = await supabase
-      .from("notification_user_state")
+      .from("intelligence_notification_user_state")
       .upsert({ ...payload, updated_at: now }, { onConflict: "notification_id,user_id" })
       .select("*")
       .single();
@@ -613,11 +604,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     const supabase = createDatabaseClient();
     const { error } = await supabase
-      .from("notifications")
-      .update({ read_at: readAt })
-      .eq("organization_id", organizationId)
-      .eq("user_id", userId)
-      .eq("id", id);
+      .from("intelligence_notification_user_state")
+      .upsert({
+        notification_id: id,
+        organization_id: organizationId,
+        user_id: userId,
+        dismissed_at: notificationUserStates[id]?.dismissed_at ?? null,
+        reminder_at: notificationUserStates[id]?.reminder_at ?? null,
+        reminder_fired_at: notificationUserStates[id]?.reminder_fired_at ?? null,
+        read_at: readAt,
+        updated_at: readAt,
+      }, { onConflict: "notification_id,user_id" });
     if (error) {
       setNotifications((current) =>
         current.map((item) => item.id === id ? { ...item, is_new: true, read_at: null } : item)
@@ -629,7 +626,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }));
       console.error("[RivalMap] Could not mark notification as read.", error.message);
     }
-  }, [notifications, organizationId, userId]);
+  }, [notifications, organizationId, userId, notificationUserStates]);
 
   const markAllRead = useCallback(async () => {
     if (!organizationId || !userId || !SUPABASE_CONFIGURED || unreadCount === 0) return;
@@ -644,11 +641,20 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     const supabase = createDatabaseClient();
     const { error } = await supabase
-      .from("notifications")
-      .update({ read_at: readAt })
-      .eq("organization_id", organizationId)
-      .eq("user_id", userId)
-      .is("read_at", null);
+      .from("intelligence_notification_user_state")
+      .upsert(
+        notifications.filter((item) => item.is_new).map((item) => ({
+          notification_id: item.id,
+          organization_id: organizationId,
+          user_id: userId,
+          dismissed_at: notificationUserStates[item.id]?.dismissed_at ?? null,
+          reminder_at: notificationUserStates[item.id]?.reminder_at ?? null,
+          reminder_fired_at: notificationUserStates[item.id]?.reminder_fired_at ?? null,
+          read_at: readAt,
+          updated_at: readAt,
+        })),
+        { onConflict: "notification_id,user_id" }
+      );
     if (error) {
       setUnreadCount(previousUnread);
       setUnreadCountsByPillar(previousPillarUnread);
@@ -657,7 +663,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       );
       console.error("[RivalMap] Could not mark notifications as read.", error.message);
     }
-  }, [organizationId, userId, unreadCount, unreadCountsByPillar]);
+  }, [organizationId, userId, unreadCount, unreadCountsByPillar, notifications, notificationUserStates]);
 
   useEffect(() => {
     if (!SUPABASE_CONFIGURED || !organizationId || !userId) return;
@@ -667,7 +673,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const checkDueReminders = async () => {
       const now = new Date().toISOString();
       const { data: dueRows, error } = await supabase
-        .from("notification_user_state")
+        .from("intelligence_notification_user_state")
         .select("*")
         .eq("organization_id", organizationId)
         .eq("user_id", userId)
@@ -681,7 +687,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       for (const due of dueRows as IntelligenceNotificationUserStateRow[]) {
         const claimedAt = new Date().toISOString();
         const { data: claimed, error: claimError } = await supabase
-          .from("notification_user_state")
+          .from("intelligence_notification_user_state")
           .update({ reminder_fired_at: claimedAt, updated_at: claimedAt })
           .eq("organization_id", organizationId)
           .eq("user_id", userId)
@@ -698,13 +704,13 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         let notification = notifications.find((item) => item.id === due.notification_id);
         if (!notification) {
           const { data } = await supabase
-            .from("notifications")
+            .from("intelligence_notifications")
             .select("*")
             .eq("organization_id", organizationId)
             .eq("id", due.notification_id)
             .maybeSingle();
           if (!alive || !data) continue;
-          notification = mapWorkspaceNotification(data as Record<string, unknown>);
+          notification = mapIntelligenceNotification(data as Record<string, unknown>);
           setNotifications((current) => [notification!, ...current.filter((item) => item.id !== notification!.id)]
             .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
         }

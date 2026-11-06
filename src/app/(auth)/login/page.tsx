@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { KeyRound, ShieldCheck } from "lucide-react";
 import RivalMapLoader from "@/components/ui/RivalMapLoader";
 
@@ -64,6 +65,7 @@ export default function LoginPage() {
 
     try {
       const supabase = createClient();
+      const database = supabase as unknown as SupabaseClient;
       let authenticatedEmail = sessionEmail;
 
       const { data: currentSession } = await supabase.auth.getUser();
@@ -86,7 +88,7 @@ export default function LoginPage() {
 
       // Always ask the database whether this authenticated email has a pending
       // invitation. The database compares auth.users.email to invitation.email.
-      const { data: rawResult, error: inviteError } = await supabase.rpc(
+      const { data: rawResult, error: inviteError } = await database.rpc(
         "accept_workspace_invitation",
         { p_token: inviteToken.trim() },
       );
@@ -133,10 +135,16 @@ export default function LoginPage() {
 
       if ((status === "accepted" || status === "already_member") && result.organization_id) {
         if (!result.onboarding_required) {
-          const { error: preferenceError } = await supabase
+          const { data: { user: acceptedUser } } = await database.auth.getUser();
+          if (!acceptedUser) {
+            setError("Please sign in again to finish joining this workspace.");
+            setLoading(false);
+            return;
+          }
+          const { error: preferenceError } = await database
             .from("user_preferences")
             .upsert({
-              user_id: currentSession.user?.id ?? (await supabase.auth.getUser()).data.user?.id,
+              user_id: acceptedUser.id,
               default_organization_id: result.organization_id,
             }, { onConflict: "user_id" });
           if (preferenceError) {

@@ -36,6 +36,17 @@ export default async function WorkspaceClaimPage() {
   }
 
   const database = supabase as unknown as SupabaseClient;
+  const { data: invitationCheck } = await database.rpc("accept_workspace_invitation", {
+    p_token: "",
+  }) as unknown as {
+    data: { status?: string } | null;
+    error: { message: string } | null;
+  };
+
+  if (invitationCheck?.status === "token_required") {
+    redirect("/login?mode=invite");
+  }
+
   const { data: invitedMembership } = await database
     .from("organization_members")
     .select("organization_id")

@@ -481,54 +481,103 @@ export async function getDelegationTargets() {
   const context = await getWorkspaceContext();
   const { database, organizationId, userId } = context;
 
-  const { data: members, error: membersError } = await database
-    .from("organization_members")
-    .select("id, user_id, title")
-    .eq("organization_id", organizationId)
-    .eq("status", "active")
-    .neq("user_id", userId)
-    .order("joined_at", { ascending: true });
-
-  if (membersError) fail("Active teammates could not be loaded.");
-  const memberRows = (members ?? []) as Array<{ id: string; user_id: string; title: string | null }>;
-  if (!memberRows.length) return [];
-
-  const [profilesResult, assignmentsResult, rolesResult] = await Promise.all([
-    database.from("profiles").select("id, email, full_name, avatar_url").in("id", memberRows.map((member) => member.user_id)),
-    database.from("member_role_assignments").select("member_id, role_id, is_primary").eq("organization_id", organizationId).in("member_id", memberRows.map((member) => member.id)),
-    database.from("workspace_roles").select("id, name, code").eq("organization_id", organizationId),
+  const [
+    membersResult,
+    invitationsResult,
+    rolesResult,
+  ] = await Promise.all([
+    database
+      .from("organization_members")
+      .select("id, user_id, title")
+      .eq("organization_id", organizationId)
+      .eq("status", "active")
+      .neq("user_id", userId)
+      .order("joined_at", { ascending: true }),
+    database
+      .from("workspace_invitations")
+      .select("id, email, role_id, expires_at")
+      .eq("organization_id", organizationId)
+      .eq("status", "pending")
+      .order("created_at", { ascending: true }),
+    database
+      .from("workspace_roles")
+      .select("id, name, code")
+      .eq("organization_id", organizationId),
   ]);
 
-  if (profilesResult.error || assignmentsResult.error || rolesResult.error) {
-    fail("Teammate details could not be loaded.");
-  }
+  if (membersResult.error) fail("Active teammates could not be loaded.");
+  if (invitationsResult.error) fail("Pending invitations could not be loaded.");
+  if (rolesResult.error) fail("Workspace roles could not be loaded.");
 
-  const profileById = new Map((profilesResult.data ?? []).map((profile: {
-    id: string; email: string | null; full_name: string | null; avatar_url: string | null;
-  }) => [profile.id, profile]));
+  const memberRows = (membersResult.data ?? []) as Array<{ id: string; user_id: string; title: string | null }>;
   const roleById = new Map((rolesResult.data ?? []).map((role: { id: string; name: string; code: string }) => [role.id, role]));
-  const roleByMember = new Map<string, { name: string; code: string }>();
-  for (const assignment of assignmentsResult.data ?? []) {
-    if (!assignment.is_primary) continue;
-    const role = roleById.get(assignment.role_id);
-    if (role) roleByMember.set(assignment.member_id, role);
+  const activeTargets: Array<{
+    id: string; userId: string; name: string; email: string; title: string;
+    roleName: string; roleCode: string; avatarUrl: string | null; status: "active";
+  }> = [];
+
+  if (memberRows.length) {
+    const [profilesResult, assignmentsResult] = await Promise.all([
+      database.from("profiles").select("id, email, full_name, avatar_url").in("id", memberRows.map((member) => member.user_id)),
+      database.from("member_role_assignments")
+        .select("member_id, role_id, is_primary")
+        .eq("organization_id", organizationId)
+        .in("member_id", memberRows.map((member) => member.id)),
+    ]);
+
+    if (profilesResult.error || assignmentsResult.error) {
+      fail("Teammate details could not be loaded.");
+    }
+
+    const profileById = new Map((profilesResult.data ?? []).map((profile: {
+      id: string; email: string | null; full_name: string | null; avatar_url: string | null;
+    }) => [profile.id, profile]));
+    const roleByMember = new Map<string, { name: string; code: string }>();
+    for (const assignment of assignmentsResult.data ?? []) {
+      if (!assignment.is_primary) continue;
+      const role = roleById.get(assignment.role_id);
+      if (role) roleByMember.set(assignment.member_id, role);
+    }
+
+    for (const member of memberRows) {
+      const profile = profileById.get(member.user_id);
+      const role = roleByMember.get(member.id);
+      const name = profile?.full_name || profile?.email || "Workspace member";
+      activeTargets.push({
+        id: member.id,
+        userId: member.user_id,
+        name,
+        email: profile?.email ?? "",
+        title: member.title ?? "",
+        roleName: role?.name ?? "Analyst",
+        roleCode: role?.code ?? "analyst",
+        avatarUrl: profile?.avatar_url ?? null,
+        status: "active",
+      });
+    }
   }
 
-  return memberRows.map((member) => {
-    const profile = profileById.get(member.user_id);
-    const role = roleByMember.get(member.id);
-    const name = profile?.full_name || profile?.email || "Workspace member";
+  const pendingTargets = (invitationsResult.data ?? []).map((invite: {
+    id: string; email: string; role_id: string; expires_at: string;
+  }) => {
+    const role = roleById.get(invite.role_id);
     return {
-      id: member.id,
-      userId: member.user_id,
-      name,
-      email: profile?.email ?? "",
-      title: member.title ?? "",
-      roleName: role?.name ?? "Analyst",
+      id: "pending:" + invite.id,
+      userId: "",
+      name: invite.email,
+      email: invite.email,
+      title: "Invitation pending · joins after setup",
+      roleName: role?.name ?? "Workspace role",
       roleCode: role?.code ?? "analyst",
-      avatarUrl: profile?.avatar_url ?? null,
+      avatarUrl: null,
+      status: "pending" as const,
+      expiresAt: invite.expires_at,
     };
   });
+
+  // Pending invitations are visible for awareness but cannot be assigned work
+  // until the invitee authenticates and completes their one-time onboarding.
+  return [...activeTargets, ...pendingTargets];
 }
 
 export async function createDelegatedTask(input: {

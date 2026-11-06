@@ -65,7 +65,7 @@ export default function LoginPage() {
 
     try {
       const supabase = createClient();
-      const database = supabase as unknown as SupabaseClient;
+      const database = supabase as any;
       let authenticatedEmail = sessionEmail;
 
       const { data: currentSession } = await supabase.auth.getUser();

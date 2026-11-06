@@ -422,7 +422,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       const userStateMap: Record<string, IntelligenceNotificationUserStateRow> = {};
       for (const state of stateRows) userStateMap[state.notification_id] = state;
 
-      const unreadByPillar: PillarUnreadCounts = {
+          const unreadByPillar: PillarUnreadCounts = {
         digital: unreadResults[0].error ? recentNotifications.filter((item) => item.pillar === "digital" && item.is_new).length : (unreadResults[0].count ?? 0),
         service: unreadResults[1].error ? recentNotifications.filter((item) => item.pillar === "service" && item.is_new).length : (unreadResults[1].count ?? 0),
         operational: unreadResults[2].error ? recentNotifications.filter((item) => item.pillar === "operational" && item.is_new).length : (unreadResults[2].count ?? 0),

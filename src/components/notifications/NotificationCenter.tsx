@@ -696,7 +696,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           .from("intelligence_notification_user_state")
           .update({ reminder_fired_at: claimedAt, updated_at: claimedAt })
           .eq("organization_id", organizationId)
-              .eq("notification_id", due.notification_id)
+          .eq("user_id", userId)
+          .eq("notification_id", due.notification_id)
           .is("reminder_fired_at", null)
           .lte("reminder_at", claimedAt)
           .select("*");

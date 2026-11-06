@@ -606,6 +606,7 @@ export type IntelligenceNotificationRow = {
   source_url: string | null;
   action_url?: string | null;
   labels?: string[];
+  source_table?: "intelligence_notifications" | "notifications";
   entity_type: string;
   entity_id: string | null;
   label: "new" | "updated";

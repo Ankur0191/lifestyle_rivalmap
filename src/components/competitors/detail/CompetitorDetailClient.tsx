@@ -26,6 +26,18 @@ import ChatDrawer from "./collaboration/ChatDrawer";
 import CommentsDrawer from "./collaboration/CommentsDrawer";
 
 const SECTION_IDS = ["overview", "governance", "news", "ma", "linkedin", "hiring", "technology", "expansion", "financials", "reports"];
+const SECTION_LABELS: Record<string, string> = {
+  overview: "Overview",
+  governance: "Governance",
+  news: "News & Intelligence",
+  ma: "M&A",
+  linkedin: "LinkedIn Intelligence",
+  hiring: "Hiring Intelligence",
+  technology: "Technology Stack",
+  expansion: "Expansion",
+  financials: "Financials",
+  reports: "Reports",
+};
 
 type DialogState = { open: boolean; section: string };
 type DrawerState = { open: boolean; section: string; itemId?: string };
@@ -301,6 +313,7 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
           competitorId={competitor.id}
           competitorName={competitor.name}
           sectionType={delegateDialog.section}
+          sourceLabel={(SECTION_LABELS[delegateDialog.section] ?? delegateDialog.section) + " · " + competitor.name}
           onClose={() => setDelegateDialog({ open: false, section: "" })}
         />
       )}

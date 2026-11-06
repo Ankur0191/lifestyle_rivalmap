@@ -81,35 +81,6 @@ function createDatabaseClient() {
   return createClient() as unknown as SupabaseClient;
 }
 
-function mapWorkspaceNotification(row: Record<string, unknown>): IntelligenceNotificationRow {
-  const rawPillar = String(row.pillar ?? "operational").toLowerCase();
-  const pillar = rawPillar === "digital" || rawPillar === "service" || rawPillar === "operational"
-    ? rawPillar
-    : "operational";
-  const readAt = typeof row.read_at === "string" ? row.read_at : null;
-  const actionUrl = typeof row.action_url === "string" ? row.action_url : null;
-
-  return {
-    id: String(row.id ?? ""),
-    organization_id: String(row.organization_id ?? ""),
-    competitor_id: row.entity_type === "competitor" && typeof row.entity_id === "string"
-      ? row.entity_id
-      : "",
-    pillar: pillar as IntelligenceNotificationRow["pillar"],
-    event_type: String(row.notification_type ?? "notification"),
-    title: String(row.title ?? "Workspace notification"),
-    summary: typeof row.body === "string" ? row.body : null,
-    source_url: actionUrl && /^https?:\/\//i.test(actionUrl) ? actionUrl : null,
-    entity_type: typeof row.entity_type === "string" ? row.entity_type : "notification",
-    entity_id: typeof row.entity_id === "string" ? row.entity_id : null,
-    label: readAt ? "updated" : "new",
-    is_new: !readAt,
-    read_at: readAt,
-    payload: {} as IntelligenceNotificationRow["payload"],
-    created_at: typeof row.created_at === "string" ? row.created_at : new Date().toISOString(),
-  };
-}
-
 function mapIntelligenceNotification(row: Record<string, unknown>): IntelligenceNotificationRow {
   const rawPillar = String(row.pillar ?? "operational").toLowerCase();
   const pillar = rawPillar === "digital" || rawPillar === "service" || rawPillar === "operational"

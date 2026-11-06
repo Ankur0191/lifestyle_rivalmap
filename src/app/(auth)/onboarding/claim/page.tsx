@@ -35,13 +35,11 @@ export default async function WorkspaceClaimPage() {
     redirect("/login?redirect=%2Fonboarding%2Fclaim");
   }
 
-  const database = supabase as unknown as SupabaseClient;
-  const { data: invitationCheck } = await database.rpc("accept_workspace_invitation", {
+  const database = supabase as any;
+  const invitationCheckResult = await database.rpc("accept_workspace_invitation", {
     p_token: "",
-  }) as unknown as {
-    data: { status?: string } | null;
-    error: { message: string } | null;
-  };
+  });
+  const invitationCheck = invitationCheckResult.data as { status?: string } | null;
 
   if (invitationCheck?.status === "token_required") {
     redirect("/login?mode=invite");

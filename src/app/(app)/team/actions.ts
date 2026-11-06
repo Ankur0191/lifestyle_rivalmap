@@ -401,80 +401,30 @@ export async function cancelWorkspaceInvitation(invitationId: string) {
 export async function updateWorkspaceMemberRole(memberId: string, roleId: string) {
   if (!memberId || !roleId) fail("Choose a member and a role.");
   const context = await getWorkspaceContext();
-  const { database, organizationId, userId, memberId: actorMemberId, primaryRoleId } = context;
+  const { database, organizationId, memberId: actorMemberId } = context;
 
   if (memberId === actorMemberId) fail("You cannot change your own primary role.");
 
-  const { data: targetRole, error: roleError } = await database
-    .from("workspace_roles")
-    .select("id, code")
-    .eq("organization_id", organizationId)
-    .eq("id", roleId)
-    .maybeSingle() as unknown as {
-      data: { id: string; code: string } | null;
-      error: { message: string } | null;
-    };
+  const { data, error } = await database.rpc("assign_workspace_member_role", {
+    p_organization_id: organizationId,
+    p_member_id: memberId,
+    p_role_id: roleId,
+  }) as unknown as {
+    data: { status?: string; role_code?: string; role_name?: string } | null;
+    error: { message: string } | null;
+  };
 
-  if (roleError || !targetRole || targetRole.code === "ceo") fail("Choose a valid delegable role.");
-
-  const { data: rule } = await database
-    .from("role_delegation_rules")
-    .select("target_role_id")
-    .eq("organization_id", organizationId)
-    .eq("grantor_role_id", primaryRoleId)
-    .eq("target_role_id", roleId)
-    .eq("can_assign", true)
-    .maybeSingle();
-
-  if (!rule) fail("Your current role cannot assign that role.");
-
-  const { data: activeMember, error: memberError } = await database
-    .from("organization_members")
-    .select("id")
-    .eq("organization_id", organizationId)
-    .eq("id", memberId)
-    .eq("status", "active")
-    .maybeSingle() as unknown as {
-      data: { id: string } | null;
-      error: { message: string } | null;
-    };
-
-  if (memberError || !activeMember) fail("The selected teammate is not active in this workspace.");
-
-  const { data: primaryAssignment, error: assignmentError } = await database
-    .from("member_role_assignments")
-    .select("id")
-    .eq("organization_id", organizationId)
-    .eq("member_id", memberId)
-    .eq("is_primary", true)
-    .maybeSingle() as unknown as {
-      data: { id: string } | null;
-      error: { message: string } | null;
-    };
-
-  if (assignmentError) fail("The member's current role could not be loaded.");
-
-  if (primaryAssignment) {
-    const { error } = await database
-      .from("member_role_assignments")
-      .update({ role_id: roleId, assigned_by: userId, assigned_at: new Date().toISOString() })
-      .eq("organization_id", organizationId)
-      .eq("id", primaryAssignment.id);
-    if (error) fail("The member role could not be updated: " + error.message);
-  } else {
-    const { error } = await database
-      .from("member_role_assignments")
-      .insert({
-        organization_id: organizationId,
-        member_id: memberId,
-        role_id: roleId,
-        is_primary: true,
-        assigned_by: userId,
-      });
-    if (error) fail("The member role could not be assigned: " + error.message);
+  if (error) fail(error.message || "The workspace role could not be delegated.");
+  if (!data || !["updated", "unchanged"].includes(data.status ?? "")) {
+    fail("The workspace role could not be delegated.");
   }
 
-  return { success: true };
+  return {
+    success: true,
+    status: data.status,
+    roleCode: data.role_code ?? "",
+    roleName: data.role_name ?? "",
+  };
 }
 
 export async function getDelegationTargets() {

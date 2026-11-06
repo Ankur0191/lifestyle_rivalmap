@@ -399,23 +399,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         }
       }
 
-          const unreadByPillar: PillarUnreadCounts = {
+      const unreadByPillar: PillarUnreadCounts = {
         digital: combined.filter((item) => item.pillar === "digital" && item.is_new).length,
         service: combined.filter((item) => item.pillar === "service" && item.is_new).length,
         operational: combined.filter((item) => item.pillar === "operational" && item.is_new).length,
       };
 
-      // Read state, dismissal and reminders are all scoped to the signed-in user.
+      // Dismissal is per-user: only subtract this user's dismissed unread rows.
       for (const state of stateRows) {
+        if (!state.dismissed_at) continue;
         const row = combined.find((item) => item.id === state.notification_id);
-        if (!row) continue;
-        if (state.read_at) {
-          row.is_new = false;
-          row.read_at = state.read_at;
-        }
-        if (state.dismissed_at && row.is_new) {
-          unreadByPillar[row.pillar] = Math.max(0, unreadByPillar[row.pillar] - 1);
-        }
+        if (row?.is_new) unreadByPillar[row.pillar] = Math.max(0, unreadByPillar[row.pillar] - 1);
       }
 
       const competitorMap: Record<string, CompetitorReference> = {};

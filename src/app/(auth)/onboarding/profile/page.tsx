@@ -16,7 +16,7 @@ export default async function InvitedMemberOnboardingPage({ searchParams }: Prop
 
   if (authError || !user) redirect("/login?mode=invite");
 
-  const database = session as unknown as SupabaseClient;
+  const database = session as any;
   let membershipQuery = database
     .from("organization_members")
     .select("id, organization_id, title")

@@ -30,7 +30,7 @@ export async function completeInvitedMemberOnboarding(input: {
   const { data: { user }, error: authError } = await session.auth.getUser();
   if (authError || !user) throw new Error("Please sign in again to finish onboarding.");
 
-  const database = session as unknown as SupabaseClient;
+  const database = session as any;
   const { data, error } = await database.rpc("complete_workspace_onboarding", {
     p_organization_id: input.organizationId,
     p_full_name: input.fullName.trim(),

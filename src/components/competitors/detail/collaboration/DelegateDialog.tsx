@@ -53,7 +53,7 @@ export default function DelegateDialog({
       .then((rows) => {
         if (!active) return;
         setTargets(rows);
-        setAssigneeId(rows[0]?.id ?? "");
+        setAssigneeId(rows.find((row) => row.status === "active")?.id ?? "");
       })
       .catch((cause) => {
         if (active) setError(cause instanceof Error ? cause.message : "Workspace members could not be loaded.");
@@ -126,22 +126,25 @@ export default function DelegateDialog({
           ) : (
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
               <div>
-                <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-gray-500">Assign to active teammate</label>
+                <label className="mb-2 block text-[11px] font-bold uppercase tracking-widest text-gray-500">Workspace teammates & pending invitations</label>
                 {loadingTargets ? (
                   <div className="flex items-center gap-2 rounded-xl border border-gray-200 px-3 py-4 text-xs font-semibold text-gray-500">
                     <LoaderCircle className="h-4 w-4 animate-spin" /> Loading real workspace members…
                   </div>
                 ) : targets.length === 0 ? (
                   <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-4 text-xs leading-5 text-amber-800">
-                    <Users className="mr-1.5 inline h-4 w-4" /> No other active teammates have joined this workspace yet. Invite and activate a teammate first.
+                    <Users className="mr-1.5 inline h-4 w-4" /> No other teammates or pending invitations are available yet. Invite a colleague first.
                   </div>
                 ) : (
                   <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto pr-1">
                     {targets.map((member) => (
-                      <button key={member.id} type="button" onClick={() => setAssigneeId(member.id)}
+                      <button key={member.id} type="button"
+                        disabled={member.status !== "active"}
+                        onClick={() => { if (member.status === "active") setAssigneeId(member.id); }}
                         className={cn(
                           "flex items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-colors",
-                          assigneeId === member.id ? "border-violet-300 bg-violet-50" : "border-gray-200 hover:bg-gray-50",
+                          member.status === "pending" ? "cursor-not-allowed border-dashed border-amber-200 bg-amber-50/60 opacity-80" :
+                            assigneeId === member.id ? "border-violet-300 bg-violet-50" : "border-gray-200 hover:bg-gray-50",
                         )}>
                         {member.avatarUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
@@ -151,12 +154,21 @@ export default function DelegateDialog({
                         )}
                         <div className="min-w-0">
                           <div className="truncate text-[13px] font-bold text-gray-900">{member.name}</div>
-                          <div className="truncate text-[11px] font-medium text-gray-400">{member.title || member.roleName}{member.email ? " · " + member.email : ""}</div>
+                          <div className="truncate text-[11px] font-medium text-gray-400">{member.status === "pending" ? "Pending invitation · " + member.roleName : (member.title || member.roleName)}{member.email ? " · " + member.email : ""}</div>
                         </div>
-                        {assigneeId === member.id && <div className="ml-auto flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-violet-600"><div className="h-2 w-2 rounded-full bg-white" /></div>}
+                        {member.status === "pending" ? (
+                          <span className="ml-auto shrink-0 rounded-full bg-amber-100 px-2 py-1 text-[9px] font-extrabold uppercase tracking-wide text-amber-800">Not joined</span>
+                        ) : assigneeId === member.id ? (
+                          <div className="ml-auto flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-violet-600"><div className="h-2 w-2 rounded-full bg-white" /></div>
+                        ) : null}
                       </button>
                     ))}
                   </div>
+                )}
+                {targets.some((member) => member.status === "pending") && (
+                  <p className="mt-2 text-[10px] leading-4 text-amber-700">
+                    Pending invitees are visible here but can receive tasks only after they accept the invitation and complete their profile setup.
+                  </p>
                 )}
               </div>
 
@@ -198,7 +210,7 @@ export default function DelegateDialog({
 
               <div className="flex gap-3 pt-1">
                 <button onClick={onClose} className="flex-1 rounded-xl bg-gray-100 py-2.5 text-[13px] font-bold text-gray-600 transition-colors hover:bg-gray-200">Cancel</button>
-                <button onClick={() => void handleSubmit()} disabled={submitting || loadingTargets || !targets.length || !assigneeId || !title.trim()}
+                <button onClick={() => void handleSubmit()} disabled={submitting || loadingTargets || !targets.some((member) => member.status === "active") || !assigneeId || !title.trim()}
                   className="flex-1 rounded-xl bg-violet-600 py-2.5 text-[13px] font-bold text-white transition-all hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50">
                   {submitting ? "Delegating…" : "Delegate task"}
                 </button>

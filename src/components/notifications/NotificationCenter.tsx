@@ -428,7 +428,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         operational: unreadResults[2].error ? recentNotifications.filter((item) => item.pillar === "operational" && item.is_new).length : (unreadResults[2].count ?? 0),
       };
 
-      // Dismissal is per-user: subtract only this user's dismissed unread rows.
+      // Read state is workspace-wide in intelligence_notifications; dismissal and reminders remain per-user.
       for (const state of stateRows) {
         if (!state.dismissed_at) continue;
         const row = combined.find((item) => item.id === state.notification_id);

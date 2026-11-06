@@ -326,7 +326,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         .select("*")
         .eq("organization_id", activeOrganizationId)
         .eq("user_id", activeUserId)
-        .or("dismissed_at.not.is.null,reminder_at.not.is.null")
+        .or("dismissed_at.not.is.null,reminder_at.not.is.null,read_at.not.is.null")
         .order("updated_at", { ascending: false })
         .limit(1000);
 
@@ -392,14 +392,21 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
       const userStateMap: Record<string, IntelligenceNotificationUserStateRow> = {};
       for (const state of stateRows) userStateMap[state.notification_id] = state;
+      for (const item of combined) {
+        const personalState = userStateMap[item.id];
+        if (personalState?.read_at) {
+          item.is_new = false;
+          item.read_at = personalState.read_at;
+        }
+      }
 
           const unreadByPillar: PillarUnreadCounts = {
-        digital: unreadResults[0].error ? recentNotifications.filter((item) => item.pillar === "digital" && item.is_new).length : (unreadResults[0].count ?? 0),
-        service: unreadResults[1].error ? recentNotifications.filter((item) => item.pillar === "service" && item.is_new).length : (unreadResults[1].count ?? 0),
-        operational: unreadResults[2].error ? recentNotifications.filter((item) => item.pillar === "operational" && item.is_new).length : (unreadResults[2].count ?? 0),
+        digital: combined.filter((item) => item.pillar === "digital" && item.is_new).length,
+        service: combined.filter((item) => item.pillar === "service" && item.is_new).length,
+        operational: combined.filter((item) => item.pillar === "operational" && item.is_new).length,
       };
 
-      // Read state is workspace-wide in intelligence_notifications; dismissal and reminders remain per-user.
+      // Read state, dismissal and reminders are all scoped to the signed-in user.
       for (const state of stateRows) {
         if (!state.dismissed_at) continue;
         const row = combined.find((item) => item.id === state.notification_id);
@@ -604,10 +611,17 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     const supabase = createDatabaseClient();
     const { error } = await supabase
-      .from("intelligence_notifications")
-      .update({ read_at: readAt, is_new: false })
-      .eq("organization_id", organizationId)
-      .eq("id", id);
+      .from("intelligence_notification_user_state")
+      .upsert({
+        notification_id: id,
+        organization_id: organizationId,
+        user_id: userId,
+        dismissed_at: notificationUserStates[id]?.dismissed_at ?? null,
+        reminder_at: notificationUserStates[id]?.reminder_at ?? null,
+        reminder_fired_at: notificationUserStates[id]?.reminder_fired_at ?? null,
+        read_at: readAt,
+        updated_at: readAt,
+      }, { onConflict: "notification_id,user_id" });
     if (error) {
       setNotifications((current) =>
         current.map((item) => item.id === id ? { ...item, is_new: true, read_at: null } : item)
@@ -634,10 +648,20 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
     const supabase = createDatabaseClient();
     const { error } = await supabase
-      .from("intelligence_notifications")
-      .update({ read_at: readAt, is_new: false })
-      .eq("organization_id", organizationId)
-      .is("read_at", null);
+      .from("intelligence_notification_user_state")
+      .upsert(
+        notifications.filter((item) => item.is_new).map((item) => ({
+          notification_id: item.id,
+          organization_id: organizationId,
+          user_id: userId,
+          dismissed_at: notificationUserStates[item.id]?.dismissed_at ?? null,
+          reminder_at: notificationUserStates[item.id]?.reminder_at ?? null,
+          reminder_fired_at: notificationUserStates[item.id]?.reminder_fired_at ?? null,
+          read_at: readAt,
+          updated_at: readAt,
+        })),
+        { onConflict: "notification_id,user_id" }
+      );
     if (error) {
       setUnreadCount(previousUnread);
       setUnreadCountsByPillar(previousPillarUnread);

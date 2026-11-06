@@ -1,4 +1,5 @@
 import { competitorRepository } from "@/lib/competitors/repository";
+import type { Competitor } from "@/lib/competitors/types";
 import { dbRowToCompetitor } from "@/lib/competitors/mapper";
 import { getMockGovernance } from "@/data/mockGovernance";
 import { REAL_GOVERNANCE, hasRealGovernance } from "@/data/realGovernance";
@@ -175,9 +176,9 @@ function mapNewsItem(event: AnyRow, article: AnyRow | undefined): NewsItem {
  * governance, hiring and technology tables. Slugs are resolved before any
  * UUID-constrained query, so values like "sgs" never reach uuid columns.
  */
-export async function getCompetitorIntelligence(competitorIdOrSlug: string): Promise<CompetitorIntelligence> {
+export async function getCompetitorIntelligence(competitorIdOrSlug: string, resolvedCompetitor?: Competitor): Promise<CompetitorIntelligence> {
   let dbCompetitor: CompetitorRow | null = null;
-  let competitor = competitorRepository.getById(competitorIdOrSlug) ?? competitorRepository.getBySlug(competitorIdOrSlug);
+  let competitor = resolvedCompetitor ?? competitorRepository.getById(competitorIdOrSlug) ?? competitorRepository.getBySlug(competitorIdOrSlug);
   let supabase: any = null;
 
   try {

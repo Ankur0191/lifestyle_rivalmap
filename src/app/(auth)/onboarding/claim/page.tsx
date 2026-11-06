@@ -35,10 +35,26 @@ export default async function WorkspaceClaimPage() {
     redirect("/login?redirect=%2Fonboarding%2Fclaim");
   }
 
+  const database = supabase as unknown as SupabaseClient;
+  const { data: invitedMembership } = await database
+    .from("organization_members")
+    .select("organization_id")
+    .eq("user_id", user.id)
+    .eq("status", "invited")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle() as unknown as Promise<{
+      data: { organization_id: string } | null;
+      error: unknown;
+    }>;
+
+  if (invitedMembership?.organization_id) {
+    redirect("/onboarding/profile?organizationId=" + encodeURIComponent(invitedMembership.organization_id));
+  }
+
   const activeTenant = await resolveTenant();
   if (activeTenant) redirect("/");
 
-  const database = supabase as unknown as SupabaseClient;
   const { data: memberships } = await (database
     .from("organization_members")
     .select("organization_id")

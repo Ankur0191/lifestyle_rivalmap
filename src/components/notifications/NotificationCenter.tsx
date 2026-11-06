@@ -130,7 +130,7 @@ function mapWorkspaceNotification(row: Record<string, unknown>): IntelligenceNot
     event_type: String(row.notification_type ?? "workspace_notification"),
     title: String(row.title ?? "Workspace notification"),
     summary: typeof row.body === "string" ? row.body : null,
-    source_url: actionUrl && /^https?:\\/\\//i.test(actionUrl) ? actionUrl : null,
+    source_url: actionUrl && (actionUrl.startsWith("https://") || actionUrl.startsWith("http://")) ? actionUrl : null,
     action_url: actionUrl && actionUrl.startsWith("/") && !actionUrl.startsWith("//") ? actionUrl : null,
     labels,
     source_table: "notifications",

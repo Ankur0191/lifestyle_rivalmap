@@ -44,17 +44,15 @@ export default async function WorkspaceClaimPage() {
     redirect("/login?mode=invite");
   }
 
-  const { data: invitedMembership } = await database
+  const invitedMembershipResult = await database
     .from("organization_members")
     .select("organization_id")
     .eq("user_id", user.id)
     .eq("status", "invited")
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle() as unknown as Promise<{
-      data: { organization_id: string } | null;
-      error: unknown;
-    }>;
+    .maybeSingle();
+  const invitedMembership = invitedMembershipResult.data as { organization_id: string } | null;
 
   if (invitedMembership?.organization_id) {
     redirect("/onboarding/profile?organizationId=" + encodeURIComponent(invitedMembership.organization_id));

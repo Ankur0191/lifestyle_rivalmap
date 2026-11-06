@@ -1219,8 +1219,26 @@ function FloatingNotificationBubble() {
                         {notification.summary}
                       </p>
                     )}
+                    {notification.labels && notification.labels.length > 0 && (
+                      <div className="mt-2 flex flex-wrap gap-1.5">
+                        {notification.labels.map((label) => (
+                          <span key={label} className="rounded-md border border-violet-100 bg-violet-50 px-2 py-1 text-[9px] font-bold text-violet-700">
+                            {label}
+                          </span>
+                        ))}
+                      </div>
+                    )}
                     <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
                       <span className="text-[10px] font-medium text-gray-400">{formatTime(notification.created_at)}</span>
+                      {notification.action_url && (
+                        <a
+                          href={notification.action_url}
+                          onClick={() => void markRead(notification.id)}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold text-violet-600 hover:text-violet-800"
+                        >
+                          Open task <ExternalLink className="h-3 w-3" />
+                        </a>
+                      )}
                       {notification.source_url && (
                         <a
                           href={notification.source_url}

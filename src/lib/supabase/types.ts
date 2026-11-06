@@ -620,6 +620,7 @@ export type IntelligenceNotificationUserStateRow = {
   dismissed_at: string | null;
   reminder_at: string | null;
   reminder_fired_at: string | null;
+  read_at: string | null;
   created_at: string;
   updated_at: string;
 };

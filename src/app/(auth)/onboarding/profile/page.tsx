@@ -1,5 +1,4 @@
 import { redirect } from "next/navigation";
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import ProfileOnboardingForm from "./ProfileOnboardingForm";
 

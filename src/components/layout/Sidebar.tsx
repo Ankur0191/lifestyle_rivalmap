@@ -166,7 +166,8 @@ export default function Sidebar({
   const { unreadCount, setIsOpen: setNotificationsOpen } = useNotificationControls();
   const [accountOpen, setAccountOpen] = useState(false);
   const displayName = serverUser?.member?.profile.fullName ?? serverUser?.email ?? "—";
-  const displayRole = serverUser?.member?.role ?? "";
+  const displayRole = serverUser?.member?.role?.trim() ?? "";
+  const displayRoleLabel = displayRole ? displayRole.toUpperCase() : "WORKSPACE MEMBER";
   const displayInitials = getInitials(
     serverUser?.member?.profile.fullName ?? null,
     serverUser?.email
@@ -429,8 +430,8 @@ export default function Sidebar({
               <div className="text-[13px] font-semibold text-[var(--sidebar-fg)] truncate leading-tight">
                 {displayName}
               </div>
-              <div className="text-[11px] font-medium text-[var(--sidebar-muted)] truncate capitalize mt-0.5">
-                {displayRole || "Workspace member"}
+              <div className="text-[11px] font-extrabold tracking-wide text-[var(--sidebar-muted)] truncate mt-0.5">
+                {displayRoleLabel}
               </div>
             </div>
           )}
@@ -444,8 +445,8 @@ export default function Sidebar({
           )}>
             <p className="truncate text-[12px] font-extrabold text-[var(--sidebar-fg)]">{displayName}</p>
             <p className="mt-0.5 text-[10px] text-[var(--sidebar-muted)]">{serverUser?.email ?? "Signed-in workspace member"}</p>
-            <p className="mt-2 inline-flex rounded-md bg-[var(--sidebar-hover-bg)] px-2 py-1 text-[10px] font-semibold capitalize text-[var(--sidebar-muted)]">
-              {displayRole || "Workspace member"}
+            <p className="mt-2 inline-flex rounded-md bg-[var(--sidebar-hover-bg)] px-2 py-1 text-[10px] font-extrabold tracking-wide text-[var(--sidebar-muted)]">
+              {displayRoleLabel}
             </p>
             <div className="mt-3 border-t border-[var(--sidebar-border)] pt-2">
               <Link href="/team" onClick={() => setAccountOpen(false)} className="flex items-center justify-between rounded-lg px-2 py-2 text-[11px] font-bold text-[var(--sidebar-fg)] hover:bg-[var(--sidebar-hover-bg)]">

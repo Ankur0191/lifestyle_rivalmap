@@ -604,6 +604,8 @@ export type IntelligenceNotificationRow = {
   title: string;
   summary: string | null;
   source_url: string | null;
+  action_url?: string | null;
+  labels?: string[];
   entity_type: string;
   entity_id: string | null;
   label: "new" | "updated";

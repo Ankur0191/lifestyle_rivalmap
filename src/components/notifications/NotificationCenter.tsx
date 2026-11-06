@@ -330,7 +330,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         .order("updated_at", { ascending: false })
         .limit(1000);
 
-      const [listResults, unreadResults, competitorsResult, userStateResult] = await Promise.all([
+      const [listResults, competitorsResult, userStateResult] = await Promise.all([
         Promise.all(pillars.map((pillar) =>
           supabase
             .from("intelligence_notifications")
@@ -339,13 +339,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             .eq("pillar", pillar)
             .order("created_at", { ascending: false })
             .limit(NOTIFICATION_LIMIT)
-        )),
-        Promise.all(pillars.map((pillar) =>
-          supabase
-            .from("intelligence_notifications")
-            .select("id", { count: "exact", head: true })
-            .eq("organization_id", activeOrganizationId)
-            .eq("pillar", pillar)
         )),
         supabase
           .from("competitors")

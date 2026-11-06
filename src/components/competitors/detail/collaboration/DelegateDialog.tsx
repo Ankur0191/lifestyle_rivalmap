@@ -69,7 +69,7 @@ export default function DelegateDialog({
     setSubmitting(true);
     setError(null);
     try {
-      await createDelegatedTask({
+      const result = await createDelegatedTask({
         assigneeMemberId: assigneeId,
         title: title.trim(),
         description: description.trim() || undefined,
@@ -82,6 +82,11 @@ export default function DelegateDialog({
         intelligenceId: undefined,
         labels: ["Delegated", displaySource, competitorName],
       });
+      if (!result.ok) {
+        setError(result.error);
+        setSubmitting(false);
+        return;
+      }
       setSubmitted(true);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "The task could not be delegated.");

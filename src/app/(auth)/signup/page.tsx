@@ -26,7 +26,7 @@ export default function SignupPage() {
       !requestedNext.startsWith("//") &&
       !requestedNext.includes("\\")
         ? requestedNext
-        : "/onboarding/claim";
+        : "/login?mode=invite";
 
     try {
       const supabase = createClient();
@@ -50,7 +50,7 @@ export default function SignupPage() {
       // Projects with email confirmation disabled receive a session immediately.
       // Otherwise the PKCE callback will send the user to the same internal path.
       if (data.session) {
-        router.replace(nextPath);
+        router.replace("/login?mode=invite");
         router.refresh();
         return;
       }
@@ -72,13 +72,12 @@ export default function SignupPage() {
           <h1 className="text-xl font-bold text-gray-900 mb-2">Check your email</h1>
           <p className="text-sm text-gray-500 mb-6">
             We sent a confirmation link to <strong>{email}</strong>. Confirm
-            your email to activate the account. Rivalmap will then return you
-            to workspace onboarding, where you can claim an existing workspace
-            or create a separate company workspace. Only the authorised Aspire
-            owner should use the Aspire CEO claim code.
+            your email, then sign in with this same address. If someone invited
+            you, enter the 8-digit invitation code on the sign-in screen. The
+            code must match the email address that received the invitation.
           </p>
           <Link
-            href="/login"
+            href="/login?mode=invite"
             className="text-sm font-bold text-[var(--color-brand-primary)] hover:underline"
           >
             Back to sign in

@@ -86,7 +86,9 @@ export async function proxy(request: NextRequest) {
     );
   }
 
-  if (user && pathname === "/login") {
+  const inviteMode = request.nextUrl.searchParams.get("mode") === "invite";
+
+  if (user && pathname === "/login" && !inviteMode) {
     return withRefreshedCookies(
       response,
       NextResponse.redirect(new URL("/", request.url))

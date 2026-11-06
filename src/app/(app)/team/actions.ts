@@ -45,7 +45,7 @@ function fail(message: string): never {
 
 async function getWorkspaceContext(): Promise<WorkspaceContext> {
   const session = await createServerSupabaseClient();
-  const database = session as unknown as SupabaseClient;
+  const database = session as any;
   const { data: { user }, error: authError } = await session.auth.getUser();
 
   if (authError || !user || !user.email) fail("Please sign in again.");

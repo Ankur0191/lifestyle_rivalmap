@@ -346,7 +346,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
             .select("id", { count: "exact", head: true })
             .eq("organization_id", activeOrganizationId)
             .eq("pillar", pillar)
-            .is("read_at", null)
         )),
         supabase
           .from("competitors")
@@ -408,9 +407,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
       // Read state, dismissal and reminders are all scoped to the signed-in user.
       for (const state of stateRows) {
-        if (!state.dismissed_at) continue;
         const row = combined.find((item) => item.id === state.notification_id);
-        if (row?.is_new) unreadByPillar[row.pillar] = Math.max(0, unreadByPillar[row.pillar] - 1);
+        if (!row) continue;
+        if (state.read_at) {
+          row.is_new = false;
+          row.read_at = state.read_at;
+        }
+        if (state.dismissed_at && row.is_new) {
+          unreadByPillar[row.pillar] = Math.max(0, unreadByPillar[row.pillar] - 1);
+        }
       }
 
       const competitorMap: Record<string, CompetitorReference> = {};

@@ -542,36 +542,96 @@ export async function createDelegatedTask(input: {
   sourceLabel: string;
   intelligenceId?: string | null;
   labels?: string[];
-}) {
-  const context = await getWorkspaceContext();
-  const { database, organizationId } = context;
+}): Promise<{ ok: true; taskId: string } | { ok: false; error: string }> {
+  try {
+    const context = await getWorkspaceContext();
+    const { database, organizationId } = context;
 
-  if (!input.assigneeMemberId) fail("Choose a teammate to receive the assignment.");
-  if (input.title.trim().length < 3) fail("Add a task title.");
-  if (input.title.trim().length > 180) fail("Task titles can be up to 180 characters.");
+    if (!input.assigneeMemberId) return { ok: false, error: "Choose an active teammate to receive this task." };
+    if (input.title.trim().length < 3) return { ok: false, error: "Add a task title containing at least 3 characters." };
+    if (input.title.trim().length > 180) return { ok: false, error: "Task titles can be up to 180 characters." };
+    if (!["low", "normal", "high", "critical"].includes(input.priority)) {
+      return { ok: false, error: "Choose a valid task priority." };
+    }
 
-  const dueAt = input.dueDate
-    ? new Date(input.dueDate + "T23:59:00").toISOString()
-    : null;
+    const dueAt = input.dueDate ? new Date(input.dueDate + "T23:59:00").toISOString() : null;
 
-  const { data, error } = await database.rpc("create_delegated_task", {
-    p_organization_id: organizationId,
-    p_assigned_to_member_id: input.assigneeMemberId,
-    p_title: input.title.trim(),
-    p_description: input.description?.trim() || null,
-    p_priority: input.priority,
-    p_due_at: dueAt,
-    p_competitor_id: input.competitorId || null,
-    p_competitor_name: input.competitorName?.trim() || null,
-    p_section_type: input.sectionType,
-    p_source_label: input.sourceLabel,
-    p_intelligence_item_id: input.intelligenceId || null,
-    p_labels: input.labels ?? [],
-  }) as unknown as {
-    data: string | null;
-    error: { message: string } | null;
-  };
+    // Seed fallback competitor pages pass URL slugs, while task metadata stores
+    // competitor UUIDs. Resolve slugs within this authenticated workspace.
+    let resolvedCompetitorId: string | null = null;
+    const suppliedCompetitorId = input.competitorId?.trim() ?? "";
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-  if (error || !data) fail("The task could not be delegated: " + (error?.message ?? "No task ID returned."));
-  return { taskId: data };
+    if (suppliedCompetitorId && uuidPattern.test(suppliedCompetitorId)) {
+      const { data: competitorRow, error: competitorError } = await database
+        .from("competitors")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .eq("id", suppliedCompetitorId)
+        .maybeSingle();
+
+      if (competitorError) {
+        console.error("[Delegation] Competitor UUID lookup failed:", competitorError.message);
+        return { ok: false, error: "We couldn't verify this competitor in your workspace. Refresh the competitor page and try again." };
+      }
+      if (!competitorRow?.id) {
+        return { ok: false, error: "This competitor is not available in the active workspace. Refresh the page and try again." };
+      }
+      resolvedCompetitorId = competitorRow.id;
+    } else if (suppliedCompetitorId) {
+      const { data: competitorRow, error: competitorError } = await database
+        .from("competitors")
+        .select("id")
+        .eq("organization_id", organizationId)
+        .eq("slug", suppliedCompetitorId)
+        .maybeSingle();
+
+      if (competitorError) {
+        console.error("[Delegation] Competitor slug lookup failed:", competitorError.message);
+        return { ok: false, error: "We couldn't match this competitor to your workspace. Refresh the page and try again." };
+      }
+      if (!competitorRow?.id) {
+        return { ok: false, error: "Competitor " + (input.competitorName || suppliedCompetitorId) + " is not registered in this workspace, so it cannot be attached to a delegated task." };
+      }
+      resolvedCompetitorId = competitorRow.id;
+    }
+
+    const { data, error } = await database.rpc("create_delegated_task", {
+      p_organization_id: organizationId,
+      p_assigned_to_member_id: input.assigneeMemberId,
+      p_title: input.title.trim(),
+      p_description: input.description?.trim() || null,
+      p_priority: input.priority,
+      p_due_at: dueAt,
+      p_competitor_id: resolvedCompetitorId,
+      p_competitor_name: input.competitorName?.trim() || null,
+      p_section_type: input.sectionType,
+      p_source_label: input.sourceLabel,
+      p_intelligence_item_id: input.intelligenceId || null,
+      p_labels: input.labels ?? [],
+    }) as unknown as {
+      data: string | null;
+      error: { message: string; code?: string } | null;
+    };
+
+    if (error || !data) {
+      console.error("[Delegation] create_delegated_task RPC failed:", {
+        code: error?.code,
+        message: error?.message,
+        organizationId,
+        assigneeMemberId: input.assigneeMemberId,
+        competitorId: resolvedCompetitorId,
+      });
+      return {
+        ok: false,
+        error: error?.message || "The task could not be saved. Check your workspace permissions and try again.",
+      };
+    }
+
+    return { ok: true, taskId: data };
+  } catch (cause) {
+    const message = cause instanceof Error ? cause.message : "Unexpected server error.";
+    console.error("[Delegation] Task submission failed:", message);
+    return { ok: false, error: message };
+  }
 }

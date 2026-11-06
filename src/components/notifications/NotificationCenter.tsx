@@ -521,7 +521,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
 
   const persistNotificationUserState = useCallback(async (
     notificationId: string,
-    patch: Partial<Pick<IntelligenceNotificationUserStateRow, "dismissed_at" | "reminder_at" | "reminder_fired_at">>
+    patch: Partial<Pick<IntelligenceNotificationUserStateRow, "dismissed_at" | "reminder_at" | "reminder_fired_at" | "read_at">>
   ) => {
     if (!organizationId || !userId || !SUPABASE_CONFIGURED) {
       console.error("[RivalMap] Personal notification actions require an authenticated workspace.");
@@ -536,6 +536,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       dismissed_at: existing?.dismissed_at ?? null,
       reminder_at: existing?.reminder_at ?? null,
       reminder_fired_at: existing?.reminder_fired_at ?? null,
+      read_at: existing?.read_at ?? null,
       ...patch,
     };
     const supabase = createDatabaseClient();
@@ -632,7 +633,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       }));
       console.error("[RivalMap] Could not mark notification as read.", error.message);
     }
-  }, [notifications, organizationId, userId]);
+  }, [notifications, organizationId, userId, notificationUserStates]);
 
   const markAllRead = useCallback(async () => {
     if (!organizationId || !userId || !SUPABASE_CONFIGURED || unreadCount === 0) return;
@@ -669,7 +670,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       );
       console.error("[RivalMap] Could not mark notifications as read.", error.message);
     }
-  }, [organizationId, userId, unreadCount, unreadCountsByPillar]);
+  }, [organizationId, userId, unreadCount, unreadCountsByPillar, notifications, notificationUserStates]);
 
   useEffect(() => {
     if (!SUPABASE_CONFIGURED || !organizationId || !userId) return;

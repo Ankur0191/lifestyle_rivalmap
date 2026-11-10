@@ -27,14 +27,14 @@ export default function LoginPage() {
   const [inviteToken, setInviteToken] = useState("");
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [inviteMode, setInviteMode] = useState(false);
+  const [inviteMode, setInviteMode] = useState(false);\n  const [signupHref, setSignupHref] = useState("/signup");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setInviteMode(params.get("mode") === "invite");
-    const prefilledEmail = params.get("email");
+    const requestedRedirect = safeDestination(params.get("redirect"));\n    setSignupHref(requestedRedirect !== "/" ? "/signup?next=" + encodeURIComponent(requestedRedirect) : "/signup");\n    const prefilledEmail = params.get("email");
     if (prefilledEmail) setEmail(prefilledEmail);
 
     let active = true;
@@ -248,7 +248,7 @@ export default function LoginPage() {
           <div className="mt-5 pt-5 border-t border-gray-100 text-center">
             <p className="text-sm text-gray-500">
               Don&apos;t have an account?{" "}
-              <Link href="/signup" className="font-bold text-[var(--color-brand-primary)] hover:underline">Create account</Link>
+              <Link href={signupHref} className="font-bold text-[var(--color-brand-primary)] hover:underline">Create account</Link>
             </p>
             {hasAuthenticatedSession && (
               <button type="button" onClick={async () => { await createClient().auth.signOut(); setSessionEmail(null); setPassword(""); }}

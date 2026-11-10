@@ -14,7 +14,7 @@ The following migrations were applied to the connected Supabase project:
 | 20261102091541 | rivalmap_security_hardening_and_tenant_integrity |
 | 20261102091732 | rivalmap_explicit_permission_policies |
 | 20261102091813 | rivalmap_foreign_key_indexes |
-| 20261102091930 | rivalmap_final_policy_and_index_cleanup |
+| 20261102091930 | rivalmap_final_policy_and_index_cleanup |\n| 20261110182000 | phase2_platform_workspace_provisioning_and_email_bound_claims |
 
 The five migrations above were applied directly to the connected Supabase project and verified in its migration history. Their SQL bodies have not yet been mirrored into this repository's `supabase/migrations` directory; before provisioning a second project or dedicated deployment, export/sync the exact migration SQL into version control and use the repository-managed migration workflow. Do not replay these DDL statements against this already-provisioned project.
 
@@ -107,6 +107,16 @@ This step created the database-side profile bootstrap trigger and workspace boot
 - CEO: not assigned. `created_by` and `ceo_user_id` remain null, and the workspace has no members until its authorized CEO claims it.
 - Claim: a one-time 256-bit token is represented only by its SHA-256 digest in `app_private.workspace_provisioning_claims`. The current claim expires on 10 December 2026. Do not put the raw token in Git, query logs, URL parameters or source control.
 - Claim operation: the authenticated, email-verified CEO opens the organization-specific `/onboarding/claim?organizationId=<workspace UUID>` link and enters the one-time code. The database RPC checks the token, expiry and unclaimed state, then assigns that authenticated user as CEO exactly once.
+
+## Platform-managed workspace provisioning and CEO claims
+
+- `app_private.platform_provision_lifestyle_workspace` creates a pre-provisioned tenant, copies the 11 role templates, role permissions, delegation rules, active pillars, workspace settings and per-role preferences, and leaves `created_by` and `ceo_user_id` null.
+- The provisioning function creates a single-use claim record with a SHA-256 token digest, authorized CEO email and expiry. No Auth user or organization member is created during provisioning.
+- `public.platform_provision_lifestyle_workspace`, `public.platform_issue_workspace_claim` and `public.platform_revoke_workspace_claim` are service-role-only RPCs. They are intended exclusively for the isolated server-side adapter in the Rivalmap Super Admin application.
+- Claim issuance and rotation invalidate the previous code. Revocation invalidates the outstanding code. Audit events store the platform actor email, authorized CEO email and event; they never store the raw code.
+- `app_private.claim_provisioned_workspace` requires an authenticated user with a verified email. When `claim_email` is set, it must match the verified Auth email before CEO membership is created.
+- Raw claim codes must not be placed in URLs, source control, database rows, audit logs or browser analytics. Send the organization-specific onboarding URL and the one-time code separately.
+- The customer-facing Lifestyle app is available at `https://lifestylerivalmap.vercel.app`. Vercel Authentication is scoped to Preview deployments; Supabase Auth, tenant RLS and membership checks protect production customer data.
 
 ## Workspace and role-specific preferences
 

@@ -29,7 +29,7 @@ In Supabase Authentication settings, configure the Site URL and allowed redirect
 
 1. A user registers with a work email and password.
 2. When email confirmation is enabled, the user confirms their address and returns through `/auth/callback`.
-3. The protected `/onboarding/claim` screen lets the authorised Aspire CEO claim the pre-provisioned Aspire tenant with its one-time claim code.
+3. A pre-provisioned company CEO opens the company-specific `/onboarding/claim?organizationId=<workspace UUID>` link, signs in with a verified email address and enters the one-time claim code. The database verifies the token and assigns the authenticated user as CEO exactly once.
 4. Other companies in the same lifestyle-concierge vertical can create an independent workspace. The authenticated creator becomes that company's CEO; the database provisions the workspace roles, role preference defaults, pillar access and settings transactionally.
 5. A user with multiple existing memberships can choose their active workspace. The chosen workspace is stored in the user's own `user_preferences` row.
 

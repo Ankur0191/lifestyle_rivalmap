@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
@@ -13,7 +13,7 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(false);\n  const [claimDestination, setClaimDestination] = useState("/login?mode=invite");\n\n  useEffect(() => {\n    const requested = new URLSearchParams(window.location.search).get("next");\n    const safe = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\\\")\n      ? requested\n      : "/login?mode=invite";\n    setClaimDestination(safe);\n  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -77,7 +77,7 @@ export default function SignupPage() {
             code must match the email address that received the invitation.
           </p>
           <Link
-            href={"/login?mode=invite&redirect=" + encodeURIComponent(nextPath)}
+            href={"/login?mode=invite&redirect=" + encodeURIComponent(claimDestination)}
             className="text-sm font-bold text-[var(--color-brand-primary)] hover:underline"
           >
             Back to sign in

@@ -13,7 +13,16 @@ export default function SignupPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [loading, setLoading] = useState(false);\n  const [claimDestination, setClaimDestination] = useState("/login?mode=invite");\n\n  useEffect(() => {\n    const requested = new URLSearchParams(window.location.search).get("next");\n    const safe = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\\\")\n      ? requested\n      : "/login?mode=invite";\n    setClaimDestination(safe);\n  }, []);
+  const [loading, setLoading] = useState(false);
+  const [claimDestination, setClaimDestination] = useState("/login?mode=invite");
+
+  useEffect(() => {
+    const requested = new URLSearchParams(window.location.search).get("next");
+    const safe = requested && requested.startsWith("/") && !requested.startsWith("//") && !requested.includes("\\\\")
+      ? requested
+      : "/login?mode=invite";
+    setClaimDestination(safe);
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

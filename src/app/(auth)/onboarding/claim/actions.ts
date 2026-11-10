@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
-const ASPIRE_WORKSPACE_ID = "a16128cf-ec00-41b6-a3cb-d6c1600ea356";
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const TOKEN_PATTERN = /^[a-f0-9]{64}$/i;
 const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
@@ -32,8 +32,17 @@ async function getAuthenticatedClient() {
  * The secret is sent only to the authenticated RPC and is never persisted,
  * logged, or placed in a URL by this action.
  */
-export async function claimAspireWorkspace(claimToken: string): Promise<ActionResult> {
-  if (typeof claimToken !== "string" || !TOKEN_PATTERN.test(claimToken.trim())) {
+export async function claimProvisionedWorkspace(
+  organizationId: string,
+  claimToken: string
+): Promise<ActionResult> {
+  const targetId = typeof organizationId === "string" ? organizationId.trim() : "";
+  const token = typeof claimToken === "string" ? claimToken.trim() : "";
+
+  if (!UUID_PATTERN.test(targetId)) {
+    return { success: false, error: "Open the claim link supplied for your company workspace." };
+  }
+  if (!TOKEN_PATTERN.test(token)) {
     return {
       success: false,
       error: "Enter the 64-character workspace claim code supplied by your platform administrator.",
@@ -41,23 +50,30 @@ export async function claimAspireWorkspace(claimToken: string): Promise<ActionRe
   }
 
   try {
-    const { database } = await getAuthenticatedClient();
+    const { database, user } = await getAuthenticatedClient();
+    if (!user.email_confirmed_at) {
+      return {
+        success: false,
+        error: "Verify your email address before claiming a company workspace.",
+      };
+    }
+
     const { data, error } = await database.rpc("claim_provisioned_workspace", {
-      p_organization_id: ASPIRE_WORKSPACE_ID,
-      p_claim_token: claimToken.trim(),
+      p_organization_id: targetId,
+      p_claim_token: token,
     });
 
-    if (error || data !== ASPIRE_WORKSPACE_ID) {
+    if (error || data !== targetId) {
       // Do not return database internals or log a one-time credential.
       return {
         success: false,
-        error: "The Aspire claim code could not be verified. Check the code or ask the platform administrator to issue a new one.",
+        error: "The workspace claim code could not be verified. Check the code or ask the platform administrator to issue a new one.",
       };
     }
 
     revalidatePath("/", "layout");
     revalidatePath("/onboarding/claim");
-    return { success: true, workspaceId: ASPIRE_WORKSPACE_ID };
+    return { success: true, workspaceId: targetId };
   } catch (cause) {
     return {
       success: false,

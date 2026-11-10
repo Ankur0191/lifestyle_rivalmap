@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import {
-  claimAspireWorkspace,
+  claimProvisionedWorkspace,
   createLifestyleWorkspace,
   selectWorkspace,
 } from "./actions";
@@ -28,6 +28,7 @@ type WorkspaceChoice = {
 type Props = {
   email: string | null;
   workspaces: WorkspaceChoice[];
+  claimableWorkspaceId: string | null;
 };
 
 type Mode = "claim" | "create";
@@ -42,9 +43,9 @@ function slugFromName(value: string) {
     .slice(0, 80);
 }
 
-export default function OnboardingForm({ email, workspaces }: Props) {
+export default function OnboardingForm({ email, workspaces, claimableWorkspaceId }: Props) {
   const router = useRouter();
-  const [mode, setMode] = useState<Mode>("claim");
+  const [mode, setMode] = useState<Mode>(claimableWorkspaceId ? "claim" : "create");
   const [claimCode, setClaimCode] = useState("");
   const [companyName, setCompanyName] = useState("");
   const [workspaceSlug, setWorkspaceSlug] = useState("");
@@ -68,7 +69,13 @@ export default function OnboardingForm({ email, workspaces }: Props) {
     setError(null);
     setNotice(null);
 
-    const result = await claimAspireWorkspace(normalizedCode);
+    if (!claimableWorkspaceId) {
+      setBusy(false);
+      setError("Open the company-specific claim link supplied by your platform administrator.");
+      return;
+    }
+
+    const result = await claimProvisionedWorkspace(claimableWorkspaceId, normalizedCode);
     setBusy(false);
 
     if (!result.success) {
@@ -201,8 +208,8 @@ export default function OnboardingForm({ email, workspaces }: Props) {
                 </div>
                 <div>
                   <p className="text-[10px] font-black uppercase tracking-[0.16em] text-violet-700">Provisioned workspace</p>
-                  <h2 className="mt-1 text-xl font-extrabold text-slate-950">Claim Aspire</h2>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">Complete the one-time CEO claim for the Aspire workspace that has already been provisioned.</p>
+                  <h2 className="mt-1 text-xl font-extrabold text-slate-950">Claim your company workspace</h2>
+                  <p className="mt-1 text-xs leading-5 text-slate-500">Complete the one-time CEO claim for the company workspace linked to your invitation.</p>
                 </div>
               </div>
               <form onSubmit={handleClaim} className="space-y-4">
@@ -224,10 +231,10 @@ export default function OnboardingForm({ email, workspaces }: Props) {
                     className="w-full rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 font-mono text-sm tracking-wide text-slate-900 outline-none transition placeholder:font-sans placeholder:text-slate-400 focus:border-violet-400 focus:bg-white focus:ring-4 focus:ring-violet-100"
                   />
                 </label>
-                <p className="text-[11px] leading-5 text-slate-500">The code is single-use and expires after its issued validity period. Only the person authorised to act as Aspire&apos;s CEO should complete this step.</p>
+                <p className="text-[11px] leading-5 text-slate-500">The code is single-use and expires after its issued validity period. Only the authorised company CEO who received this claim code should complete this step.</p>
                 <button type="submit" disabled={busy || normalizedCode.length !== 64} className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-violet-700 px-4 py-3 text-xs font-extrabold text-white shadow-sm transition hover:bg-violet-800 disabled:cursor-not-allowed disabled:opacity-50">
                   {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <KeyRound className="h-4 w-4" />}
-                  {busy ? "Verifying claim…" : "Claim Aspire workspace"}
+                  {busy ? "Verifying claim…" : "Claim company workspace"}
                 </button>
               </form>
             </>

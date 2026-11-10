@@ -27,14 +27,17 @@ export default function LoginPage() {
   const [inviteToken, setInviteToken] = useState("");
   const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(true);
-  const [inviteMode, setInviteMode] = useState(false);\n  const [signupHref, setSignupHref] = useState("/signup");
+  const [inviteMode, setInviteMode] = useState(false);
+  const [signupHref, setSignupHref] = useState("/signup");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setInviteMode(params.get("mode") === "invite");
-    const requestedRedirect = safeDestination(params.get("redirect"));\n    setSignupHref(requestedRedirect !== "/" ? "/signup?next=" + encodeURIComponent(requestedRedirect) : "/signup");\n    const prefilledEmail = params.get("email");
+    const requestedRedirect = safeDestination(params.get("redirect"));
+    setSignupHref(requestedRedirect !== "/" ? "/signup?next=" + encodeURIComponent(requestedRedirect) : "/signup");
+    const prefilledEmail = params.get("email");
     if (prefilledEmail) setEmail(prefilledEmail);
 
     let active = true;

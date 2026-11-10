@@ -6,6 +6,8 @@ import OnboardingForm from "./OnboardingForm";
 export const dynamic = "force-dynamic";
 
 type MembershipRow = { organization_id: string };
+type Props = { searchParams: Promise<{ organizationId?: string }> };
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 type WorkspaceRow = {
   id: string;
   name: string;
@@ -13,7 +15,11 @@ type WorkspaceRow = {
   industry: string;
 };
 
-export default async function WorkspaceClaimPage() {
+export default async function WorkspaceClaimPage({ searchParams }: Props) {
+  const params = await searchParams;
+  const candidateId = params.organizationId?.trim() ?? "";
+  const claimableWorkspaceId = UUID_PATTERN.test(candidateId) ? candidateId : null;
+
   if (!SUPABASE_CONFIGURED) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4">
@@ -31,7 +37,12 @@ export default async function WorkspaceClaimPage() {
   const { data: { user }, error } = await supabase.auth.getUser();
 
   if (error || !user) {
-    redirect("/login?redirect=%2Fonboarding%2Fclaim");
+    const destination = "/onboarding/claim" + (
+      claimableWorkspaceId
+        ? "?organizationId=" + encodeURIComponent(claimableWorkspaceId)
+        : ""
+    );
+    redirect("/login?redirect=" + encodeURIComponent(destination));
   }
 
   const database = supabase as any;
@@ -88,7 +99,11 @@ export default async function WorkspaceClaimPage() {
 
   return (
     <main className="min-h-screen bg-[#F7F9FC] text-slate-900">
-      <OnboardingForm email={user.email ?? null} workspaces={workspaces} />
+      <OnboardingForm
+        email={user.email ?? null}
+        workspaces={workspaces}
+        claimableWorkspaceId={claimableWorkspaceId}
+      />
     </main>
   );
 }

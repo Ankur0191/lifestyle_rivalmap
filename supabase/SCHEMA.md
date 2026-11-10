@@ -81,19 +81,32 @@ Executive Reports are cross-pillar synthesis, not a twelfth intelligence pillar.
 
 This step created the database-side profile bootstrap trigger and workspace bootstrap RPC. It did not change the Supabase Auth dashboard's email-confirmation setting, nor implement the login/signup frontend. The requested temporary no-email/OTP-verification flow belongs to Step 2 (Auth UI + Auth provider settings).
 
-## Aspire workspace provisioned
+## Aspire workspace active
 
 - Workspace: `Aspire`
 - Workspace UUID: `a16128cf-ec00-41b6-a3cb-d6c1600ea356`
 - Slug: `aspire`
 - Industry vertical: `lifestyle_concierge`
-- Status: `trial`
+- Status: `active`
+- Onboarding: `active`
+- Hosting: `shared`
+- Timezone: `Asia/Kolkata`
+- CEO: claimed and assigned. The CEO identity is stored in the customer project and is not a platform administrator by default.
+
+## Quintessentially workspace pre-provisioned
+
+- Workspace: `Quintessentially`
+- Workspace UUID: `2daff446-e689-42c0-8450-0fbc18dff271`
+- Slug: `quintessentially`
+- Industry vertical: `lifestyle_concierge`
+- Status: `active` (workspace record provisioned)
 - Onboarding: `pending_ceo_claim`
 - Hosting: `shared` (dedicated database provisioning is a separately authorized platform action)
 - Timezone: `Asia/Kolkata`
-- Enabled pillars: all 11
-- Competitors: none seeded; Aspire's competitor registry is independent and starts empty.
-- CEO: not assigned yet. The current Supabase Auth project contains no users, so the workspace is intentionally unclaimed. A one-time 256-bit claim token is held by the workspace operator; only its SHA-256 digest is stored in the private provisioning schema. The public claim RPC requires an authenticated user and a valid, unexpired token, then assigns that user as CEO exactly once.
+- Region: `Global`
+- CEO: not assigned. `created_by` and `ceo_user_id` remain null, and the workspace has no members until its authorized CEO claims it.
+- Claim: a one-time 256-bit token is represented only by its SHA-256 digest in `app_private.workspace_provisioning_claims`. The current claim expires on 10 December 2026. Do not put the raw token in Git, query logs, URL parameters or source control.
+- Claim operation: the authenticated, email-verified CEO opens the organization-specific `/onboarding/claim?organizationId=<workspace UUID>` link and enters the one-time code. The database RPC checks the token, expiry and unclaimed state, then assigns that authenticated user as CEO exactly once.
 
 ## Workspace and role-specific preferences
 

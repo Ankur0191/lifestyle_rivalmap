@@ -46,31 +46,36 @@ export default async function WorkspaceClaimPage({ searchParams }: Props) {
   }
 
   const database = supabase as any;
-  const invitationCheckResult = await database.rpc("accept_workspace_invitation", {
-    p_token: "",
-  });
-  const invitationCheck = invitationCheckResult.data as { status?: string } | null;
 
-  if (invitationCheck?.status === "token_required") {
-    redirect("/login?mode=invite");
+  // A company-specific pre-provisioned CEO claim link takes priority over
+  // unrelated teammate invitations and any previously selected workspace.
+  if (!claimableWorkspaceId) {
+    const invitationCheckResult = await database.rpc("accept_workspace_invitation", {
+      p_token: "",
+    });
+    const invitationCheck = invitationCheckResult.data as { status?: string } | null;
+
+    if (invitationCheck?.status === "token_required") {
+      redirect("/login?mode=invite");
+    }
+
+    const invitedMembershipResult = await database
+      .from("organization_members")
+      .select("organization_id")
+      .eq("user_id", user.id)
+      .eq("status", "invited")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    const invitedMembership = invitedMembershipResult.data as { organization_id: string } | null;
+
+    if (invitedMembership?.organization_id) {
+      redirect("/onboarding/profile?organizationId=" + encodeURIComponent(invitedMembership.organization_id));
+    }
+
+    const activeTenant = await resolveTenant();
+    if (activeTenant) redirect("/");
   }
-
-  const invitedMembershipResult = await database
-    .from("organization_members")
-    .select("organization_id")
-    .eq("user_id", user.id)
-    .eq("status", "invited")
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  const invitedMembership = invitedMembershipResult.data as { organization_id: string } | null;
-
-  if (invitedMembership?.organization_id && !claimableWorkspaceId) {
-    redirect("/onboarding/profile?organizationId=" + encodeURIComponent(invitedMembership.organization_id));
-  }
-
-  const activeTenant = await resolveTenant();
-  if (activeTenant && !claimableWorkspaceId) redirect("/");
 
   const { data: memberships } = await (database
     .from("organization_members")

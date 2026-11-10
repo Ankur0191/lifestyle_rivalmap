@@ -110,8 +110,8 @@ This step created the database-side profile bootstrap trigger and workspace boot
 
 ## Platform-managed workspace provisioning and CEO claims
 
-- `app_private.platform_provision_lifestyle_workspace` creates a pre-provisioned tenant, copies the 11 role templates, role permissions, delegation rules, active pillars, workspace settings and per-role preferences, and leaves `created_by` and `ceo_user_id` null.
-- The provisioning function creates a single-use claim record with a SHA-256 token digest, authorized CEO email and expiry. No Auth user or organization member is created during provisioning.
+- `app_private.platform_provision_lifestyle_workspace` creates a pre-provisioned tenant, copies the 11 role templates, role permissions, delegation rules, active pillars, workspace settings and per-role preferences, and leaves `created_by` and `ceo_user_id` null. The CEO email and token may both be omitted so a company can be created before the CEO is selected; the claim is issued later with `platform_issue_workspace_claim`.
+- When a CEO email and token are supplied at provisioning, the function creates a single-use claim record with a SHA-256 token digest, authorized CEO email and expiry. When omitted together, it creates no claim row. No Auth user or organization member is created during provisioning.
 - `public.platform_provision_lifestyle_workspace`, `public.platform_issue_workspace_claim` and `public.platform_revoke_workspace_claim` are service-role-only RPCs. They are intended exclusively for the isolated server-side adapter in the Rivalmap Super Admin application.
 - Claim issuance and rotation invalidate the previous code. Revocation invalidates the outstanding code. Audit events store the platform actor email, authorized CEO email and event; they never store the raw code.
 - `app_private.claim_provisioned_workspace` requires an authenticated user with a verified email. When `claim_email` is set, it must match the verified Auth email before CEO membership is created.

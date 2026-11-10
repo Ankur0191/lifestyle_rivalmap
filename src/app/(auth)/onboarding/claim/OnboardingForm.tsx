@@ -183,6 +183,7 @@ export default function OnboardingForm({ email, workspaces, claimableWorkspaceId
         <button
           type="button"
           onClick={() => { setMode("claim"); setError(null); setNotice(null); }}
+          disabled={!claimableWorkspaceId}
           aria-pressed={mode === "claim"}
           className={[`rounded-xl px-4 py-2.5 text-xs font-extrabold transition`, mode === "claim" ? "bg-slate-950 text-white" : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"].join(" ")}
         >

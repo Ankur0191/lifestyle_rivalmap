@@ -50,7 +50,7 @@ export default function SignupPage() {
       // Projects with email confirmation disabled receive a session immediately.
       // Otherwise the PKCE callback will send the user to the same internal path.
       if (data.session) {
-        router.replace("/login?mode=invite");
+        router.replace("/login?mode=invite&redirect=" + encodeURIComponent(nextPath));
         router.refresh();
         return;
       }
@@ -77,7 +77,7 @@ export default function SignupPage() {
             code must match the email address that received the invitation.
           </p>
           <Link
-            href="/login?mode=invite"
+            href={"/login?mode=invite&redirect=" + encodeURIComponent(nextPath)}
             className="text-sm font-bold text-[var(--color-brand-primary)] hover:underline"
           >
             Back to sign in

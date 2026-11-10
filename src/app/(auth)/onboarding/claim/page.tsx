@@ -65,12 +65,12 @@ export default async function WorkspaceClaimPage({ searchParams }: Props) {
     .maybeSingle();
   const invitedMembership = invitedMembershipResult.data as { organization_id: string } | null;
 
-  if (invitedMembership?.organization_id) {
+  if (invitedMembership?.organization_id && !claimableWorkspaceId) {
     redirect("/onboarding/profile?organizationId=" + encodeURIComponent(invitedMembership.organization_id));
   }
 
   const activeTenant = await resolveTenant();
-  if (activeTenant) redirect("/");
+  if (activeTenant && !claimableWorkspaceId) redirect("/");
 
   const { data: memberships } = await (database
     .from("organization_members")

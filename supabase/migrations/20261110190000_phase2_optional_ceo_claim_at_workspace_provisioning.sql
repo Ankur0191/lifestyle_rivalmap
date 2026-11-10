@@ -25,7 +25,7 @@ begin
   if (v_email is null) <> (p_claim_token is null) then
     raise exception 'CEO email and claim token must be provided together.' using errcode='22023';
   end if;
-  if v_email is not null and v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\\.[^[:space:]@]+$' then
+  if v_email is not null and v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
     raise exception 'A valid authorized CEO work email is required.' using errcode='22023';
   end if;
   if v_email is not null and length(v_email) > 254 then

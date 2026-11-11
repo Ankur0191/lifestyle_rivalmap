@@ -456,7 +456,7 @@ begin
         'created_count', v_created_count,
         'duplicate_count', v_duplicate_count,
         'item_ids', to_jsonb(v_item_ids),
-        'source_count', jsonb_array_length(v_seen_sources::jsonb)
+        'source_count', jsonb_object_length(v_seen_sources)
       )
   where id = v_run_id and organization_id = p_organization_id;
 

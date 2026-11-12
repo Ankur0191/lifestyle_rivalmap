@@ -129,3 +129,14 @@ This step created the database-side profile bootstrap trigger and workspace boot
 Aspire currently has 11 role-specific settings rows. Its default themes and priorities are deliberately differentiated: CEO violet/executive materiality; CFO ocean/financial materiality; CSO coral/strategic impact; CIO sage/intelligence quality; CTO violet/technical impact; with separate presets for project managers, finance analysts, strategy analysts, research analysts, analysts and viewers.
 
 For other companies in the same vertical, provision a new organization row with a different UUID and the same `industry = 'lifestyle_concierge'`. Competitors, workspace settings, role preferences, memberships, intelligence and reports all remain scoped by that organization's ID.
+
+## Business & service mix evidence model
+
+- `public.competitor_service_mix` stores one tenant-scoped row per competitor and service line.
+- The row references `competitors` through the composite `(organization_id, competitor_id)` foreign key, preventing cross-workspace company links.
+- Each row stores `presence_level`, capability notes, an evidence summary, JSONB source references, confidence, checked timestamp, active flag and display order.
+- Allowed presence values are `strong`, `established`, `limited` and `not_evidenced`. `not_evidenced` means no direct first-party evidence was located during the review; it is not an assertion that the provider does not offer the service.
+- The table has RLS enabled. Reads require `business-client-intelligence:read`; create, update and delete require `business-client-intelligence:contribute`.
+- The Aspire workspace baseline is populated for 10 companies across 7 service lines (70 cells). Each positive cell stores at least one first-party source URL and evidence note; negative-evidence cells store an explicit review note.
+- The dashboard reads this table through a server-only service-role query after resolving the authenticated active tenant. The tenant ID is included in every database predicate and the Next.js Data Cache key. Cached reads revalidate after 15 minutes.
+- The migration is recorded as `20261112190000_competitor_service_mix`. The current connected Supabase project has the schema applied and Aspire baseline data seeded.

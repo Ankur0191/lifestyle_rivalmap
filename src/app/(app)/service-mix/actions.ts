@@ -69,7 +69,7 @@ async function readWorkspaceServiceMix(
 
   const supabase = createClient(supabaseUrl, publicKey, {
     auth: { autoRefreshToken: false, persistSession: false },
-    global: { headers: { Authorization: `Bearer ${accessToken}` } },
+    accessToken: async () => accessToken,
   });
   const database = supabase as unknown as SupabaseClient;
 

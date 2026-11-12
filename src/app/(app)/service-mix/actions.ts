@@ -1,8 +1,8 @@
 "use server";
 
 import { unstable_cache } from "next/cache";
-import type { SupabaseClient } from "@supabase/supabase-js";
-import { createServerSupabaseClient, createServiceRoleClient } from "@/lib/supabase/server";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import {
   SERVICE_AREA_PILLAR_MAP,
@@ -51,11 +51,26 @@ function readEvidenceSources(value: unknown): ServiceMixEvidenceSource[] {
   });
 }
 
-async function readWorkspaceServiceMix(organizationId: string): Promise<ServiceMixPayload> {
-  // This service-role client is server-only. The organization ID is obtained
-  // from resolveTenant() before this cached reader is called and is always
-  // included in every query and cache key.
-  const supabase = await createServiceRoleClient();
+async function readWorkspaceServiceMix(
+  organizationId: string,
+  accessToken: string,
+): Promise<ServiceMixPayload> {
+  // Use the signed-in member's JWT with the public key, not a service-role
+  // key. This lets Postgres RLS enforce the same tenant + pillar permissions
+  // inside the cached read while avoiding a broad admin secret in Vercel.
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const publicKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ??
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!supabaseUrl || !publicKey) {
+    throw new Error("[RivalMap] Supabase public server configuration is missing.");
+  }
+
+  const supabase = createClient(supabaseUrl, publicKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    accessToken: async () => accessToken,
+  });
   const database = supabase as unknown as SupabaseClient;
 
   const { data: rawMix, error: mixError } = await database
@@ -149,17 +164,24 @@ async function readWorkspaceServiceMix(organizationId: string): Promise<ServiceM
   return { companies, entries, checkedAt };
 }
 
-async function getCachedWorkspaceServiceMix(organizationId: string): Promise<ServiceMixPayload> {
+async function getCachedWorkspaceServiceMix(
+  organizationId: string,
+  accessToken: string,
+): Promise<ServiceMixPayload> {
   const getCached = unstable_cache(
-    async () => readWorkspaceServiceMix(organizationId),
-    ["business-service-mix-v1", organizationId],
+    async (memberAccessToken: string) =>
+      readWorkspaceServiceMix(organizationId, memberAccessToken),
+    ["business-service-mix-v2", organizationId],
     {
       revalidate: 15 * 60,
       tags: ["business-service-mix", `business-service-mix:${organizationId}`],
     },
   );
 
-  return getCached();
+  // unstable_cache includes the function arguments in its cache key. The
+  // member token therefore partitions entries by authenticated session as
+  // well as by the explicit organization ID, preserving RLS isolation.
+  return getCached(accessToken);
 }
 
 /**
@@ -176,6 +198,11 @@ export async function fetchBusinessServiceMix(): Promise<ServiceMixPayload> {
   // any privileged cached read is allowed.
   const authenticatedClient = await createServerSupabaseClient();
   const authenticatedDatabase = authenticatedClient as unknown as SupabaseClient;
+  const { data: { session }, error: sessionError } = await authenticatedClient.auth.getSession();
+  if (sessionError || !session?.access_token) {
+    throw new Error("Your sign-in session could not be verified for service mix access.");
+  }
+
   const { data: readableRows, error: accessError } = await authenticatedDatabase
     .from("competitor_service_mix")
     .select("id")
@@ -191,5 +218,5 @@ export async function fetchBusinessServiceMix(): Promise<ServiceMixPayload> {
   // access (and a new workspace with no seed rows is also safely empty).
   if (!readableRows?.length) return EMPTY_SERVICE_MIX;
 
-  return getCachedWorkspaceServiceMix(tenant.id);
+  return getCachedWorkspaceServiceMix(tenant.id, session.access_token);
 }

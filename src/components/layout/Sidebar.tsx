@@ -11,7 +11,6 @@ import {
   Briefcase,
   UserPlus,
   Cpu,
-  Bell,
   Settings,
   ChevronLeft,
   ChevronRight,
@@ -29,9 +28,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ServerUser } from "@/lib/auth/types";
 import { getInitials } from "@/lib/auth/types";
-import { useNotificationControls } from "@/components/notifications/NotificationCenter";
 
-const W_EXPANDED = 204;
+const W_EXPANDED = 240;
 const W_COLLAPSED = 56;
 const STORAGE_KEY = "rivalmap:sidebar:v2";
 
@@ -120,12 +118,12 @@ function NavItem({
       onDragOver={onDragOver}
       onDrop={onDrop}
       className={cn(
-        "relative flex items-center transition-all duration-200 group select-none",
-        isCollapsed ? "justify-center h-10 w-full rounded-xl" : "h-11 w-full px-3 gap-3 rounded-2xl",
+        "relative flex min-w-0 items-center transition-all duration-200 group select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] focus-visible:ring-offset-2",
+        isCollapsed ? "justify-center h-10 w-full rounded-xl" : "h-11 w-full px-3 gap-3 rounded-xl",
         isEditing ? "cursor-grab active:cursor-grabbing" : "",
         isActive && !isEditing
-          ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)] border-y border-transparent shadow-sm"
-          : "text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] border-y border-transparent"
+          ? "bg-[var(--sidebar-active-bg)] text-[var(--sidebar-active-fg)] shadow-sm"
+          : "text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)]"
       )}
       aria-current={isActive ? "page" : undefined}
       aria-disabled={isEditing}
@@ -163,7 +161,6 @@ export default function Sidebar({
   serverUser?: ServerUser | null;
   mounted?: boolean;
 }) {
-  const { unreadCount, setIsOpen: setNotificationsOpen } = useNotificationControls();
   const [accountOpen, setAccountOpen] = useState(false);
   const displayName = serverUser?.member?.profile.fullName ?? serverUser?.email ?? "—";
   const displayRole = serverUser?.member?.role?.trim() ?? "";
@@ -318,7 +315,7 @@ export default function Sidebar({
       </div>
 
       {/* Navigation */}
-      <div className={cn("flex-1 overflow-y-auto scrollbar-hide py-5", isCollapsed ? "px-2" : "px-3")}>
+      <div className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain scrollbar-hide py-5", isCollapsed ? "px-2" : "px-3")}>
         {/* Workspace */}
         <section className="mb-8">
           {!isCollapsed ? (
@@ -458,38 +455,6 @@ export default function Sidebar({
             </div>
           </div>
         )}
-
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            title={unreadCount > 0 ? `Open notifications · ${unreadCount} unread` : "Open notifications"}
-            aria-label={unreadCount > 0 ? `Open notifications, ${unreadCount} unread` : "Open notifications"}
-            onClick={() => setNotificationsOpen(true)}
-            className={cn(
-              "relative flex items-center rounded-xl text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)] transition-colors",
-              isCollapsed ? "justify-center w-full h-10" : "flex-1 h-9 px-3"
-            )}
-          >
-            <Bell className="w-4 h-4" strokeWidth={2} />
-            {unreadCount > 0 && <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-violet-400" />}
-            {!isCollapsed && <span className="ml-2.5 text-[12px] font-medium">Notifications{unreadCount > 0 ? ` · ${unreadCount > 99 ? "99+" : unreadCount}` : ""}</span>}
-          </button>
-
-          <button
-            type="button"
-            title={isEditing ? "Finish customizing navigation" : "Customize sidebar navigation"}
-            aria-label={isEditing ? "Finish customizing navigation" : "Customize sidebar navigation"}
-            aria-pressed={isEditing}
-            onClick={() => setIsEditing((editing) => !editing)}
-            className={cn(
-              "flex items-center rounded-xl transition-colors",
-              isCollapsed ? "justify-center w-full h-10 mt-1" : "w-9 h-9 justify-center",
-              isEditing ? "bg-[var(--accent)] text-white" : "text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--sidebar-fg)]"
-            )}
-          >
-            <Settings className="w-4 h-4" strokeWidth={2} />
-          </button>
-        </div>
 
         {!isCollapsed && (
           <div className="mt-2 flex items-center gap-2">

@@ -139,4 +139,4 @@ For other companies in the same vertical, provision a new organization row with 
 - The table has RLS enabled. Reads require `business-client-intelligence:read`; create, update and delete require `business-client-intelligence:contribute`.
 - The Aspire workspace baseline is populated for 10 companies across 7 service lines (70 cells). Each positive cell stores at least one first-party source URL and evidence note; negative-evidence cells store an explicit review note.
 - The dashboard reads this table through a server-only service-role query after resolving the authenticated active tenant. The tenant ID is included in every database predicate and the Next.js Data Cache key. Cached reads revalidate after 15 minutes.
-- The migration is recorded as `20261112190000_competitor_service_mix`. The current connected Supabase project has the schema applied and Aspire baseline data seeded.
+- The schema and sort-order changes are recorded as `20261112142404_competitor_service_mix` and `20261112142420_competitor_service_mix_display_order`. The current connected Supabase project has the schema applied and Aspire baseline data seeded.

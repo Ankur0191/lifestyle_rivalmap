@@ -1110,19 +1110,12 @@ function FloatingNotificationBubble() {
     if (next) dismissIncoming();
   };
 
-  const toastLeft = position ? Math.max(12, Math.min(position.x - 266, viewport.width - 310)) : null;
-  const toastTop = position
-    ? position.y < viewport.height / 2
-      ? Math.min(viewport.height - 98, position.y + 68)
-      : Math.max(12, position.y - 88)
-    : null;
-
   return (
     <>
       {!isOpen && latestIncoming && (
         <div
           className="fixed z-[79] w-[min(286px,calc(100vw-24px))] rounded-2xl border border-violet-100 bg-white p-3 shadow-[0_18px_55px_rgba(31,41,55,0.2)]"
-          style={position ? { left: toastLeft ?? undefined, top: toastTop ?? undefined } : { right: 82, bottom: 22 }}
+          style={{ right: 16, top: 76 }}
           role="status"
         >
           <div className="flex items-start gap-2.5">
@@ -1532,7 +1525,7 @@ function FloatingNotificationBubble() {
         aria-label="Drag or open floating intelligence notifications"
         aria-expanded={isOpen}
         title="Drag anywhere · Click to open alerts"
-        className="fixed z-[81] flex h-14 w-14 select-none items-center justify-center rounded-[20px] border border-white/20 bg-gradient-to-br from-violet-600 via-violet-600 to-indigo-700 text-white shadow-[0_12px_35px_rgba(109,40,217,0.42)] transition-[box-shadow,transform] hover:shadow-[0_16px_42px_rgba(109,40,217,0.5)] active:scale-95"
+        className="hidden"
         style={position ? { left: position.x, top: position.y, touchAction: "none", cursor: "grab" } : { right: 22, bottom: 22, touchAction: "none", cursor: "grab" }}
       >
         <Bell className="h-5 w-5" />

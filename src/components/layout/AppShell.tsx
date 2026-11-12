@@ -39,7 +39,7 @@ export default function AppShell({ children, serverUser }: AppShellProps) {
 
         <div className="flex flex-col flex-1 min-w-0 overflow-hidden">
           <Topbar toggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)} serverUser={serverUser} />
-          <main className="flex-1 overflow-y-auto bg-gray-50/50">
+          <main className="min-h-0 flex-1 overflow-y-auto overscroll-y-contain bg-[#F7F9FC]">
             {children}
           </main>
         </div>

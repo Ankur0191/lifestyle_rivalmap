@@ -2,7 +2,7 @@
 
 import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient, createServiceRoleClient } from "@/lib/supabase/server";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import {
   SERVICE_AREA_PILLAR_MAP,
@@ -170,5 +170,26 @@ async function getCachedWorkspaceServiceMix(organizationId: string): Promise<Ser
 export async function fetchBusinessServiceMix(): Promise<ServiceMixPayload> {
   const tenant = await resolveTenant();
   if (!tenant) return EMPTY_SERVICE_MIX;
+
+  // Permission gate: evaluate this request with the signed-in cookie/JWT so
+  // the table's RLS policy enforces business-client-intelligence:read before
+  // any privileged cached read is allowed.
+  const authenticatedClient = await createServerSupabaseClient();
+  const authenticatedDatabase = authenticatedClient as unknown as SupabaseClient;
+  const { data: readableRows, error: accessError } = await authenticatedDatabase
+    .from("competitor_service_mix")
+    .select("id")
+    .eq("organization_id", tenant.id)
+    .eq("is_active", true)
+    .limit(1);
+
+  if (accessError) {
+    throw new Error("Could not verify service mix access: " + accessError.message);
+  }
+
+  // RLS returns no rows when the current member does not have pillar read
+  // access (and a new workspace with no seed rows is also safely empty).
+  if (!readableRows?.length) return EMPTY_SERVICE_MIX;
+
   return getCachedWorkspaceServiceMix(tenant.id);
 }

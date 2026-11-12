@@ -15,15 +15,15 @@ export default function GovernancePage() {
   const tracked = competitors.filter(c => c.isTracked && !c.isPrimary);
 
   return (
-    <div className="flex flex-col min-h-full bg-[#F0FAFB]">
-      <div className="bg-white border-b border-gray-200 px-6 lg:px-10 py-6 shrink-0">
+    <div className="flex min-h-full flex-col bg-[#F7F9FC]">
+      <div className="shrink-0 border-b border-slate-200 bg-white px-5 py-5 sm:px-6 lg:px-8">
         <h1 className="text-[24px] font-extrabold text-gray-900 tracking-tight">Leadership &amp; Governance</h1>
         <p className="text-[13px] font-semibold text-gray-500 mt-1">
           Board composition, executives, and shareholders across tracked competitors.
         </p>
       </div>
 
-      <div className="flex-1 px-6 lg:px-10 py-6">
+      <div className="flex-1 px-5 py-6 sm:px-6 lg:px-8">
         {loading ? (
           <RivalMapLoader
             variant="panel"
@@ -31,7 +31,7 @@ export default function GovernancePage() {
             subtitle="Collecting board, executive and ownership signals across tracked competitors."
           />
         ) : tracked.length === 0 ? (
-          <div className="bg-white rounded-xl border border-gray-200 p-16 text-center">
+          <div className="rounded-2xl border border-slate-200 bg-white p-16 text-center shadow-sm">
             <Briefcase className="w-8 h-8 text-gray-200 mx-auto mb-3" />
             <p className="text-[14px] font-extrabold text-gray-700">No tracked competitors</p>
           </div>
@@ -41,7 +41,7 @@ export default function GovernancePage() {
               <Link
                 key={c.id}
                 href={`/competitors/${c.slug}#governance`}
-                className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 hover:shadow-md hover:border-[#A05AFF]/30 transition-all group"
+                className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-md"
               >
                 <div className="flex items-start justify-between mb-3">
                   <div className="w-9 h-9 bg-[#A05AFF]/10 rounded-lg flex items-center justify-center">

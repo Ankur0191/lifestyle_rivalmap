@@ -39,14 +39,27 @@ function FilterDropdown({ label, options, activeValues, onChange }: FilterDropdo
   const defaultOption = options[0];
 
   useEffect(() => {
-    if (isOpen && buttonRef.current) {
-      const rect = buttonRef.current.getBoundingClientRect();
-      setCoords({
-        top: rect.bottom + 8,
-        left: rect.left,
-        width: Math.max(rect.width, 220), // Minimum width for the dropdown
-      });
-    }
+    if (!isOpen) return;
+
+    const updateCoords = () => {
+      const rect = buttonRef.current?.getBoundingClientRect();
+      if (!rect) return;
+
+      const maxWidth = Math.max(180, window.innerWidth - 24);
+      const width = Math.min(Math.max(rect.width, 220), maxWidth);
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - width - 12));
+      const top = Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 272));
+
+      setCoords({ top, left, width });
+    };
+
+    updateCoords();
+    window.addEventListener("resize", updateCoords);
+    window.addEventListener("scroll", updateCoords, true);
+    return () => {
+      window.removeEventListener("resize", updateCoords);
+      window.removeEventListener("scroll", updateCoords, true);
+    };
   }, [isOpen]);
 
   const handleSelect = (option: string) => {
@@ -170,7 +183,7 @@ export default function IntelFilters({
 
   return (
     <div className="bg-white border-b border-gray-200 sticky top-0 z-20 shadow-sm shrink-0">
-      <div className="px-4 lg:px-10 py-2.5 flex flex-nowrap items-center gap-3 overflow-x-auto scrollbar-hide">
+      <div className="flex flex-wrap items-center gap-2.5 overflow-visible px-4 py-3 lg:px-8">
         <div className="flex items-center gap-1.5 text-gray-400 font-bold text-[12px] shrink-0 mr-1 uppercase tracking-wider">
           <Filter className="w-3.5 h-3.5" />
           <span>Filters</span>

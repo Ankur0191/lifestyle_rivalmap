@@ -14,6 +14,8 @@ import { FilterState, IntelligenceSignal } from "@/lib/types";
 import { MOCK_INTELLIGENCE } from "@/data/mockIntelligence";
 import { fetchAllDevelopments } from "./actions";
 import { fetchAllCompetitors } from "./competitors/actions";
+import { fetchBusinessServiceMix } from "./service-mix/actions";
+import type { ServiceMixCompany, ServiceMixEntry } from "@/data/serviceMix";
 import type { DevelopmentRow } from "@/lib/supabase/types";
 import { useOrgContext } from "@/lib/context/OrgContext";
 import {
@@ -156,6 +158,11 @@ export default function IntelPage() {
   });
 
   const [trackedCompetitors, setTrackedCompetitors] = useState<DashboardCompetitor[]>(FALLBACK_COMPETITORS);
+  const [serviceMixCompanies, setServiceMixCompanies] = useState<ServiceMixCompany[]>([]);
+  const [serviceMixEntries, setServiceMixEntries] = useState<ServiceMixEntry[]>([]);
+  const [serviceMixCheckedAt, setServiceMixCheckedAt] = useState<string | null>(null);
+  const [serviceMixLoading, setServiceMixLoading] = useState(true);
+  const [serviceMixError, setServiceMixError] = useState<string | null>(null);
   const [allSignals, setAllSignals] = useState<IntelligenceSignal[]>(MOCK_INTELLIGENCE);
   const [loading, setLoading] = useState(true);
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
@@ -240,6 +247,44 @@ export default function IntelPage() {
       window.removeEventListener("focus", refreshWhenVisible);
       document.removeEventListener("visibilitychange", refreshWhenVisible);
     };
+  }, [organizationId]);
+
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadServiceMix() {
+      if (!organizationId) {
+        setServiceMixCompanies([]);
+        setServiceMixEntries([]);
+        setServiceMixCheckedAt(null);
+        setServiceMixLoading(false);
+        return;
+      }
+
+      setServiceMixLoading(true);
+      setServiceMixError(null);
+      try {
+        const result = await fetchBusinessServiceMix();
+        if (!active) return;
+        setServiceMixCompanies(result.companies);
+        setServiceMixEntries(result.entries);
+        setServiceMixCheckedAt(result.checkedAt);
+      } catch (error) {
+        console.error("Failed to load sourced business service mix.", error);
+        if (active) {
+          setServiceMixError("Could not load sourced service positioning from Supabase.");
+          setServiceMixCompanies([]);
+          setServiceMixEntries([]);
+          setServiceMixCheckedAt(null);
+        }
+      } finally {
+        if (active) setServiceMixLoading(false);
+      }
+    }
+
+    void loadServiceMix();
+    return () => { active = false; };
   }, [organizationId]);
 
   useEffect(() => {
@@ -488,6 +533,11 @@ export default function IntelPage() {
 
           <BusinessServiceMix
             filters={filters}
+            companies={serviceMixCompanies}
+            entries={serviceMixEntries}
+            checkedAt={serviceMixCheckedAt}
+            isLoading={serviceMixLoading}
+            loadError={serviceMixError}
             isCollapsed={!sectionVisibility.mix}
             onToggle={() => toggleSection("mix")}
           />

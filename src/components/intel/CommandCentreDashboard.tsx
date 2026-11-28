@@ -775,7 +775,7 @@ export default function CommandCentreDashboard({
 
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] px-5 py-4 sm:px-7">
             <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-            <p className="text-[9px] leading-relaxed text-[var(--text-muted)]">Counts reflect connected TIC source records; a record may support more than one pillar.</p>
+            <p className="text-[9px] leading-relaxed text-[var(--text-muted)]">Counts reflect connected workspace source records; a record may support more than one pillar.</p>
           </div>
         </section>
 

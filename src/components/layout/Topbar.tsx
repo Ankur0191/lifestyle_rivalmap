@@ -173,7 +173,7 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-[10px] font-black text-blue-700">{competitor.name.slice(0, 2).toUpperCase()}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[12px] font-extrabold text-slate-900">{competitor.name}</span>
-                        <span className="block truncate text-[10px] text-slate-500">{competitor.domain || "Competitor intelligence profile"}</span>
+                        <span className="block truncate text-[10px] text-slate-500">{competitor.domain || "Provider intelligence profile"}</span>
                       </span>
                       <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
                     </button>

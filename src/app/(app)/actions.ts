@@ -8,14 +8,19 @@ import { updateTag } from "next/cache";
 import { getTenantContext } from "@/lib/tenant/getTenantContext";
 import { fetchDashboardDataForOrganization, getDashboardDataCacheTag } from "@/lib/intelligence/dashboardData";
 
-// These actions use the Service Role key to bypass RLS, ensuring we can fetch 
-// all data across all mock organizations for demonstration purposes.
+// These server actions use the Service Role key only after verifying the signed-in
+// member's workspace, and every read is explicitly scoped to that organization.
 
 export async function fetchAllHiringJobs() {
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
+  }
   const supabase = await createServiceRoleClient();
   const { data, error } = await supabase
     .from("hiring_jobs")
     .select("*")
+    .eq("organization_id", tenant.id)
     .order("company_name", { ascending: true })
     .order("first_seen_at", { ascending: false })
     .limit(1000);
@@ -25,9 +30,9 @@ export async function fetchAllHiringJobs() {
 }
 
 export async function fetchAllTechnologyData() {
-  const tenant = await resolveTenant();
-  if (!tenant) {
-    throw new Error("Could not resolve the active workspace. Check the domain-to-workspace configuration.");
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
   }
 
   const supabase = await createServiceRoleClient();

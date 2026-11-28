@@ -2,15 +2,10 @@ import "server-only";
 
 import { unstable_cache } from "next/cache";
 import { createServiceRoleClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CompetitorRow, DevelopmentRow } from "@/lib/supabase/types";
 import { getTicPillarCounts } from "@/lib/intelligence/pillarWorkspace";
 import type { PillarCountMap } from "@/lib/intelligence/ticPillars";
-
-const COMPETITOR_COLUMNS =
-  "id, slug, name, domain, description, revenue, employees, growth, core_business, key_markets, is_primary, is_tracked, external_id";
-
-const DEVELOPMENT_COLUMNS =
-  "id, company_id, company_name, category, event_type, title, summary, published_at, geography, business_line, source_title, source_url, source_type, source_reliability, confidence, importance, why_it_matters, details, created_at, source_engine";
 
 const DASHBOARD_DATA_CACHE_SECONDS = 45;
 
@@ -50,73 +45,130 @@ export function getDashboardDataCacheTag(organizationId: string): string {
   return `rivalmap-command-centre-${organizationId}`;
 }
 
+type WorkspaceIntelligenceItem = Record<string, unknown>;
+
+function firstRelation<T extends Record<string, unknown>>(
+  value: T | T[] | null | undefined,
+): T | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return value ?? null;
+}
+
+function metadataRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : {};
+}
+
+function metadataText(metadata: Record<string, unknown>, key: string): string | null {
+  const value = metadata[key];
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function importanceFromSeverity(value: unknown): number {
+  const severity = String(value ?? "").trim().toLowerCase();
+  const numeric = Number(severity);
+  if (Number.isFinite(numeric) && severity !== "") return Math.max(1, Math.min(5, numeric));
+  if (severity === "critical") return 5;
+  if (severity === "high") return 4;
+  if (severity === "medium") return 3;
+  if (severity === "low") return 2;
+  if (severity === "info" || severity === "informational") return 1;
+  return 3;
+}
+
 /**
- * The developments table has no organization_id. Its company_id references
- * competitor external IDs/slugs, so every read must be constrained to keys
- * derived from the authenticated organization's competitors.
- *
- * We retain both sort windows because detected-date and published-date
- * filtering are separate dashboard capabilities. The two bounded result sets
- * are merged and deduplicated here on the server, never in the browser.
+ * Read intelligence_items for one already-validated Lifestyle workspace.
+ * Unlike the legacy TIC developments table, this source model has an
+ * organization_id, so every read is explicitly tenant-scoped.
  */
 export async function fetchAllDevelopments(
   supabase: Awaited<ReturnType<typeof createServiceRoleClient>>,
-  companyIdentifiers: string[],
+  organizationId: string,
 ): Promise<DevelopmentRow[]> {
-  const identifiers = [...new Set(companyIdentifiers.filter(Boolean))];
-  if (identifiers.length === 0) return [];
-
   const queryStartedAt = performance.now();
+  // The local generated database types predate the consolidated intelligence_items table.
+  // This cast only relaxes compile-time schema metadata; the explicit organization_id
+  // predicate remains in the query and access is gated by the authenticated tenant.
+  const database = supabase as unknown as SupabaseClient;
+  const { data, error } = await database
+    .from("intelligence_items")
+    .select(`
+      id,
+      organization_id,
+      competitor_id,
+      source_id,
+      pillar_id,
+      title,
+      summary,
+      item_type,
+      category,
+      severity,
+      confidence,
+      source_title,
+      source_url,
+      source_published_at,
+      detected_at,
+      event_date,
+      geography,
+      business_line,
+      function_area,
+      why_it_matters,
+      metadata,
+      competitor:competitors(id, name, slug, domain, external_reference),
+      pillar:pillars(code, name),
+      source:intelligence_sources(source_name, source_url, source_type, trust_level)
+    `)
+    .eq("organization_id", organizationId)
+    .order("detected_at", { ascending: false })
+    .limit(2000);
 
-  // A single created_at-ordered read contains every row while the workspace
-  // has fewer than 2,000 developments. Only fetch the published_at window if
-  // the first window reaches its cap; this preserves older ingestion / newer
-  // publication cases without paying for a second read on normal workspaces.
-  const readSortedWindow = async (column: "created_at" | "published_at") => {
-    const rows: DevelopmentRow[] = [];
-    for (let from = 0; from < 2000; from += 1000) {
-      const { data, error } = await supabase
-        .from("developments")
-        .select(DEVELOPMENT_COLUMNS)
-        .in("company_id", identifiers)
-        .order(column, { ascending: false })
-        .range(from, from + 999);
-
-      if (error) {
-        throw new Error(
-          column === "created_at"
-            ? "Could not load recently detected signals: " + error.message
-            : "Could not load recently published signals: " + error.message
-        );
-      }
-
-      const page = (data ?? []) as unknown as DevelopmentRow[];
-      rows.push(...page);
-      if (page.length < 1000) break;
-    }
-    return rows;
-  };
-
-  const detectedRows = await readSortedWindow("created_at");
-  const publishedRows = detectedRows.length === 2000
-    ? await readSortedWindow("published_at")
-    : [];
-
-  const byId = new Map<string, DevelopmentRow>();
-  for (const row of [...detectedRows, ...publishedRows]) {
-    byId.set(row.id, row);
+  if (error) {
+    throw new Error("Could not load workspace intelligence items: " + error.message);
   }
 
-  const developments = [...byId.values()].sort((a, b) =>
-    new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
-  );
+  const developments = ((data ?? []) as unknown as WorkspaceIntelligenceItem[]).map((item) => {
+    const competitor = firstRelation(item.competitor as Record<string, unknown> | Record<string, unknown>[] | null);
+    const pillar = firstRelation(item.pillar as Record<string, unknown> | Record<string, unknown>[] | null);
+    const source = firstRelation(item.source as Record<string, unknown> | Record<string, unknown>[] | null);
+    const metadata = metadataRecord(item.metadata);
+    const detectedAt = String(item.detected_at ?? new Date().toISOString());
+    const eventDate = item.event_date ? String(item.event_date) + "T00:00:00.000Z" : null;
+    const trustLevel = String(source?.trust_level ?? "").toLowerCase();
 
-  console.info("[RivalMapPerf] developments-query", JSON.stringify({
+    return {
+      id: String(item.id),
+      company_id: String(competitor?.external_reference ?? competitor?.slug ?? item.competitor_id ?? ""),
+      company_name: String(
+        competitor?.name ??
+        metadataText(metadata, "company_name") ??
+        metadataText(metadata, "competitor_name") ??
+        "Unknown competitor"
+      ),
+      category: String(item.category ?? pillar?.code ?? item.item_type ?? "General"),
+      event_type: String(item.item_type ?? "intelligence_item"),
+      title: String(item.title ?? "Untitled intelligence item"),
+      summary: String(item.summary ?? ""),
+      published_at: String(item.source_published_at ?? eventDate ?? detectedAt),
+      geography: item.geography == null ? null : String(item.geography),
+      business_line: item.business_line == null ? null : String(item.business_line),
+      source_title: String(item.source_title ?? source?.source_name ?? "Workspace intelligence"),
+      source_url: String(item.source_url ?? source?.source_url ?? ""),
+      source_type: String(source?.source_type ?? metadataText(metadata, "source_type") ?? "workspace"),
+      source_reliability: trustLevel === "high" ? 1 : trustLevel === "medium" ? 0.75 : trustLevel === "low" ? 0.5 : 0,
+      confidence: Number(item.confidence ?? 0),
+      importance: importanceFromSeverity(item.severity),
+      why_it_matters: item.why_it_matters == null ? null : String(item.why_it_matters),
+      details: (item.metadata ?? {}) as DevelopmentRow["details"],
+      created_at: detectedAt,
+      source_engine: String(metadataText(metadata, "source_engine") ?? source?.source_type ?? "workspace"),
+    } satisfies DevelopmentRow;
+  });
+
+  console.info("[RivalMapPerf] intelligence-items-query", JSON.stringify({
     durationMs: Math.round((performance.now() - queryStartedAt) * 100) / 100,
-    organizationCompanyKeyCount: identifiers.length,
-    detectedRows: detectedRows.length,
-    publishedRows: publishedRows.length,
-    deduplicatedRows: developments.length,
+    organizationId,
+    rowCount: developments.length,
   }));
 
   return developments;
@@ -133,7 +185,7 @@ export async function fetchDashboardDataForOrganization(
   const competitorsStartedAt = performance.now();
   const { data: competitorData, error: competitorError } = await supabase
     .from("competitors")
-    .select(COMPETITOR_COLUMNS)
+    .select("id, slug, name, domain, description, is_primary, is_tracked, core_services, key_markets, external_reference")
     .eq("organization_id", organizationId)
     .order("is_primary", { ascending: false })
     .order("name", { ascending: true });
@@ -142,18 +194,27 @@ export async function fetchDashboardDataForOrganization(
     throw new Error("Could not load workspace competitors: " + competitorError.message);
   }
 
-  const competitors = (competitorData ?? []) as unknown as DashboardCompetitorRow[];
+  // Keep the existing DashboardClient view model while adapting the current
+  // Lifestyle schema. Financial/headcount metrics remain null unless sourced.
+  const competitors = ((competitorData ?? []) as Array<Record<string, unknown>>).map((row) => ({
+    id: String(row.id ?? ""),
+    slug: String(row.slug ?? ""),
+    name: String(row.name ?? ""),
+    domain: String(row.domain ?? ""),
+    description: row.description == null ? null : String(row.description),
+    revenue: null,
+    employees: null,
+    growth: null,
+    core_business: Array.isArray(row.core_services) ? row.core_services.filter((item): item is string => typeof item === "string") : [],
+    key_markets: Array.isArray(row.key_markets) ? row.key_markets.filter((item): item is string => typeof item === "string") : [],
+    is_primary: Boolean(row.is_primary),
+    is_tracked: row.is_tracked !== false,
+    external_id: row.external_reference == null ? null : String(row.external_reference),
+  })) as unknown as DashboardCompetitorRow[];
   const competitorQueryMs = performance.now() - competitorsStartedAt;
 
-  const companyIdentifiers = competitors.flatMap((competitor) => [
-    competitor.id,
-    competitor.external_id ?? "",
-    competitor.slug,
-    competitor.name,
-  ]);
-
   const developmentsStartedAt = performance.now();
-  const developments = await fetchAllDevelopments(supabase, companyIdentifiers);
+  const developments = await fetchAllDevelopments(supabase, organizationId);
   const developmentsQueryMs = performance.now() - developmentsStartedAt;
   const pillarCounts = await getTicPillarCounts(
     supabase,

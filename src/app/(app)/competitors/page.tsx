@@ -7,7 +7,7 @@ import CompetitorFilters, { CompetitorFilterState } from "@/components/competito
 import CompetitorTable from "@/components/competitors/CompetitorTable";
 import AddCompetitorDialog from "@/components/competitors/AddCompetitorDialog";
 import EditCompetitorDialog from "@/components/competitors/EditCompetitorDialog";
-import type { Competitor, CreateCompetitorInput, UpdateCompetitorInput } from "@/lib/competitors/types";
+import type { Competitor, CreateCompetitorInput, UntrackableCompetitor, UpdateCompetitorInput } from "@/lib/competitors/types";
 import { normalizeScrapingUrls } from "@/lib/competitors/mapper";
 import {
   addCompetitorToSupabase,
@@ -117,8 +117,13 @@ export default function CompetitorsPage() {
     }
   };
 
-  const handleAdd = async (input: CreateCompetitorInput) => {
+  const handleAdd = async (input: CreateCompetitorInput | UntrackableCompetitor) => {
     setActionFeedback(null);
+    if (!("domain" in input) || !input.domain.trim()) {
+      setShowAddDialog(false);
+      setActionFeedback(`${input.name} has no verified website domain yet. Use Add Provider → New to enter its official site before tracking it.`);
+      return;
+    }
     const result = await addCompetitorToSupabase({
       name: input.name,
       domain: input.domain,

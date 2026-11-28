@@ -40,7 +40,7 @@ export default function ProfileOnboardingForm({
       ? initialGender as Gender
       : "prefer_not_to_say",
   );
-  const [theme, setTheme] = useState<WorkspaceThemeId>("ocean");
+  const [theme, setTheme] = useState<WorkspaceThemeId>("executive-light");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

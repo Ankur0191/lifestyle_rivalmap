@@ -275,7 +275,7 @@ export default function WorkspaceSettingsPage() {
             icon={Palette}
             eyebrow="Appearance"
             title="Choose a workspace theme"
-            description="All four options are light themes. Selecting a theme previews it immediately; saving applies it across the workspace."
+            description="Choose the light or dark appearance that suits your workflow. Selecting a theme previews it immediately; saving applies it across the workspace."
           />
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {WORKSPACE_THEMES.map((theme) => {

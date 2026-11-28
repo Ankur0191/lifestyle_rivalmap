@@ -183,7 +183,9 @@ export async function fetchDashboardDataForOrganization(
   const clientInitMs = performance.now() - clientStartedAt;
 
   const competitorsStartedAt = performance.now();
-  const { data: competitorData, error: competitorError } = await supabase
+  // The generated Database type is older than the deployed provider columns.
+  const database = supabase as unknown as SupabaseClient;
+  const { data: competitorData, error: competitorError } = await database
     .from("competitors")
     .select("id, slug, name, domain, description, is_primary, is_tracked, core_services, key_markets, external_reference")
     .eq("organization_id", organizationId)

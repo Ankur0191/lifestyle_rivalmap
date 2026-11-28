@@ -74,7 +74,7 @@ function buildCompanyLookups(competitors: PillarCompetitor[], rows: DbRow[]) {
   rows.forEach((company) => {
     const id = text(company.id);
     const slug = text(company.slug);
-    const externalId = text(company.external_id);
+    const externalId = text(company.external_reference || company.external_id);
     const name = text(company.name);
     const current = competitors.find((item) => item.id === id);
     if (current) {
@@ -200,7 +200,7 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     .eq("organization_id", organizationId)
     .order("name", { ascending: true })
     .limit(200);
-  if (competitorError) throw new Error("Could not load TIC competitors: " + competitorError.message);
+  if (competitorError) throw new Error("Could not load workspace providers: " + competitorError.message);
 
   const companies = (competitorRows || []) as DbRow[];
   const competitors: PillarCompetitor[] = companies.map((row) => ({
@@ -213,13 +213,13 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     description: nullableText(row.description),
     revenue: nullableText(row.revenue),
     employees: nullableText(row.employees),
-    coreBusiness: Array.isArray(row.core_business) ? row.core_business.map(text).filter(Boolean) : [],
+    coreBusiness: Array.isArray(row.core_services ?? row.core_business) ? (row.core_services ?? row.core_business).map(text).filter(Boolean) : [],
     keyMarkets: Array.isArray(row.key_markets) ? row.key_markets.map(text).filter(Boolean) : [],
     isPrimary: Boolean(row.is_primary),
     isTracked: Boolean(row.is_tracked),
   }));
   const ids = companies.map((row) => text(row.id)).filter(Boolean);
-  const companyKeys = [...new Set(companies.flatMap((row) => [row.id, row.external_id, row.slug, row.name]).map(text).filter(Boolean))];
+  const companyKeys = [...new Set(companies.flatMap((row) => [row.id, row.external_reference, row.external_id, row.slug, row.name]).map(text).filter(Boolean))];
   const lookups = buildCompanyLookups(competitors, companies);
 
   const queryOrg = async (table: string, orderBy = "created_at", limit = 1000): Promise<DbRow[]> => {
@@ -254,12 +254,29 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
   };
 
   let records: PillarRecord[] = [];
-  let coverageNote = "Records are drawn from the TIC workspace and retain their original source and verification state.";
+  let coverageNote = "Records are drawn from this Lifestyle workspace and retain their original source and verification state.";
 
   const add = (rows: DbRow[], table: string, recordType?: string, section?: string) => {
     records.push(...rows.map((row) => mapRow(row, table, lookups, { recordType, section })));
   };
-  const loadDevelopments = async () => queryCompanyKeys("developments", "created_at", 1000);
+  const loadDevelopments = async (): Promise<DbRow[]> => {
+    const { data, error } = await supabase
+      .from("intelligence_items")
+      .select("id, organization_id, competitor_id, title, summary, item_type, category, severity, confidence, source_title, source_url, source_published_at, detected_at, event_date, geography, business_line, function_area, why_it_matters, metadata")
+      .eq("organization_id", organizationId)
+      .order("detected_at", { ascending: false })
+      .limit(1000);
+    if (error) throw new Error("Could not load workspace intelligence items: " + error.message);
+    return ((data || []) as DbRow[]).map((row) => ({
+      ...row,
+      company_id: row.competitor_id,
+      company_name: "",
+      event_type: row.item_type,
+      published_at: row.source_published_at || (row.event_date ? String(row.event_date) + "T00:00:00.000Z" : row.detected_at),
+      created_at: row.detected_at,
+      source_type: row.item_type,
+    }));
+  };
   const loadNewsEvents = async () => {
     const events = await queryCompanyKeys("news_events", "created_at", 1000);
     const articleIds = [...new Set(events.map((row) => text(row.article_id)).filter(Boolean))];
@@ -294,7 +311,7 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
 
   if (slug === "business-description") {
     loadCompetitorProfiles();
-    coverageNote = "Company profiles are sourced from the TIC competitors registry. Profile completeness varies by company.";
+    coverageNote = "Provider profiles are sourced from this workspace registry. Profile completeness varies by company.";
   } else if (slug === "financial-intelligence") {
     const [sources, facts, segments, guidance, commentary, signals] = await Promise.all([
       queryCompetitors("financial_sources", "created_at"),
@@ -392,7 +409,7 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     loadCompetitorProfiles();
     add(developments, "developments", "Competitive development", "news");
     add(events, "news_events", "Competitive news event", "news");
-    coverageNote = "Market coverage combines tracked TIC competitor profiles and developments matched to this workspace's competitor identifiers.";
+    coverageNote = "Market coverage combines tracked provider profiles and developments matched to this workspace's company identifiers.";
   }
 
   const sortedRecords = sortNewest(records);
@@ -512,7 +529,7 @@ export async function getTicPillarCounts(
   counts["governance-intelligence"] = governanceCount;
   counts["commercial-intelligence"] = opportunities + opportunityEvidence + commercialDevelopments;
   counts["digital-social-intelligence"] = socialProfiles + socialPosts + socialSnapshots;
-  // TIC has opportunity leads, but no populated confirmed-client relationship table.
+  // This workspace has opportunity leads, but no populated confirmed-client relationship table.
   counts["business-clients-intelligence"] = opportunities + opportunityEvidence;
   counts["threat-predictive-ai"] = regulatoryCount + operationalNotifications;
   counts["corporate-intelligence"] = competitors.length + governanceCount + corporateDevelopments;

@@ -2,7 +2,7 @@
 
 import { createServiceRoleClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow } from "@/lib/supabase/types";
+import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow, IndustrialFacilityRow, IndustrialEquipmentInventoryRow } from "@/lib/supabase/types";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import { updateTag } from "next/cache";
 import { getTenantContext } from "@/lib/tenant/getTenantContext";
@@ -285,6 +285,46 @@ export async function refreshDashboardData() {
   const data = await fetchDashboardDataForOrganization(tenant.id);
   updateTag(getDashboardDataCacheTag(tenant.id));
   return data;
+}
+
+export async function fetchPillarIntelligenceData() {
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
+  }
+
+  const supabase = await createServiceRoleClient();
+  const organizationId = tenant.id;
+  const [findingsResult, facilitiesResult, equipmentResult] = await Promise.all([
+    supabase
+      .from("technology_intelligence_findings")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("observed_at", { ascending: false })
+      .limit(2000),
+    supabase
+      .from("industrial_facilities")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("last_seen_at", { ascending: false })
+      .limit(2000),
+    supabase
+      .from("industrial_equipment_inventory")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("last_seen_at", { ascending: false })
+      .limit(2000),
+  ]);
+
+  if (findingsResult.error) throw new Error(findingsResult.error.message);
+  if (facilitiesResult.error) throw new Error(facilitiesResult.error.message);
+  if (equipmentResult.error) throw new Error(equipmentResult.error.message);
+
+  return {
+    findings: (findingsResult.data ?? []) as TechnologyIntelligenceFindingRow[],
+    facilities: (facilitiesResult.data ?? []) as IndustrialFacilityRow[],
+    equipment: (equipmentResult.data ?? []) as IndustrialEquipmentInventoryRow[],
+  };
 }
 
 export type CompetitorSocialData = {

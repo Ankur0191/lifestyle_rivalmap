@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 
 type Row = Record<string, any>;
 
@@ -120,7 +120,7 @@ function mergePeople(rows: GovernancePerson[]): GovernancePerson[] {
 }
 
 export async function getGovernanceDirectoryData(organizationId: string): Promise<GovernanceDirectoryData> {
-  const supabase = await createServiceRoleClient() as any;
+  const supabase = await createServerSupabaseClient() as any;
   const [companyResult, boardResult, executiveResult, shareholderResult] = await Promise.all([
     supabase.from("competitors")
       .select("id,name,slug,domain,website,logo_url,is_primary,is_tracked")

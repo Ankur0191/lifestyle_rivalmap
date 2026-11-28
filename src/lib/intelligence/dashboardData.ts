@@ -1,13 +1,10 @@
 import "server-only";
 
-import { unstable_cache } from "next/cache";
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CompetitorRow, DevelopmentRow } from "@/lib/supabase/types";
 import { getTicPillarCounts } from "@/lib/intelligence/pillarWorkspace";
 import type { PillarCountMap } from "@/lib/intelligence/ticPillars";
-
-const DASHBOARD_DATA_CACHE_SECONDS = 45;
 
 export type DashboardCompetitorRow = Pick<
   CompetitorRow,
@@ -83,7 +80,7 @@ function importanceFromSeverity(value: unknown): number {
  * organization_id, so every read is explicitly tenant-scoped.
  */
 export async function fetchAllDevelopments(
-  supabase: Awaited<ReturnType<typeof createServiceRoleClient>>,
+  supabase: SupabaseClient,
   organizationId: string,
 ): Promise<DevelopmentRow[]> {
   const queryStartedAt = performance.now();
@@ -179,7 +176,9 @@ export async function fetchDashboardDataForOrganization(
 ): Promise<DashboardDataResult> {
   const totalStartedAt = performance.now();
   const clientStartedAt = performance.now();
-  const supabase = await createServiceRoleClient();
+  // Use the signed-in member JWT: this workspace intentionally has no service-role key in Vercel.
+  // Postgres RLS remains the authority for every row returned by these queries.
+  const supabase = await createServerSupabaseClient() as unknown as SupabaseClient;
   const clientInitMs = performance.now() - clientStartedAt;
 
   const competitorsStartedAt = performance.now();
@@ -251,22 +250,15 @@ export async function fetchDashboardDataForOrganization(
 }
 
 /**
- * Cache key and tag both include the validated organization ID. The cached
- * function receives no headers/cookies and can never infer a tenant itself.
- * A short TTL keeps navigation fast while the client refresh action revalidates
- * stale data in the background.
+ * Backward-compatible entry point for the Server Component page.
+ *
+ * Dashboard reads are deliberately not wrapped in unstable_cache: they use the
+ * active member's cookie-backed Supabase client, and a shared cache must never
+ * reuse one member's authorization context for another request. The short-lived
+ * cache used by older service-role code is not appropriate for this RLS model.
  */
 export async function getCachedDashboardDataForOrganization(
   organizationId: string,
 ): Promise<DashboardDataResult> {
-  const loadForOrganization = unstable_cache(
-    async () => fetchDashboardDataForOrganization(organizationId),
-    ["rivalmap-command-centre-initial-v1", organizationId],
-    {
-      revalidate: DASHBOARD_DATA_CACHE_SECONDS,
-      tags: [getDashboardDataCacheTag(organizationId)],
-    },
-  );
-
-  return loadForOrganization();
+  return fetchDashboardDataForOrganization(organizationId);
 }

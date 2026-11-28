@@ -1,12 +1,11 @@
 "use server";
 
-import { createServiceRoleClient, createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow, IndustrialFacilityRow, IndustrialEquipmentInventoryRow } from "@/lib/supabase/types";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
-import { updateTag } from "next/cache";
 import { getTenantContext } from "@/lib/tenant/getTenantContext";
-import { fetchDashboardDataForOrganization, getDashboardDataCacheTag } from "@/lib/intelligence/dashboardData";
+import { fetchDashboardDataForOrganization } from "@/lib/intelligence/dashboardData";
 
 // These server actions use the Service Role key only after verifying the signed-in
 // member's workspace, and every read is explicitly scoped to that organization.
@@ -16,7 +15,7 @@ export async function fetchAllHiringJobs() {
   if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
     throw new Error("You do not have access to the active workspace.");
   }
-  const supabase = await createServiceRoleClient();
+  const supabase = await createServerSupabaseClient() as unknown as SupabaseClient;
   const { data, error } = await supabase
     .from("hiring_jobs")
     .select("*")
@@ -35,7 +34,7 @@ export async function fetchAllTechnologyData() {
     throw new Error("You do not have access to the active workspace.");
   }
 
-  const supabase = await createServiceRoleClient();
+  const supabase = await createServerSupabaseClient() as unknown as SupabaseClient;
   const organizationId = tenant.id;
 
   const [
@@ -288,7 +287,6 @@ export async function refreshDashboardData() {
   }
 
   const data = await fetchDashboardDataForOrganization(tenant.id);
-  updateTag(getDashboardDataCacheTag(tenant.id));
   return data;
 }
 
@@ -298,7 +296,7 @@ export async function fetchPillarIntelligenceData() {
     throw new Error("You do not have access to the active workspace.");
   }
 
-  const supabase = await createServiceRoleClient();
+  const supabase = await createServerSupabaseClient() as unknown as SupabaseClient;
   const organizationId = tenant.id;
   const [findingsResult, facilitiesResult, equipmentResult] = await Promise.all([
     supabase
@@ -347,7 +345,7 @@ export async function fetchCompetitorSocialData(competitorId: string): Promise<C
     throw new Error("A valid competitor ID is required.");
   }
 
-  const supabase = await createServiceRoleClient() as any;
+  const supabase = await createServerSupabaseClient() as unknown as SupabaseClient;
   const [competitorResult, profilesResult, postsResult] = await Promise.all([
     supabase.from("competitors").select("id")
       .eq("organization_id", tenant.id).eq("id", competitorId).maybeSingle(),

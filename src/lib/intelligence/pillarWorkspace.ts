@@ -1,6 +1,6 @@
 import "server-only";
 
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient } from "@/lib/supabase/server";
 import { EMPTY_PILLAR_COUNTS, type PillarCountMap, type TicPillarSlug, getDevelopmentSection } from "@/lib/intelligence/ticPillars";
 
 type DbRow = Record<string, any>;
@@ -193,7 +193,7 @@ function sortNewest(records: PillarRecord[]): PillarRecord[] {
 }
 
 export async function getPillarWorkspaceData(organizationId: string, slug: string): Promise<PillarWorkspaceData> {
-  const supabase = await createServiceRoleClient() as any;
+  const supabase = await createServerSupabaseClient() as any;
   const { data: competitorRows, error: competitorError } = await supabase
     .from("competitors")
     .select("*")

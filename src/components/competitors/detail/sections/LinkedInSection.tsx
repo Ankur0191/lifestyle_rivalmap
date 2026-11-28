@@ -133,7 +133,7 @@ export default function LinkedInSection({ competitorId, competitorName, organiza
           <div className="rounded-xl border border-slate-200 bg-white p-4">
             <div className="flex items-center justify-between text-slate-400">
               <span className="text-[10px] font-extrabold uppercase tracking-[0.14em]">New in 30 days</span>
-              <Sparkles className="h-4 w-4 text-violet-500" />
+              <Sparkles className="h-4 w-4 text-blue-500" />
             </div>
             <p className="mt-2 text-2xl font-black tabular-nums text-slate-900">{newThisMonth}</p>
             <p className="mt-1 text-xs text-slate-500">First observed in the last month</p>
@@ -195,7 +195,7 @@ export default function LinkedInSection({ competitorId, competitorName, organiza
                   <div className="mt-3 flex flex-wrap gap-2">
                     {job.location && <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-1 text-[10px] font-semibold text-slate-600"><MapPin className="h-3 w-3" />{job.location}</span>}
                     {job.workArrangement && <span className="rounded-md bg-sky-50 px-2 py-1 text-[10px] font-bold text-sky-700">{job.workArrangement.replaceAll("_", " ")}</span>}
-                    {job.employmentType && <span className="rounded-md bg-violet-50 px-2 py-1 text-[10px] font-bold text-violet-700">{job.employmentType.replaceAll("_", " ")}</span>}
+                    {job.employmentType && <span className="rounded-md bg-blue-50 px-2 py-1 text-[10px] font-bold text-blue-700">{job.employmentType.replaceAll("_", " ")}</span>}
                   </div>
                   <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-3">
                     <span className="text-[10px] text-slate-400">First seen {formatDate(job.firstSeenAt)}</span>

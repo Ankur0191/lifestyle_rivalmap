@@ -18,6 +18,7 @@ import FinancialsSection from "./sections/FinancialsSection";
 import HiringSection from "./sections/HiringSection";
 import TechnologySection from "./sections/TechnologySection";
 import LinkedInSection from "./sections/LinkedInSection";
+import SocialIntelligenceSection from "./sections/SocialIntelligenceSection";
 import type { IntelligenceSignal } from "@/lib/types";
 import { formatPublishedDate, isVerifiedPublicationDateSource } from "@/lib/dateFormat";
 
@@ -25,19 +26,7 @@ import DelegateDialog from "./collaboration/DelegateDialog";
 import ChatDrawer from "./collaboration/ChatDrawer";
 import CommentsDrawer from "./collaboration/CommentsDrawer";
 
-const SECTION_IDS = ["overview", "governance", "news", "ma", "linkedin", "hiring", "technology", "expansion", "financials", "reports"];
-const SECTION_LABELS: Record<string, string> = {
-  overview: "Overview",
-  governance: "Governance",
-  news: "News & Intelligence",
-  ma: "M&A",
-  linkedin: "LinkedIn Intelligence",
-  hiring: "Hiring Intelligence",
-  technology: "Technology Stack",
-  expansion: "Expansion",
-  financials: "Financials",
-  reports: "Reports",
-};
+const SECTION_IDS = ["overview", "governance", "news", "ma", "linkedin", "social", "hiring", "technology", "expansion", "financials", "reports"];
 
 type DialogState = { open: boolean; section: string };
 type DrawerState = { open: boolean; section: string; itemId?: string };
@@ -51,6 +40,9 @@ type Props = {
 export default function CompetitorDetailClient({ competitor, initialIntelligence, organizationId }: Props) {
   const [intelligence, setIntelligence] = useState<CompetitorIntelligence>(initialIntelligence);
   const [activeSection, setActiveSection] = useState("overview");
+  const [requestedSection, setRequestedSection] = useState<string | null>(null);
+  const [selectedDevelopmentId, setSelectedDevelopmentId] = useState<string | null>(null);
+  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
 
   const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(SECTION_IDS.map(id => [id, true]))
@@ -76,6 +68,24 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
       // keep existing data
     }
   }, [competitor.id]);
+
+  // Deep links from a pillar workspace can open the exact company section and record.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const section = params.get("section") || params.get("pillar");
+    const developmentId = params.get("development");
+    const recordId = params.get("record");
+    if (section && SECTION_IDS.includes(section)) {
+      setRequestedSection(section);
+      setActiveSection(section);
+      setOpenSections((previous) => ({ ...previous, [section]: true }));
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }));
+    }
+    if (developmentId) setSelectedDevelopmentId(developmentId);
+    if (recordId) setSelectedRecordId(recordId);
+  }, []);
 
   // Scroll-spy
   useEffect(() => {
@@ -140,9 +150,22 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
         s.category?.toLowerCase().includes("news")
       );
 
-  const maSignals = safeSignals.filter(s =>
-    s.pillar?.toLowerCase().includes("m&a") || s.type === "M&A" || s.type === "Acquisition"
-  );
+  const selectedDevelopmentSignal = selectedDevelopmentId
+    ? safeSignals.find((signal) => signal.id === selectedDevelopmentId)
+    : undefined;
+
+  const isMaSignal = (signal: IntelligenceSignal) =>
+    /m&a|acquisition|divest|merger|buyout/i.test([signal.pillar, signal.type, signal.category, signal.title].filter(Boolean).join(" "));
+  const maSignals = [
+    ...safeSignals.filter(isMaSignal),
+    ...newsSignals.filter((signal) => isMaSignal(signal) && !safeSignals.some((existing) => existing.id === signal.id)),
+  ];
+  const resolvedMaSignals = selectedDevelopmentSignal && requestedSection === "ma"
+    ? [selectedDevelopmentSignal, ...maSignals.filter((signal) => signal.id !== selectedDevelopmentSignal.id)]
+    : maSignals;
+  const resolvedNewsSignals = selectedDevelopmentSignal && requestedSection === "news"
+    ? [selectedDevelopmentSignal, ...newsSignals.filter((signal) => signal.id !== selectedDevelopmentSignal.id)]
+    : newsSignals;
   const expansionSignals = safeSignals.filter(s =>
     s.pillar?.toLowerCase().includes("expan") ||
     s.pillar?.toLowerCase().includes("geo") ||
@@ -213,7 +236,8 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
             <GenericSection
               id="news"
               label="News & Intelligence"
-              signals={newsSignals}
+              signals={resolvedNewsSignals}
+              selectedItemId={requestedSection === "news" ? selectedDevelopmentId : null}
               pillarFilter="news"
               configured={intelligence.sectionStatus.news !== "not_configured"}
               isMock={intelligence.isMock && newsSignals.length > 0}
@@ -227,7 +251,8 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
             <GenericSection
               id="ma"
               label="M&A"
-              signals={maSignals}
+              signals={resolvedMaSignals}
+              selectedItemId={requestedSection === "ma" ? selectedDevelopmentId : null}
               pillarFilter="m&a"
               configured={safeSignals.length > 0}
               isMock={intelligence.isMock}
@@ -243,6 +268,16 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
               competitorName={competitor.name}
               organizationId={organizationId}
               sourceUrl={competitor.scrapingUrls?.linkedin?.jobsUrl ?? competitor.scrapingUrls?.linkedin?.companyUrl}
+            />
+          </CompetitorDetailSectionBoundary>
+        </SectionWrapper>
+
+        <SectionWrapper {...sectionProps("social", "Digital & Social Intelligence")}>
+          <CompetitorDetailSectionBoundary section="Digital and social intelligence">
+            <SocialIntelligenceSection
+              competitorId={competitor.id}
+              competitorName={competitor.name}
+              selectedRecordId={selectedRecordId}
             />
           </CompetitorDetailSectionBoundary>
         </SectionWrapper>
@@ -313,7 +348,6 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
           competitorId={competitor.id}
           competitorName={competitor.name}
           sectionType={delegateDialog.section}
-          sourceLabel={(SECTION_LABELS[delegateDialog.section] ?? delegateDialog.section) + " · " + competitor.name}
           onClose={() => setDelegateDialog({ open: false, section: "" })}
         />
       )}

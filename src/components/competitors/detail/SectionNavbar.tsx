@@ -8,6 +8,7 @@ const SECTIONS = [
   { id: "news", label: "News" },
   { id: "ma", label: "M&A" },
   { id: "linkedin", label: "LinkedIn" },
+  { id: "social", label: "Social" },
   { id: "hiring", label: "Hiring" },
   { id: "expansion", label: "Expansion" },
   { id: "financials", label: "Financials" },
@@ -37,14 +38,14 @@ export default function SectionNavbar({ activeSection }: Props) {
             aria-current={activeSection === section.id ? "location" : undefined}
             className={cn(
               "relative inline-flex h-full shrink-0 items-center px-3 text-[12px] font-semibold whitespace-nowrap transition-colors sm:px-4 sm:text-[13px]",
-              activeSection === section.id ? "text-violet-700" : "text-slate-500 hover:text-slate-900",
+              activeSection === section.id ? "text-blue-700" : "text-slate-500 hover:text-slate-900",
             )}
           >
             {section.label}
             <span
               className={cn(
                 "absolute inset-x-3 bottom-0 h-[2px] rounded-t-full transition-colors sm:inset-x-4",
-                activeSection === section.id ? "bg-violet-600" : "bg-transparent",
+                activeSection === section.id ? "bg-blue-600" : "bg-transparent",
               )}
             />
           </button>

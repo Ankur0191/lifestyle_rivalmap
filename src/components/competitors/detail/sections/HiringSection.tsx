@@ -128,7 +128,7 @@ export default function HiringSection({ competitorId, competitorName, organizati
               Showing last available records. <button type="button" onClick={() => void reload()} className="underline underline-offset-2">Retry refresh</button>
             </span>
           )}
-          {refreshing && !error && <Activity className="h-3.5 w-3.5 animate-pulse text-violet-500" />}
+          {refreshing && !error && <Activity className="h-3.5 w-3.5 animate-pulse text-blue-500" />}
         </div>
       )}
       {/* Stats row */}

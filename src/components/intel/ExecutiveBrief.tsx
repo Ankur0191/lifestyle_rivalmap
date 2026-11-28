@@ -192,13 +192,13 @@ function SignalTrendChart({
               type="button"
               aria-pressed={dateBasis === "detected"}
               onClick={() => onDateBasisChange("detected")}
-              className={`rounded-md px-2.5 py-1.5 text-[10px] font-extrabold transition ${dateBasis === "detected" ? "bg-white text-violet-700 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-800"}`}
+              className={`rounded-md px-2.5 py-1.5 text-[10px] font-extrabold transition ${dateBasis === "detected" ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-800"}`}
             >Detected</button>
             <button
               type="button"
               aria-pressed={dateBasis === "event"}
               onClick={() => onDateBasisChange("event")}
-              className={`rounded-md px-2.5 py-1.5 text-[10px] font-extrabold transition ${dateBasis === "event" ? "bg-white text-violet-700 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-800"}`}
+              className={`rounded-md px-2.5 py-1.5 text-[10px] font-extrabold transition ${dateBasis === "event" ? "bg-white text-blue-700 shadow-sm ring-1 ring-slate-200" : "text-slate-500 hover:text-slate-800"}`}
             >Event date</button>
           </div>
           <span className="rounded-lg bg-slate-50 px-2.5 py-1.5 text-[10px] font-bold text-slate-500">
@@ -252,7 +252,7 @@ function SignalTrendChart({
                 <title>{`${point.label}: ${point.count} signals — click to filter`}</title>
                 <circle cx={point.x} cy={point.y} r="9" fill="#10B981" fillOpacity="0.08" />
                 <circle cx={point.x} cy={point.y} r="4" fill="#FFFFFF" stroke="#059669" strokeWidth="2" />
-                <circle cx={point.x} cy={point.y} r="8" fill="transparent" stroke="transparent" className="focus:stroke-violet-500" />
+                <circle cx={point.x} cy={point.y} r="8" fill="transparent" stroke="transparent" className="focus:stroke-blue-500" />
               </g>
             ))}
             {points.filter((_, index) => index === 0 || index === points.length - 1 || index === Math.floor(points.length / 2)).map((point, index) => (
@@ -270,11 +270,11 @@ function SignalTrendChart({
             <p className="mt-1 text-[10px] font-semibold text-slate-500">{peak?.label ?? "No date data"}</p>
             <p className="mt-1 text-[9px] font-bold text-emerald-700">Filter this window</p>
           </button>
-          <button type="button" onClick={onShowExplorer} title="Jump to the interactive intelligence tree" className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-left transition hover:border-violet-200 hover:bg-violet-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300">
-            <div className="flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-400"><Building2 className="h-3 w-3 text-violet-600" /> Active firms <ArrowUpRight className="ml-auto h-3 w-3" /></div>
+          <button type="button" onClick={onShowExplorer} title="Jump to the interactive intelligence tree" className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-left transition hover:border-blue-200 hover:bg-blue-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300">
+            <div className="flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-400"><Building2 className="h-3 w-3 text-blue-600" /> Active firms <ArrowUpRight className="ml-auto h-3 w-3" /></div>
             <p className="mt-2 text-xl font-black leading-none tabular-nums text-slate-900">{new Set(signals.map((signal) => signal.company.name)).size}</p>
             <p className="mt-1 text-[10px] font-semibold text-slate-500">With matching signals</p>
-            <p className="mt-1 text-[9px] font-bold text-violet-700">{topCompany ? `Top: ${topCompany[0]}` : "Explore firms"}</p>
+            <p className="mt-1 text-[9px] font-bold text-blue-700">{topCompany ? `Top: ${topCompany[0]}` : "Explore firms"}</p>
           </button>
           <button type="button" onClick={() => latest && onSelectDateRange?.(dateInputValue(latest), dateInputValue(latest))} disabled={!latest} title="Filter to the latest signal date" className="rounded-xl border border-slate-100 bg-slate-50/80 p-3 text-left transition hover:border-sky-200 hover:bg-sky-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-300 disabled:cursor-default">
             <div className="flex items-center gap-1.5 text-[9px] font-extrabold uppercase tracking-[0.12em] text-slate-400"><CalendarClock className="h-3 w-3 text-sky-600" /> Most recent <ArrowUpRight className="ml-auto h-3 w-3" /></div>
@@ -332,14 +332,14 @@ function DetailDrawer({ signal, dateBasis, onClose, onSelectSignal, onSelectComp
             <p className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-400">What happened</p>
             <p className="mt-1.5 text-sm leading-6 text-slate-700">{signal.summary || "No summary was provided for this signal."}</p>
           </div>
-          {signal.whyItMatters && <div className="rounded-xl border border-violet-100 bg-violet-50/70 p-4"><p className="text-[10px] font-black uppercase tracking-[0.14em] text-violet-700">Why it matters</p><p className="mt-1.5 text-sm leading-6 text-slate-700">{signal.whyItMatters}</p></div>}
+          {signal.whyItMatters && <div className="rounded-xl border border-blue-100 bg-blue-50/70 p-4"><p className="text-[10px] font-black uppercase tracking-[0.14em] text-blue-700">Why it matters</p><p className="mt-1.5 text-sm leading-6 text-slate-700">{signal.whyItMatters}</p></div>}
           {signal.source?.name && <p className="text-[11px] font-semibold text-slate-500">Source: {signal.source.name}</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-4 sm:px-6">
           <button type="button" onClick={() => { onSelectSignal?.(themeOf(signal)); onClose(); }} className="inline-flex items-center gap-2 rounded-lg bg-slate-900 px-3.5 py-2.5 text-xs font-extrabold text-white transition hover:bg-slate-700">Explore this theme <ArrowUpRight className="h-3.5 w-3.5" /></button>
           <button type="button" onClick={() => { onSelectCompetitor?.(signal.company.name, themeOf(signal)); onClose(); }} className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-extrabold text-slate-700 transition hover:bg-slate-100">Filter this company</button>
           {signal.source?.url && <a href={signal.source.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-extrabold text-slate-700 transition hover:bg-slate-100">Open source <ExternalLink className="h-3.5 w-3.5" /></a>}
-          <Link href={`/competitors/${signal.company.slug}`} className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-extrabold text-violet-700 hover:bg-violet-50">Full profile <ChevronRight className="h-3.5 w-3.5" /></Link>
+          <Link href={`/competitors/${signal.company.slug}`} className="ml-auto inline-flex items-center gap-1.5 rounded-lg px-3 py-2.5 text-xs font-extrabold text-blue-700 hover:bg-blue-50">Full profile <ChevronRight className="h-3.5 w-3.5" /></Link>
         </div>
       </section>
     </div>
@@ -485,19 +485,19 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
           <div className="flex items-start justify-between gap-3 border-b border-slate-100 px-5 py-4">
             <div>
               <div className="flex items-center gap-2">
-                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-50 text-violet-700"><Layers3 className="h-4 w-4" /></span>
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-50 text-blue-700"><Layers3 className="h-4 w-4" /></span>
                 <h3 className="text-sm font-extrabold tracking-tight text-slate-900">Signal mix</h3>
               </div>
               <p className="mt-1.5 pl-10 text-[11px] font-medium text-slate-500">Composition of the active intelligence set</p>
             </div>
-            <span className="rounded-lg bg-violet-50 px-2.5 py-1.5 text-[10px] font-black text-violet-700">{themeCounts.length} themes</span>
+            <span className="rounded-lg bg-blue-50 px-2.5 py-1.5 text-[10px] font-black text-blue-700">{themeCounts.length} themes</span>
           </div>
           <div className="space-y-3 px-5 py-4">
             {themeCounts.slice(0, 6).map(([theme, count]) => {
               const color = colorOf(theme);
               const share = Math.round((count / Math.max(1, intelligence.length)) * 100);
               return (
-                <button key={theme} type="button" onClick={() => onSelectSignal?.(theme)} className="group block w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300">
+                <button key={theme} type="button" onClick={() => onSelectSignal?.(theme)} className="group block w-full rounded-lg px-2 py-1.5 text-left transition hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300">
                   <span className="flex items-center justify-between gap-3">
                     <span className="flex min-w-0 items-center gap-2">
                       <span className="h-2.5 w-2.5 shrink-0 rounded-[3px]" style={{ backgroundColor: color.color }} />
@@ -511,7 +511,7 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
                 </button>
               );
             })}
-            {themeCounts.length > 6 && <button type="button" onClick={() => onSelectSignal?.("All Signals")} className="mt-1 flex w-full items-center justify-between rounded-lg border border-dashed border-slate-200 px-3 py-2 text-[10px] font-extrabold text-violet-700 transition hover:border-violet-200 hover:bg-violet-50">Explore all themes <ChevronRight className="h-3.5 w-3.5" /></button>}
+            {themeCounts.length > 6 && <button type="button" onClick={() => onSelectSignal?.("All Signals")} className="mt-1 flex w-full items-center justify-between rounded-lg border border-dashed border-slate-200 px-3 py-2 text-[10px] font-extrabold text-blue-700 transition hover:border-blue-200 hover:bg-blue-50">Explore all themes <ChevronRight className="h-3.5 w-3.5" /></button>}
           </div>
         </section>
       </div>
@@ -528,7 +528,7 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
               <p className="mt-1 text-[11px] font-medium text-slate-500">Browse theme → competitor → signal. Expand branches or open any finding for evidence and next actions.</p>
             </div>
           </div>
-          <label className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:max-w-sm focus-within:border-violet-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-violet-100">
+          <label className="flex w-full items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 sm:max-w-sm focus-within:border-blue-300 focus-within:bg-white focus-within:ring-2 focus-within:ring-blue-100">
             <Search className="h-4 w-4 shrink-0 text-slate-400" />
             <input
               value={treeQuery}
@@ -560,7 +560,7 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
                   const themeOpen = Boolean(expandedThemes[themeNode.theme] || treeQuery.trim());
                   return (
                     <div key={themeNode.theme} className="min-w-0">
-                      <div className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 transition ${themeOpen ? "border-violet-100 bg-violet-50/60" : "border-transparent hover:border-slate-100 hover:bg-slate-50"}`}>
+                      <div className={`flex items-center gap-2 rounded-xl border px-3 py-2.5 transition ${themeOpen ? "border-blue-100 bg-blue-50/60" : "border-transparent hover:border-slate-100 hover:bg-slate-50"}`}>
                         <button
                           type="button"
                           aria-expanded={themeOpen}
@@ -572,7 +572,7 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
                           <span className="truncate text-xs font-extrabold text-slate-800">{themeNode.theme}</span>
                           <span className="ml-auto rounded-md bg-white px-2 py-0.5 text-[10px] font-black tabular-nums text-slate-500">{themeNode.count}</span>
                         </button>
-                        <button type="button" onClick={() => onSelectSignal?.(themeNode.theme)} title={`Filter dashboard to ${themeNode.theme}`} className="rounded-lg p-1.5 text-violet-600 transition hover:bg-white hover:text-violet-800" aria-label={`Filter to ${themeNode.theme}`}><ArrowUpRight className="h-3.5 w-3.5" /></button>
+                        <button type="button" onClick={() => onSelectSignal?.(themeNode.theme)} title={`Filter dashboard to ${themeNode.theme}`} className="rounded-lg p-1.5 text-blue-600 transition hover:bg-white hover:text-blue-800" aria-label={`Filter to ${themeNode.theme}`}><ArrowUpRight className="h-3.5 w-3.5" /></button>
                       </div>
 
                       {themeOpen && (
@@ -594,7 +594,7 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
                                     <span className="truncate text-[11px] font-bold text-slate-700">{companyNode.name}</span>
                                     <span className="ml-auto text-[10px] font-black tabular-nums text-slate-400">{companyNode.signals.length}</span>
                                   </button>
-                                  <button type="button" onClick={() => onSelectCompetitor?.(companyNode.name)} title={`Filter dashboard to ${companyNode.name}`} className="rounded-md p-1.5 text-slate-400 transition hover:bg-violet-50 hover:text-violet-700" aria-label={`Filter to ${companyNode.name}`}><ArrowUpRight className="h-3 w-3" /></button>
+                                  <button type="button" onClick={() => onSelectCompetitor?.(companyNode.name)} title={`Filter dashboard to ${companyNode.name}`} className="rounded-md p-1.5 text-slate-400 transition hover:bg-blue-50 hover:text-blue-700" aria-label={`Filter to ${companyNode.name}`}><ArrowUpRight className="h-3 w-3" /></button>
                                 </div>
 
                                 {companyOpen && (
@@ -606,14 +606,14 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
                                           type="button"
                                           key={signal.id}
                                           onClick={() => setSelectedDevelopment(signal)}
-                                          className="group flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+                                          className="group flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left transition hover:bg-blue-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
                                         >
                                           <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full" style={{ backgroundColor: signalColor.color }} />
                                           <span className="min-w-0 flex-1">
-                                            <span className="block line-clamp-2 text-[11px] font-semibold leading-snug text-slate-700 group-hover:text-violet-800">{signal.title}</span>
+                                            <span className="block line-clamp-2 text-[11px] font-semibold leading-snug text-slate-700 group-hover:text-blue-800">{signal.title}</span>
                                             <span className="mt-1 block text-[9px] font-medium text-slate-400">{formatDate(signal.date)}{signal.geography ? ` · ${signal.geography}` : ""}</span>
                                           </span>
-                                          <ChevronRight className="mt-1 h-3 w-3 shrink-0 text-slate-300 group-hover:text-violet-600" />
+                                          <ChevronRight className="mt-1 h-3 w-3 shrink-0 text-slate-300 group-hover:text-blue-600" />
                                         </button>
                                       );
                                     })}
@@ -634,13 +634,13 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
 
           <aside className="bg-slate-50/50 p-4 sm:p-5">
             <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-violet-700 shadow-sm"><Layers3 className="h-3.5 w-3.5" /></span>
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-white text-blue-700 shadow-sm"><Layers3 className="h-3.5 w-3.5" /></span>
               <h4 className="text-xs font-extrabold text-slate-800">How to explore</h4>
             </div>
             <ol className="mt-3 space-y-3">
-              <li className="flex gap-2.5"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-violet-100 text-[10px] font-black text-violet-700">1</span><span className="text-[11px] leading-relaxed text-slate-600">Expand a theme to see which competitors are generating signals in that area.</span></li>
-              <li className="flex gap-2.5"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-violet-100 text-[10px] font-black text-violet-700">2</span><span className="text-[11px] leading-relaxed text-slate-600">Expand a competitor to browse its findings. Select a finding to open its context and source.</span></li>
-              <li className="flex gap-2.5"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-violet-100 text-[10px] font-black text-violet-700">3</span><span className="text-[11px] leading-relaxed text-slate-600">Use the arrow beside a node to filter the dashboard to that theme or company.</span></li>
+              <li className="flex gap-2.5"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-blue-100 text-[10px] font-black text-blue-700">1</span><span className="text-[11px] leading-relaxed text-slate-600">Expand a theme to see which competitors are generating signals in that area.</span></li>
+              <li className="flex gap-2.5"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-blue-100 text-[10px] font-black text-blue-700">2</span><span className="text-[11px] leading-relaxed text-slate-600">Expand a competitor to browse its findings. Select a finding to open its context and source.</span></li>
+              <li className="flex gap-2.5"><span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-blue-100 text-[10px] font-black text-blue-700">3</span><span className="text-[11px] leading-relaxed text-slate-600">Use the arrow beside a node to filter the dashboard to that theme or company.</span></li>
             </ol>
             <div className="mt-4 rounded-xl border border-slate-200 bg-white p-3">
               <p className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">Current timeline</p>
@@ -685,7 +685,7 @@ export default function ExecutiveBrief({ intelligence, dateBasis, onDateBasisCha
               );
             })}
           </div>
-          {peakCompany && <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3"><Building2 className="h-3.5 w-3.5 text-slate-400" /><span className="text-[10px] font-semibold text-slate-500">Most active:</span><button type="button" onClick={() => onSelectCompetitor?.(peakCompany[0])} className="text-[10px] font-extrabold text-violet-700 hover:underline">{peakCompany[0]}</button><span className="rounded-md bg-white px-2 py-1 text-[9px] font-black text-slate-600 ring-1 ring-slate-200">{peakCompany[1]} signals</span></div>}
+          {peakCompany && <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 bg-slate-50/70 px-5 py-3"><Building2 className="h-3.5 w-3.5 text-slate-400" /><span className="text-[10px] font-semibold text-slate-500">Most active:</span><button type="button" onClick={() => onSelectCompetitor?.(peakCompany[0])} className="text-[10px] font-extrabold text-blue-700 hover:underline">{peakCompany[0]}</button><span className="rounded-md bg-white px-2 py-1 text-[9px] font-black text-slate-600 ring-1 ring-slate-200">{peakCompany[1]} signals</span></div>}
         </section>
 
         <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.035)]">

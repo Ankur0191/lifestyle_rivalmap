@@ -68,7 +68,7 @@ export default function OverviewSection({ competitor, intelligence }: Props) {
           value={String(totalSignals)}
           hint="Developments in this workspace"
           icon={Activity}
-          accent="bg-violet-500"
+          accent="bg-blue-500"
         />
         <StatCard
           label="Latest event"

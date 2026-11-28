@@ -5,7 +5,7 @@ import { Search, X } from "lucide-react";
 import { CompetitorStatus } from "@/data/mockCompetitors";
 
 const GEOGRAPHIES = ["Global", "Europe", "APAC", "North America", "India", "Middle East", "Latin America"];
-const BUSINESS_LINES = ["Banking & Premium Cardholder Concierge", "Luxury Lifestyle & Personal Concierge", "Travel Management & Travel Benefits", "Rewards, Loyalty & Benefits Management", "Employee Concierge & Corporate Benefits", "Experiences, Hospitality & Lifestyle Partnerships", "Digital Concierge & Technology-enabled Services"];
+const BUSINESS_LINES = ["Testing", "Inspection", "Certification", "Laboratory", "Assurance", "Advisory", "Digital"];
 const ACTIVITY_TYPES = ["All", "M&A", "Financial", "Pricing", "Leadership", "Hiring", "Product", "Expansion", "Regulation"];
 const STATUS_OPTIONS: { label: string; value: CompetitorStatus | "all" }[] = [
   { label: "All", value: "all" },
@@ -179,7 +179,7 @@ export default function CompetitorFilters({
       {/* Row 2: Geography + Business Line + Activity */}
       <div className="flex flex-wrap items-start gap-4">
         <MultiSelect label="Region" options={GEOGRAPHIES} selected={filters.geography} onToggle={toggleGeo} />
-        <MultiSelect label="Service line" options={BUSINESS_LINES} selected={filters.businessLine} onToggle={toggleBiz} />
+        <MultiSelect label="Business" options={BUSINESS_LINES} selected={filters.businessLine} onToggle={toggleBiz} />
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-[11px] font-black text-gray-400 uppercase tracking-widest shrink-0">Activity</span>
           <div className="flex flex-wrap gap-1">

@@ -22,9 +22,7 @@ export default function CompetitorMetrics({
   signals: IntelligenceSignal[];
 }) {
   const tracked = competitors.filter(c => !c.isPrimary && c.isTracked);
-  const directCompetitors = tracked.filter(c => !c.providerType || c.providerType === "competitor");
-  const marketReferences = tracked.filter(c => c.providerType === "market_reference");
-  const recentlyAdded = directCompetitors.filter(c => c.status === "recently-added");
+  const recentlyAdded = tracked.filter(c => c.status === "recently-added");
 
   // Derive signals count for non-primary competitors
   const trackedSlugs = new Set(tracked.map(c => c.slug));
@@ -36,18 +34,11 @@ export default function CompetitorMetrics({
 
   const metrics: Metric[] = [
     {
-      label: "Tracked Competitors",
-      value: String(directCompetitors.length),
+      label: "Competitors Tracked",
+      value: String(tracked.length),
       icon: Users,
       color: "text-[#A05AFF]",
       bg: "bg-[#A05AFF]/10",
-    },
-    {
-      label: "Market References",
-      value: String(marketReferences.length),
-      icon: Globe,
-      color: "text-slate-600",
-      bg: "bg-slate-100",
     },
     {
       label: "Recently Added",
@@ -67,7 +58,7 @@ export default function CompetitorMetrics({
     {
       label: "Companies with Recent Activity",
       value: String(activeCompanies),
-      sub: "of direct competitors",
+      sub: "of tracked",
       icon: TrendingUp,
       color: "text-[#4BCBEB]",
       bg: "bg-[#4BCBEB]/10",
@@ -82,7 +73,7 @@ export default function CompetitorMetrics({
   ];
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       {metrics.map((m) => (
         <div
           key={m.label}

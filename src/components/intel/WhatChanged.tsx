@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
 import IntelligenceItem from "./IntelligenceItem";
-import { FilterState, IntelligenceSignal } from "@/lib/types";
-import { Activity, SearchX } from "lucide-react";
+import type { IntelligenceSignal } from "@/lib/types";
+import { Activity, ChevronDown, SearchX } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { normalizeSignalType, parseSignalDate } from "@/lib/intelligence/normalization";
 
@@ -17,127 +17,157 @@ const SIGNAL_PILLS = [
   "Product",
   "Expansion",
   "Sustainability",
-  "Regulation"
+  "Regulation",
 ];
+
+const PILL_COLORS: Record<string, string> = {
+  "M&A": "bg-blue-500",
+  Financial: "bg-cyan-500",
+  Pricing: "bg-rose-500",
+  Leadership: "bg-teal-500",
+  Hiring: "bg-emerald-500",
+  Product: "bg-indigo-500",
+  Expansion: "bg-blue-500",
+  Sustainability: "bg-lime-600",
+  Regulation: "bg-amber-500",
+};
+
+const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+
+function publicationTime(item: IntelligenceSignal): number | null {
+  const publishedAt = parseSignalDate(item.source?.publishedAt);
+  return publishedAt && Number.isFinite(publishedAt.getTime()) ? publishedAt.getTime() : null;
+}
 
 export default function WhatChanged({ initialData }: { initialData: IntelligenceSignal[] }) {
   const [secondarySignal, setSecondarySignal] = useState("All");
-  const [sortField, setSortField] = useState<"date" | "company" | "signal">("date");
+  const [showAll, setShowAll] = useState(false);
+  const visibleLimit = 6;
+
+  // This feed intentionally uses source publication timestamps only. A record
+  // without a valid publishedAt is not allowed to borrow its ingestion date.
+  const publishedData = useMemo(() => {
+    const now = Date.now();
+    const cutoff = now - SEVEN_DAYS_MS;
+
+    return initialData
+      .map((item) => ({ item, publishedAt: publicationTime(item) }))
+      .filter(({ publishedAt }) => publishedAt !== null && publishedAt >= cutoff && publishedAt <= now)
+      .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
+      .map(({ item, publishedAt }) => {
+        const date = new Date(publishedAt as number);
+        return {
+          ...item,
+          date: date.toLocaleDateString("en-GB", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+          }),
+        };
+      });
+  }, [initialData]);
 
   const counts = useMemo(() => {
     const result = new Map<string, number>();
-    initialData.forEach((item) => {
+    publishedData.forEach((item) => {
       const canonical = normalizeSignalType(item.type, item.category, item.pillar);
       result.set(canonical, (result.get(canonical) ?? 0) + 1);
     });
     return result;
-  }, [initialData]);
-
-  const pillColor: Record<string, string> = {
-    "M&A": "bg-violet-500",
-    Financial: "bg-cyan-500",
-    Pricing: "bg-rose-500",
-    Leadership: "bg-teal-500",
-    Hiring: "bg-emerald-500",
-    Product: "bg-indigo-500",
-    Expansion: "bg-blue-500",
-    Sustainability: "bg-lime-600",
-    Regulation: "bg-amber-500",
-  };
+  }, [publishedData]);
 
   const filteredData = useMemo(() => {
-    let data = initialData.filter((item) => {
-      // Match canonical families so values like REGULATORY_ACTION, Regulation
-      // and Regulatory all land in the same drill-down.
-      if (secondarySignal !== "All") {
-        const selected = normalizeSignalType(secondarySignal);
-        const itemTypes = [item.type, item.category, item.pillar].map((value) => normalizeSignalType(value));
-        if (!itemTypes.includes(selected) && item.type !== secondarySignal && item.category !== secondarySignal) return false;
-      }
-      return true;
+    if (secondarySignal === "All") return publishedData;
+    const selected = normalizeSignalType(secondarySignal);
+    return publishedData.filter((item) => {
+      const itemTypes = [item.type, item.category, item.pillar].map((value) => normalizeSignalType(value));
+      return itemTypes.includes(selected) || item.type === secondarySignal || item.category === secondarySignal;
     });
+  }, [publishedData, secondarySignal]);
 
-    // Sort a copy of the incoming data; "Most Recent" must actually put
-    // the newest dated developments first.
-    data.sort((a, b) => {
-      if (sortField === "company") return a.company.name.localeCompare(b.company.name);
-      if (sortField === "signal") return a.type.localeCompare(b.type);
-      const aDate = parseSignalDate(a.date)?.getTime() ?? 0;
-      const bDate = parseSignalDate(b.date)?.getTime() ?? 0;
-      return bDate - aDate;
-    });
-
-    return data;
-  }, [initialData, secondarySignal, sortField]);
+  const visibleItems = showAll ? filteredData : filteredData.slice(0, visibleLimit);
 
   return (
     <div className="w-full">
-      {/* Header controls only (Title is now handled by CollapsibleSection wrapper) */}
-      <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        {/* Signal Pills */}
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto scrollbar-hide pb-1">
-          {SIGNAL_PILLS.map((pill) => (
-            <button
-              key={pill}
-              onClick={() => setSecondarySignal(pill)}
-              className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-[11px] font-extrabold whitespace-nowrap transition-all",
-                secondarySignal === pill
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
-              )}
-            >
-              {pill !== "All" && <span className={cn("h-1.5 w-1.5 rounded-full", pillColor[pill] ?? "bg-slate-400", secondarySignal === pill && "bg-white")} />}
-              {pill}
-              {pill !== "All" && <span className={cn("ml-0.5 text-[9px] tabular-nums", secondarySignal === pill ? "text-white/70" : "text-slate-400")}>{counts.get(normalizeSignalType(pill)) ?? 0}</span>}
-            </button>
-          ))}
-        </div>
-
-        {/* Sort Control */}
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-[9px] font-black uppercase tracking-[0.15em] text-slate-400">Sort</span>
-          <select 
-            className="cursor-pointer rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-extrabold text-slate-700 outline-none transition hover:border-slate-300 focus:border-emerald-300 focus:ring-2 focus:ring-emerald-50"
-            value={sortField}
-            onChange={(e) => setSortField(e.target.value as any)}
-          >
-            <option value="date">Most Recent</option>
-            <option value="company">Company</option>
-            <option value="signal">Signal</option>
-          </select>
-        </div>
-      </div>
-
-      {/* Feed summary */}
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50/80 px-4 py-2.5">
-        <div className="flex items-center gap-2 text-[10px] font-semibold text-slate-500">
-          <Activity className="h-3.5 w-3.5 text-emerald-600" />
-          <span><strong className="font-black text-slate-800">{filteredData.length.toLocaleString()}</strong> developments in view</span>
-          <span className="text-slate-300">/</span>
-          <span>{initialData.length.toLocaleString()} total matches</span>
-        </div>
-        <span className="rounded-md bg-white px-2 py-1 text-[9px] font-black uppercase tracking-wider text-emerald-700 ring-1 ring-inset ring-emerald-100">Sorted by {sortField === "date" ? "newest" : sortField}</span>
-      </div>
-
-      {/* Vertical Feed */}
-      {filteredData.length > 0 ? (
-        <div className="space-y-2.5">
-          {filteredData.map((item) => (
-            <IntelligenceItem
-              key={item.id}
-              item={item}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="bg-white rounded-xl border border-gray-200 p-12 shadow-sm flex flex-col items-center justify-center text-center">
-          <div className="w-12 h-12 bg-gray-50 rounded-full flex items-center justify-center mb-3">
-            <SearchX className="w-6 h-6 text-gray-400" />
+      <div className="mb-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-[linear-gradient(110deg,#F8FAFC_0%,#FFFFFF_68%)] px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
+              <Activity className="h-4 w-4" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-[12px] font-extrabold tracking-tight text-slate-900">
+                {filteredData.length.toLocaleString()} published update{filteredData.length === 1 ? "" : "s"}
+              </p>
+              <p className="mt-0.5 text-[10px] font-medium text-slate-500">
+                Rolling 7-day window · newest publication first
+              </p>
+            </div>
           </div>
-          <h3 className="text-[15px] font-extrabold text-gray-900 mb-1">No intelligence found</h3>
-          <p className="text-[13px] font-medium text-gray-500 max-w-sm leading-relaxed">
-            Try changing your filters or widening the time range.
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.1em] text-emerald-700">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Publication date
+          </span>
+        </div>
+
+        <div className="flex min-w-0 items-center gap-1.5 overflow-x-auto pb-1 scrollbar-hide">
+          {SIGNAL_PILLS.map((pill) => {
+            const selected = secondarySignal === pill;
+            const count = pill === "All" ? publishedData.length : counts.get(normalizeSignalType(pill)) ?? 0;
+            return (
+              <button
+                key={pill}
+                type="button"
+                aria-pressed={selected}
+                onClick={() => setSecondarySignal(pill)}
+                className={cn(
+                  "inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-[10px] font-extrabold transition-all",
+                  selected
+                    ? "bg-slate-900 text-white shadow-sm"
+                    : "border border-slate-200 bg-white text-slate-600 hover:border-slate-300 hover:bg-slate-50"
+                )}
+              >
+                {pill !== "All" && (
+                  <span className={cn("h-1.5 w-1.5 rounded-full", PILL_COLORS[pill] ?? "bg-slate-400", selected && "bg-white")} />
+                )}
+                {pill}
+                <span className={cn("ml-0.5 text-[9px] tabular-nums", selected ? "text-white/70" : "text-slate-400")}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {filteredData.length > 0 ? (
+        <>
+          <div className="space-y-3">
+            {visibleItems.map((item) => (
+              <IntelligenceItem key={item.id} item={item} />
+            ))}
+          </div>
+
+          {filteredData.length > visibleLimit && (
+            <div className="mt-4 flex justify-center">
+              <button
+                type="button"
+                onClick={() => setShowAll((value) => !value)}
+                aria-expanded={showAll}
+                className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-2.5 text-[11px] font-extrabold text-slate-700 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition hover:border-slate-300 hover:bg-slate-50"
+              >
+                {showAll ? "Show fewer updates" : `Show all ${filteredData.length} updates`}
+                <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", showAll && "rotate-180")} />
+              </button>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-slate-50/70 px-6 py-12 text-center">
+          <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
+            <SearchX className="h-5 w-5" />
+          </div>
+          <h3 className="text-[14px] font-extrabold text-slate-900">No published updates in the last 7 days</h3>
+          <p className="mt-1.5 max-w-sm text-[11px] leading-5 text-slate-500">
+            This digest only includes records with a source publication date. Undated records and older developments stay out of the recent feed.
           </p>
         </div>
       )}

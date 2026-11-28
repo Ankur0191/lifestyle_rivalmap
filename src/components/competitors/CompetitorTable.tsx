@@ -126,11 +126,6 @@ function CompetitorRow({
                 <span className={cn("text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded", badge.class)}>
                   {badge.label}
                 </span>
-                {competitor.providerType && competitor.providerType !== "competitor" && (
-                  <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-slate-500">
-                    {competitor.providerType === "market_reference" ? "Market reference" : competitor.providerType.replace("_", " ")}
-                  </span>
-                )}
                 {isFollowing && (
                   <Star className="w-3 h-3 text-[#A05AFF] fill-[#A05AFF]" />
                 )}

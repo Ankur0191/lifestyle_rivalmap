@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { competitorRepository } from "@/lib/competitors/repository";
 import { dbRowToCompetitor } from "@/lib/competitors/mapper";
-import { createServerSupabaseClient } from "@/lib/supabase/server";
+import { createServiceRoleClient } from "@/lib/supabase/server";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import type { CompetitorRow } from "@/lib/supabase/types";
 import { getCompetitorIntelligence } from "@/lib/intelligence/getCompetitorIntelligence";
@@ -17,10 +17,9 @@ export default async function CompetitorPage({ params }: { params: Promise<{ slu
   // Resolve URL slugs to the real workspace row before rendering any sections.
   // Technology and hiring tables key competitor_id as UUID, never as "sgs".
   try {
-    const [tenant, supabase] = await Promise.all([resolveTenant(), createServerSupabaseClient()]);
+    const [tenant, supabase] = await Promise.all([resolveTenant(), createServiceRoleClient()]);
     resolvedOrganizationId = tenant?.id ?? null;
-    const database = supabase as any;
-    let query = database.from("competitors").select("*").eq("slug", slug);
+    let query = supabase.from("competitors").select("*").eq("slug", slug);
     if (tenant?.id) query = query.eq("organization_id", tenant.id);
     const { data, error } = await query.limit(1).maybeSingle();
     if (error) {
@@ -37,7 +36,7 @@ export default async function CompetitorPage({ params }: { params: Promise<{ slu
   const competitor = databaseCompetitor ?? competitorRepository.getBySlug(slug);
   if (!competitor) notFound();
 
-  const intelligence = await getCompetitorIntelligence(competitor.id, competitor);
+  const intelligence = await getCompetitorIntelligence(competitor.id);
 
   return (
     <div className="min-h-full bg-[#F0FAFB] flex flex-col">

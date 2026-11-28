@@ -12,10 +12,10 @@ export default function CompetitorsHeader({
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-6">
         <div>
           <h1 className="text-[32px] leading-tight font-extrabold tracking-tight text-gray-900 mb-2">
-            Providers &amp; Competitors
+            Competitors
           </h1>
           <p className="text-[15px] font-medium text-gray-500">
-            Monitor the concierge providers, premium card networks and loyalty ecosystems shaping Aspire Lifestyles&apos; market.
+            Monitor the companies shaping Bureau Veritas&apos;s competitive landscape.
           </p>
         </div>
 
@@ -30,7 +30,7 @@ export default function CompetitorsHeader({
             className="flex items-center gap-2 px-4 py-2 bg-[#A05AFF] text-white rounded-lg text-[13px] font-bold hover:bg-[#A05AFF]/90 transition-all shadow-sm"
           >
             <Plus className="w-4 h-4" />
-            Add Provider
+            Add Competitor
           </button>
         </div>
       </div>

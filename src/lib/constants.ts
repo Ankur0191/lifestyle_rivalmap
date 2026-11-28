@@ -1,16 +1,16 @@
 export const COMPETITORS = [
   "All Competitors",
-  "Aspire Lifestyles",
-  "Ten Technologies Group",
-  "John Paul",
-  "Quintessentially",
-  "Knightsbridge Circle",
-  "One Concierge",
-  "Collinson",
-  "Visa",
-  "Mastercard",
-  "American Express",
-  "Innerplace",
+  "Bureau Veritas",
+  "SGS",
+  "Intertek",
+  "TÜV SÜD",
+  "TÜV Rheinland",
+  "DEKRA",
+  "DNV",
+  "UL Solutions",
+  "Applus+",
+  "Eurofins",
+  "LRQA",
 ] as const;
 
 export const SIGNALS = [
@@ -36,19 +36,20 @@ export const GEOGRAPHIES = [
   "Europe",
   "India",
   "Middle East",
-  "Asia Pacific",
+  "APAC",
   "Latin America",
 ] as const;
 
 export const BUSINESS_LINES = [
-  "All Service Lines",
-  "Banking & Premium Cardholder Concierge",
-  "Luxury Lifestyle & Personal Concierge",
-  "Travel Management & Travel Benefits",
-  "Rewards, Loyalty & Benefits Management",
-  "Employee Concierge & Corporate Benefits",
-  "Experiences, Hospitality & Lifestyle Partnerships",
-  "Digital Concierge & Technology-enabled Services",
+  "All Business Lines",
+  "Testing",
+  "Inspection",
+  "Certification",
+  "Laboratory",
+  "Training",
+  "Assurance",
+  "Advisory",
+  "Digital",
 ] as const;
 
 export const FUNCTIONS = [

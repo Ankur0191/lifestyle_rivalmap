@@ -2,17 +2,25 @@
 
 import { createServiceRoleClient, createServerSupabaseClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow } from "@/lib/supabase/types";
+import type { HiringJobRow, TechnologyAssetRow, TechnologyObservationRow, TechnologyDetectionRow, DevelopmentRow, CompetitorRow, TechnologyIntelligenceFindingRow, IndustrialFacilityRow, IndustrialEquipmentInventoryRow } from "@/lib/supabase/types";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
+import { updateTag } from "next/cache";
+import { getTenantContext } from "@/lib/tenant/getTenantContext";
+import { fetchDashboardDataForOrganization, getDashboardDataCacheTag } from "@/lib/intelligence/dashboardData";
 
-// These actions use the Service Role key to bypass RLS, ensuring we can fetch 
-// all data across all mock organizations for demonstration purposes.
+// These server actions use the Service Role key only after verifying the signed-in
+// member's workspace, and every read is explicitly scoped to that organization.
 
 export async function fetchAllHiringJobs() {
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
+  }
   const supabase = await createServiceRoleClient();
   const { data, error } = await supabase
     .from("hiring_jobs")
     .select("*")
+    .eq("organization_id", tenant.id)
     .order("company_name", { ascending: true })
     .order("first_seen_at", { ascending: false })
     .limit(1000);
@@ -22,9 +30,9 @@ export async function fetchAllHiringJobs() {
 }
 
 export async function fetchAllTechnologyData() {
-  const tenant = await resolveTenant();
-  if (!tenant) {
-    throw new Error("Could not resolve the active workspace. Check the domain-to-workspace configuration.");
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
   }
 
   const supabase = await createServiceRoleClient();
@@ -266,4 +274,100 @@ export async function fetchAllDevelopments(): Promise<DevelopmentRow[]> {
       source_engine: String(metadataText(metadata, "source_engine") ?? source?.source_type ?? "workspace"),
     } satisfies DevelopmentRow;
   });
+}
+
+
+/**
+ * Secure background refresh for the CEO Command Centre. Tenant identity is
+ * resolved from the authenticated session and host; it is never client-supplied.
+ */
+export async function refreshDashboardData() {
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
+  }
+
+  const data = await fetchDashboardDataForOrganization(tenant.id);
+  updateTag(getDashboardDataCacheTag(tenant.id));
+  return data;
+}
+
+export async function fetchPillarIntelligenceData() {
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
+  }
+
+  const supabase = await createServiceRoleClient();
+  const organizationId = tenant.id;
+  const [findingsResult, facilitiesResult, equipmentResult] = await Promise.all([
+    supabase
+      .from("technology_intelligence_findings")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("observed_at", { ascending: false })
+      .limit(2000),
+    supabase
+      .from("industrial_facilities")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("last_seen_at", { ascending: false })
+      .limit(2000),
+    supabase
+      .from("industrial_equipment_inventory")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .order("last_seen_at", { ascending: false })
+      .limit(2000),
+  ]);
+
+  if (findingsResult.error) throw new Error(findingsResult.error.message);
+  if (facilitiesResult.error) throw new Error(facilitiesResult.error.message);
+  if (equipmentResult.error) throw new Error(equipmentResult.error.message);
+
+  return {
+    findings: (findingsResult.data ?? []) as TechnologyIntelligenceFindingRow[],
+    facilities: (facilitiesResult.data ?? []) as IndustrialFacilityRow[],
+    equipment: (equipmentResult.data ?? []) as IndustrialEquipmentInventoryRow[],
+  };
+}
+
+export type CompetitorSocialData = {
+  profiles: Array<Record<string, unknown>>;
+  posts: Array<Record<string, unknown>>;
+};
+
+/** Workspace-scoped social records for an individual competitor profile. */
+export async function fetchCompetitorSocialData(competitorId: string): Promise<CompetitorSocialData> {
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
+  }
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(competitorId)) {
+    throw new Error("A valid competitor ID is required.");
+  }
+
+  const supabase = await createServiceRoleClient() as any;
+  const [competitorResult, profilesResult, postsResult] = await Promise.all([
+    supabase.from("competitors").select("id")
+      .eq("organization_id", tenant.id).eq("id", competitorId).maybeSingle(),
+    supabase.from("social_profiles")
+      .select("id, platform, handle, profile_url, account_scope, verification_status, verification_notes, is_enabled, last_verified_at")
+      .eq("organization_id", tenant.id).eq("competitor_id", competitorId)
+      .order("last_verified_at", { ascending: false }).limit(50),
+    supabase.from("social_posts")
+      .select("id, platform, external_id, author_username, post_url, post_text, published_at, collected_at, public_metrics, source_kind, post_type, is_thread_reply, tracked_handle")
+      .eq("organization_id", tenant.id).eq("competitor_id", competitorId)
+      .order("published_at", { ascending: false }).limit(200),
+  ]);
+
+  if (competitorResult.error) throw new Error(competitorResult.error.message);
+  if (!competitorResult.data) throw new Error("Competitor not found in this workspace.");
+  if (profilesResult.error) throw new Error(profilesResult.error.message);
+  if (postsResult.error) throw new Error(postsResult.error.message);
+
+  return {
+    profiles: (profilesResult.data ?? []) as Array<Record<string, unknown>>,
+    posts: (postsResult.data ?? []) as Array<Record<string, unknown>>,
+  };
 }

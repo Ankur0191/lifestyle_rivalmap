@@ -8,12 +8,12 @@ type RivalMapLoaderProps = {
 };
 
 const CATEGORIES = [
-  { label: "CONCIERGE", tone: "blue" },
-  { label: "CARDHOLDER", tone: "amber" },
-  { label: "TRAVEL", tone: "blue" },
-  { label: "LOYALTY", tone: "blue" },
-  { label: "EXPERIENCES", tone: "amber" },
-  { label: "EMPLOYEE", tone: "blue" },
+  { label: "NEWS", tone: "blue" },
+  { label: "M&A", tone: "amber" },
+  { label: "REGULATION", tone: "blue" },
+  { label: "HIRING", tone: "blue" },
+  { label: "PRODUCT", tone: "amber" },
+  { label: "FINANCIALS", tone: "blue" },
 ] as const;
 
 /**
@@ -48,7 +48,7 @@ export default function RivalMapLoader({
       <div className="rivalmap-loader__surface">
         <div className="rivalmap-loader__eyebrow">
           <span className="rivalmap-loader__live-dot" />
-          ASPIRE LIFESTYLES · INTELLIGENCE
+          LIVE INTELLIGENCE SYSTEM
         </div>
 
         <div className="rivalmap-loader__visual" aria-hidden="true">

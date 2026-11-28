@@ -23,9 +23,9 @@ export function MockDataBanner({ compact = false }: Props) {
     <div className="flex items-center gap-2 px-4 py-2.5 mb-4 bg-amber-50 border border-amber-100 rounded-xl">
       <AlertTriangle className="w-3.5 h-3.5 text-amber-500 shrink-0" />
       <span className="text-[11px] font-bold text-amber-700">
-        Preview data — illustrative only. Not sourced from live market records.{" "}
+        Demo data — illustrative only. Not sourced from real records.{" "}
         <span className="font-medium opacity-80">
-          Connect approved sources to activate verified intelligence.
+          Configure scraping sources to collect real intelligence.
         </span>
       </span>
     </div>

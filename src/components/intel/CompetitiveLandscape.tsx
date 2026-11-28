@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useMemo, Fragment } from "react";
-import { ChevronDown, ChevronRight, ArrowUpRight } from "lucide-react";
+import { Activity, ArrowUpRight, ChevronDown, ChevronRight, Globe2, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { motion, AnimatePresence } from "framer-motion";
 import { IntelligenceSignal, FilterState } from "@/lib/types";
 import { Competitor, MOCK_COMPETITORS } from "@/data/mockCompetitors";
 import CompanyLogo from "@/components/ui/CompanyLogo";
 import Link from "next/link";
+import { parseSignalDate } from "@/lib/intelligence/normalization";
 
 const SIGNAL_THEME: Record<string, { text: string; bg: string; bar: string }> = {
   "M&A":            { text: "text-[#9E58FF]", bg: "bg-[#9E58FF]/10", bar: "bg-[#9E58FF]" },
@@ -35,7 +36,7 @@ function ExpandedDetail({
   const theme = latestSignal ? (SIGNAL_THEME[latestSignal.type] ?? { text: "text-gray-500", bg: "bg-gray-100", bar: "bg-gray-300" }) : null;
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-0 divide-y md:divide-y-0 md:divide-x divide-gray-100 bg-gray-50/70 border-t border-gray-100">
+    <div className="grid grid-cols-1 border-t border-slate-200 bg-slate-50/80 md:grid-cols-3 md:divide-x md:divide-slate-200">
 
       {/* Recent Signal */}
       <div className="px-6 py-4">
@@ -114,8 +115,15 @@ export default function CompetitiveLandscape({
   // Latest filtered signal per company (keyed by slug)
   const latestBySlug = useMemo(() => {
     const map = new Map<string, IntelligenceSignal>();
-    intelligence.forEach(s => {
-      if (!map.has(s.company.slug)) map.set(s.company.slug, s);
+    intelligence.forEach((signal) => {
+      const current = map.get(signal.company.slug);
+      const incomingDate = parseSignalDate(signal.source?.publishedAt) ?? parseSignalDate(signal.date);
+      const currentDate = current
+        ? parseSignalDate(current.source?.publishedAt) ?? parseSignalDate(current.date)
+        : null;
+      if (!current || (incomingDate?.getTime() ?? 0) > (currentDate?.getTime() ?? 0)) {
+        map.set(signal.company.slug, signal);
+      }
     });
     return map;
   }, [intelligence]);
@@ -135,42 +143,87 @@ export default function CompetitiveLandscape({
     return list.sort((a, b) => {
       if (a.isPrimary) return -1;
       if (b.isPrimary) return 1;
-      return (latestBySlug.has(a.slug) ? 0 : 1) - (latestBySlug.has(b.slug) ? 0 : 1);
+      const aSignal = latestBySlug.get(a.slug);
+      const bSignal = latestBySlug.get(b.slug);
+      const aDate = parseSignalDate(aSignal?.source?.publishedAt) ?? parseSignalDate(aSignal?.date);
+      const bDate = parseSignalDate(bSignal?.source?.publishedAt) ?? parseSignalDate(bSignal?.date);
+      return (bDate?.getTime() ?? 0) - (aDate?.getTime() ?? 0);
     });
   }, [sortKey, latestBySlug]);
 
   const visibleRows = sorted.filter(c => visibleSlugs ? visibleSlugs.has(c.slug) : true);
+  const companiesWithSignals = visibleRows.filter((company) => latestBySlug.has(company.slug)).length;
+  const marketCount = new Set(visibleRows.flatMap((company) => company.keyMarkets)).size;
+  const growthLeader = [...visibleRows]
+    .filter((company) => Number.isFinite(company.growthRaw))
+    .sort((a, b) => (b.growthRaw ?? 0) - (a.growthRaw ?? 0))[0];
 
   return (
     <div className="w-full flex flex-col gap-3">
 
       {/* ── Controls ──────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between">
-        <span className="text-[12px] font-bold text-gray-500">
-          {visibleRows.length} compan{visibleRows.length === 1 ? "y" : "ies"} in view
-        </span>
-        <div className="flex items-center gap-1">
-          <span className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mr-2">Sort</span>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[11px] font-extrabold tracking-tight text-slate-800">
+            {visibleRows.length} company{visibleRows.length === 1 ? "" : "ies"} in the competitive set
+          </p>
+          <p className="mt-0.5 text-[10px] font-medium text-slate-400">Select a company row to inspect its latest signal and operating footprint.</p>
+        </div>
+        <div className="flex items-center gap-1 rounded-xl border border-slate-200 bg-white p-1 shadow-[0_1px_2px_rgba(15,23,42,0.035)]">
+          <span className="px-2 text-[9px] font-black uppercase tracking-[0.12em] text-slate-400">Order</span>
           {(["activity", "name", "revenue", "growth"] as SortKey[]).map(key => (
             <button
               key={key}
+              type="button"
               onClick={() => setSortKey(key)}
+              aria-pressed={sortKey === key}
               className={cn(
-                "px-3 py-1.5 rounded text-[11px] font-bold capitalize transition-colors",
-                sortKey === key ? "bg-[#1BCFB4]/10 text-[#1BCFB4]" : "text-gray-500 hover:text-gray-800"
+                "rounded-lg px-3 py-1.5 text-[10px] font-extrabold capitalize transition-colors",
+                sortKey === key ? "bg-slate-900 text-white shadow-sm" : "text-slate-500 hover:bg-slate-50 hover:text-slate-800"
               )}
             >
-              {key === "activity" ? "Most Recent" : key.charAt(0).toUpperCase() + key.slice(1)}
+              {key === "activity" ? "Activity" : key}
             </button>
           ))}
         </div>
       </div>
 
-      {/* ── Table ─────────────────────────────────────────────────── */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <table className="w-full text-left border-collapse">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-slate-200 bg-[linear-gradient(110deg,#F8FAFC_0%,#FFFFFF_72%)] px-4 py-3">
+        <div className="mr-auto flex min-w-0 items-center gap-2">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
+            <Activity className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="text-[9px] font-black uppercase tracking-[0.14em] text-slate-400">Market readout</p>
+            <p className="text-[11px] font-bold text-slate-700">Activity and coverage across the tracked set</p>
+          </div>
+        </div>
+        <div className="min-w-[76px]">
+          <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">In view</p>
+          <p className="mt-0.5 text-[17px] font-black tabular-nums tracking-tight text-slate-900">{visibleRows.length}</p>
+        </div>
+        <div className="min-w-[92px]">
+          <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400">With activity</p>
+          <p className="mt-0.5 text-[17px] font-black tabular-nums tracking-tight text-slate-900">{companiesWithSignals}</p>
+        </div>
+        <div className="min-w-[88px]">
+          <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400"><Globe2 className="h-3 w-3" /> Markets</p>
+          <p className="mt-0.5 text-[17px] font-black tabular-nums tracking-tight text-slate-900">{marketCount}</p>
+        </div>
+        {growthLeader && (
+          <div className="min-w-[110px]">
+            <p className="flex items-center gap-1 text-[9px] font-bold uppercase tracking-[0.12em] text-slate-400"><TrendingUp className="h-3 w-3" /> Growth lead</p>
+            <p className="mt-0.5 text-[12px] font-extrabold text-emerald-700">{growthLeader.name}</p>
+            <p className="text-[10px] font-bold tabular-nums text-emerald-600">{growthLeader.growth ?? "—"}</p>
+          </div>
+        )}
+      </div>
+
+      {/* ── Competitive set ───────────────────────────────────────── */}
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-[0_2px_8px_rgba(15,23,42,0.035)]">
+        <table className="w-full min-w-[1080px] border-collapse text-left">
           <thead>
-            <tr className="border-b-2 border-gray-200 bg-gray-50">
+            <tr className="border-b border-slate-200 bg-slate-50/90">
               <th className="py-3 pl-5 pr-3 text-[10px] font-black text-gray-500 uppercase tracking-widest">Company</th>
               <th className="py-3 px-4 text-[10px] font-black text-gray-500 uppercase tracking-widest text-right">Revenue</th>
               <th className="py-3 px-4 text-[10px] font-black text-gray-500 uppercase tracking-widest text-right">Growth</th>
@@ -181,26 +234,27 @@ export default function CompetitiveLandscape({
             </tr>
           </thead>
           <tbody>
-            {visibleRows.map((competitor, rowIdx) => {
+            {visibleRows.map((competitor) => {
               const isExpanded = expandedSlug === competitor.slug;
               const latestSignal =
                 latestBySlug.get(competitor.slug) ??
                 (competitor.latestSignalId ? signalById.get(competitor.latestSignalId) : undefined);
               const theme = latestSignal ? (SIGNAL_THEME[latestSignal.type] ?? null) : null;
-              const isEven = rowIdx % 2 === 0;
+              const publishedDate = parseSignalDate(latestSignal?.source?.publishedAt) ?? parseSignalDate(latestSignal?.date);
+              const activityDateLabel = publishedDate
+                ? publishedDate.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })
+                : latestSignal?.date ?? "—";
 
               return (
                 <Fragment key={competitor.slug}>
                   <tr
                     onClick={() => setExpandedSlug(isExpanded ? null : competitor.slug)}
                     className={cn(
-                      "border-b border-gray-100 cursor-pointer transition-colors group",
+                      "border-b border-slate-100 cursor-pointer transition-colors group",
                       isExpanded
-                        ? "bg-[#1BCFB4]/[0.04]"
-                        : isEven
-                        ? "bg-white hover:bg-gray-50/70"
-                        : "bg-gray-50/40 hover:bg-gray-100/50",
-                      competitor.isPrimary && "!bg-[#A05AFF]/[0.03]"
+                        ? "bg-emerald-50/70"
+                        : "bg-white hover:bg-slate-50/80",
+                      competitor.isPrimary && "!bg-blue-50/45"
                     )}
                   >
                     {/* Company */}
@@ -301,7 +355,7 @@ export default function CompetitiveLandscape({
                     <td className="py-3 px-4 pr-5 align-middle text-right whitespace-nowrap">
                       <div className="flex items-center justify-end gap-2">
                         <span className="text-[11px] font-semibold text-gray-400 hidden sm:inline">
-                          {latestSignal?.date ?? "—"}
+                          {activityDateLabel}
                         </span>
                         <ChevronDown className={cn(
                           "w-4 h-4 text-gray-300 group-hover:text-gray-500 transition-transform duration-200 shrink-0",

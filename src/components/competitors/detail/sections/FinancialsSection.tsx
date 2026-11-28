@@ -96,19 +96,7 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
 
   // ── No data state ─────────────────────────────────────────────────────────
 
-  const hasVerifiedFinancials = Boolean(comp && [
-    comp.revenue,
-    comp.adjustedOperatingProfit,
-    comp.operatingProfit,
-    comp.ebit,
-    comp.ebitda,
-    comp.adjustedEbitda,
-    comp.netProfit,
-    comp.netProfitAttributable,
-    comp.freeCashFlow,
-  ].some((metric) => metric?.value != null));
-
-  if (!comp || !hasVerifiedFinancials) {
+  if (!comp) {
     return (
       <div className="flex flex-col items-center justify-center py-16 text-center px-6">
         <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center mb-3">
@@ -116,7 +104,7 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
         </div>
         <p className="text-[13px] font-extrabold text-gray-700 mb-1">No financial data available</p>
         <p className="text-[12px] text-gray-400 max-w-xs leading-relaxed mb-4">
-          No verified financial disclosure is connected for <strong>{competitorName}</strong>.
+          FY2025 financial data is not yet loaded for <strong>{competitorName}</strong>.
         </p>
         <Link
           href="/financials"
@@ -279,7 +267,7 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
       {/* ── Peer Revenue Comparison ── */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
         <p className="text-[12px] font-extrabold text-gray-700 uppercase tracking-widest mb-4">
-          Revenue vs peers · latest disclosed period · {comp.name} highlighted
+          Revenue vs Peers · FY2025 · {comp.name} highlighted
         </p>
         <ResponsiveContainer width="100%" height={230}>
           <BarChart data={revenueData} margin={{ top: 5, right: 5, left: 5, bottom: 50 }}>
@@ -300,7 +288,7 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
       {marginData.length > 1 && (
         <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
           <p className="text-[12px] font-extrabold text-gray-700 uppercase tracking-widest mb-4">
-            Operating Margin vs peers · latest disclosed period
+            Operating Margin vs Peers · FY2025 — dashed line = 15% benchmark
           </p>
           <ResponsiveContainer width="100%" height={220}>
             <BarChart data={marginData} margin={{ top: 5, right: 5, left: 5, bottom: 50 }}>
@@ -308,7 +296,7 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
               <XAxis dataKey="name" tick={{ fontSize: 10, fontWeight: 700, fill: "#9ca3af" }} angle={-35} textAnchor="end" interval={0} />
               <YAxis tick={{ fontSize: 10, fill: "#9ca3af" }} tickFormatter={v => `${v}%`} />
               <Tooltip content={<CustomTooltip />} />
-              
+              <ReferenceLine y={15} stroke={TEAL} strokeDasharray="4 4" />
               <Bar dataKey="margin" name="Margin %" radius={[5, 5, 0, 0]}>
                 {marginData.map((entry, idx) => (
                   <Cell key={idx} fill={entry.isCurrent ? BRAND : "#e5e7eb"} opacity={entry.isCurrent ? 1 : 0.6} />

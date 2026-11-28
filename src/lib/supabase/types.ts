@@ -778,3 +778,56 @@ export type Database = {
     Enums: Record<string, never>;
   };
 };
+
+
+/** Sourced industrial facility record used by the Technology intelligence workspace. */
+export type IndustrialFacilityRow = {
+  id: string;
+  organization_id: string;
+  competitor_id: string;
+  canonical_name: string;
+  normalized_name: string;
+  facility_key: string;
+  facility_type: string;
+  address: string | null;
+  city: string | null;
+  region: string | null;
+  country: string | null;
+  source_url: string | null;
+  source_title: string | null;
+  source_domain: string | null;
+  confidence: number;
+  discovery_status: string;
+  last_verified_at: string | null;
+  first_seen_at: string;
+  last_seen_at: string;
+  metadata: Json;
+  created_at: string;
+  updated_at: string;
+};
+
+/** Sourced industrial equipment record used by the Technology intelligence workspace. */
+export type IndustrialEquipmentInventoryRow = {
+  id: string;
+  organization_id: string;
+  competitor_id: string;
+  facility_id: string | null;
+  facility_key: string;
+  inventory_key: string;
+  equipment_name: string;
+  normalized_name: string;
+  category: string;
+  manufacturer: string | null;
+  model: string | null;
+  quantity: number | null;
+  relationship: string;
+  inventory_status: string;
+  confidence: number;
+  first_seen_at: string;
+  last_seen_at: string;
+  last_verified_at: string | null;
+  reviewer_notes: string | null;
+  metadata: Json;
+  created_at: string;
+  updated_at: string;
+};

@@ -8,18 +8,20 @@ import { useRouter } from "next/navigation";
 import type { ServerUser } from "@/lib/auth/types";
 import { getInitials } from "@/lib/auth/types";
 import { NotificationBell } from "@/components/notifications/NotificationCenter";
+import WorkspaceThemeSwitcher from "./WorkspaceThemeSwitcher";
 import { MOCK_COMPETITORS } from "@/data/mockCompetitors";
 
 const QUICK_LINKS = [
   { label: "Executive briefing", href: "/", keywords: "signals intelligence overview brief" },
-  { label: "Providers & competitors", href: "/competitors", keywords: "companies concierge loyalty landscape" },
-  { label: "Market developments", href: "/news", keywords: "news partnerships launches contracts" },
-  { label: "Governance & leadership", href: "/governance", keywords: "board executives shareholders" },
+  { label: "Competitors & market landscape", href: "/competitors", keywords: "companies competition market map" },
+  { label: "Market developments", href: "/news", keywords: "news contracts acquisitions partnerships launches" },
+  { label: "Leadership & governance", href: "/governance", keywords: "board executives shareholders" },
   { label: "Financial intelligence", href: "/financials", keywords: "revenue finance results disclosures" },
   { label: "Talent & workforce", href: "/hiring", keywords: "jobs recruitment linkedin talent" },
-  { label: "Digital & experience intelligence", href: "/technology", keywords: "technology concierge platforms digital experience" },
-  { label: "Workspace settings", href: "/settings", keywords: "theme priorities monitoring service lines alerts" },
-  { label: "Team & workspace", href: "/team", keywords: "workspace users members" },
+  { label: "Digital & technology", href: "/technology", keywords: "technology software digital innovation" },
+  { label: "Opportunity canvas", href: "/canvas", keywords: "opportunities strategic implications canvas" },
+  { label: "Workspace settings", href: "/settings", keywords: "theme priorities monitoring alerts" },
+  { label: "Team & permissions", href: "/team", keywords: "workspace users members roles access" },
 ];
 
 interface TopbarProps {
@@ -34,6 +36,7 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
   const [helpOpen, setHelpOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const searchRef = useRef<HTMLDivElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const matchingCompetitors = useMemo(() => {
@@ -50,6 +53,18 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
       `${item.label} ${item.keywords}`.toLowerCase().includes(normalizedQuery)
     ).slice(0, 4);
   }, [normalizedQuery]);
+
+  useEffect(() => {
+    const handleSearchShortcut = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setSearchOpen(true);
+        window.requestAnimationFrame(() => searchInputRef.current?.focus());
+      }
+    };
+    window.addEventListener("keydown", handleSearchShortcut);
+    return () => window.removeEventListener("keydown", handleSearchShortcut);
+  }, []);
 
   useEffect(() => {
     const syncSearch = (event: Event) => {
@@ -128,6 +143,7 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
             <Search className="h-[18px] w-[18px] text-gray-400 group-focus-within:text-[var(--color-brand-primary)] transition-colors" />
           </div>
           <input
+            ref={searchInputRef}
             type="search"
             value={searchQuery}
             onFocus={() => setSearchOpen(true)}
@@ -139,7 +155,7 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
             aria-label="Search competitors, intelligence and workspace pages"
             aria-expanded={searchOpen}
             aria-controls="topbar-search-results"
-            className="block w-full pl-10 pr-10 py-2 border-none bg-gray-50/80 hover:bg-gray-100 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-violet-200 focus:bg-white text-[13px] font-medium transition-all"
+            className="block w-full pl-10 pr-10 py-2 border-none bg-gray-50/80 hover:bg-gray-100 rounded-lg text-gray-900 placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-blue-200 focus:bg-white text-[13px] font-medium transition-all"
             placeholder="Search competitors, intelligence, markets..."
           />
           {searchQuery && (
@@ -153,11 +169,11 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
                 <>
                   <p className="px-4 pb-1 pt-2 text-[10px] font-extrabold uppercase tracking-[0.15em] text-slate-400">Competitors</p>
                   {matchingCompetitors.map((competitor) => (
-                    <button key={competitor.slug} type="button" role="option" aria-selected={false} onClick={() => openPage(`/competitors/${encodeURIComponent(competitor.slug)}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-violet-50 focus-visible:bg-violet-50 focus-visible:outline-none">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-violet-100 text-[10px] font-black text-violet-700">{competitor.name.slice(0, 2).toUpperCase()}</span>
+                    <button key={competitor.slug} type="button" role="option" aria-selected={false} onClick={() => openPage(`/competitors/${encodeURIComponent(competitor.slug)}`)} className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-blue-50 focus-visible:bg-blue-50 focus-visible:outline-none">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-100 text-[10px] font-black text-blue-700">{competitor.name.slice(0, 2).toUpperCase()}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[12px] font-extrabold text-slate-900">{competitor.name}</span>
-                        <span className="block truncate text-[10px] text-slate-500">{competitor.domain || "Competitor intelligence profile"}</span>
+                        <span className="block truncate text-[10px] text-slate-500">{competitor.domain || "Provider intelligence profile"}</span>
                       </span>
                       <ArrowUpRight className="h-3.5 w-3.5 text-slate-400" />
                     </button>
@@ -172,7 +188,7 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
                 </button>
               ))}
               {normalizedQuery.length > 1 && (
-                <button type="button" onClick={runGlobalSearch} className="mt-1 flex w-full items-center gap-2 border-t border-slate-100 px-4 py-3 text-left text-[12px] font-bold text-violet-700 hover:bg-violet-50">
+                <button type="button" onClick={runGlobalSearch} className="mt-1 flex w-full items-center gap-2 border-t border-slate-100 px-4 py-3 text-left text-[12px] font-bold text-blue-700 hover:bg-blue-50">
                   <Search className="h-3.5 w-3.5" /> Search all intelligence for “{searchQuery.trim()}”
                 </button>
               )}
@@ -186,16 +202,16 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
 
       <div className="flex items-center gap-2 sm:gap-4 ml-4">
         {/* Company Context */}
-        <button type="button" title="Open workspace team and membership" onClick={() => router.push("/team")} className="hidden lg:flex items-center gap-3 px-3 py-1.5 rounded-lg border border-gray-100 hover:border-violet-200 hover:shadow-sm hover:bg-violet-50/30 bg-white transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300">
+        <button type="button" title="Open workspace team and membership" onClick={() => router.push("/team")} className="hidden lg:flex items-center gap-3 px-3 py-1.5 rounded-lg border border-gray-100 hover:border-blue-200 hover:shadow-sm hover:bg-blue-50/30 bg-white transition-all text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300">
           <div className="w-7 h-7 rounded bg-[var(--color-brand-primary)]/10 flex items-center justify-center shrink-0">
             <Building2 className="w-4 h-4 text-[var(--color-brand-primary)]" />
           </div>
           <div className="flex flex-col pr-1">
             <span className="text-[13px] font-extrabold text-gray-900 leading-none mb-1">
-              {serverUser?.member?.organizationId ? "My Organization" : "Aspire Lifestyles"}
+              {serverUser?.member?.organizationId ? "My Organization" : "RivalMap"}
             </span>
             <span className="text-[10px] font-bold text-gray-400 uppercase tracking-wide leading-none">
-              Workspace · Manage settings and team
+              Workspace · Manage team
             </span>
           </div>
           <ArrowUpRight className="h-3.5 w-3.5 text-slate-300" />
@@ -203,15 +219,16 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
 
         <div className="h-6 w-px bg-gray-200 hidden sm:block mx-1"></div>
 
+        <WorkspaceThemeSwitcher />
         <NotificationBell />
         <div className="relative hidden sm:block">
-          <button type="button" onClick={() => setHelpOpen((open) => !open)} aria-label="Open help and navigation menu" aria-expanded={helpOpen} className="p-2 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300">
+          <button type="button" onClick={() => setHelpOpen((open) => !open)} aria-label="Open help and navigation menu" aria-expanded={helpOpen} className="p-2 rounded-full text-gray-400 hover:text-gray-900 hover:bg-gray-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300">
             <HelpCircle className="w-5 h-5" />
           </button>
           {helpOpen && (
             <div className="absolute right-0 top-11 z-[100] w-64 overflow-hidden rounded-xl border border-slate-200 bg-white py-2 shadow-xl">
               <div className="border-b border-slate-100 px-4 pb-2 pt-1">
-                <p className="text-[12px] font-extrabold text-slate-900">Aspire Lifestyles workspace guide</p>
+                <p className="text-[12px] font-extrabold text-slate-900">RivalMap quick guide</p>
                 <p className="mt-0.5 text-[10px] leading-4 text-slate-500">Jump straight to a research workspace.</p>
               </div>
               {QUICK_LINKS.map((item) => (
@@ -232,7 +249,7 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
             aria-label="Open account menu"
             aria-expanded={profileOpen}
             onClick={() => setProfileOpen((open) => !open)}
-            className="w-8 h-8 rounded-full bg-gradient-to-tr from-[var(--color-brand-primary)] to-[var(--color-brand-secondary)] text-white flex items-center justify-center font-bold text-sm ring-2 ring-transparent hover:ring-[var(--color-brand-primary)]/30 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+            className="w-8 h-8 rounded-full bg-gradient-to-tr from-[var(--color-brand-primary)] to-[var(--color-brand-secondary)] text-white flex items-center justify-center font-bold text-sm ring-2 ring-transparent hover:ring-[var(--color-brand-primary)]/30 transition-all shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
           >
             {initials}
           </button>

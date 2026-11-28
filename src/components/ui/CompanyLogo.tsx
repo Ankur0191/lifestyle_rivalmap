@@ -12,7 +12,7 @@
 
 "use client";
 
-import { useState, useCallback } from "react";
+import { memo, useEffect, useState, useCallback } from "react";
 import { cn } from "@/lib/utils";
 
 // ── Initials generator ────────────────────────────────────────────────────────
@@ -74,7 +74,7 @@ export type CompanyLogoProps = {
 };
 
 // ── Component ─────────────────────────────────────────────────────────────────
-export default function CompanyLogo({
+function CompanyLogo({
   name,
   domain,
   logoUrl,
@@ -85,25 +85,21 @@ export default function CompanyLogo({
   // Resolve the image source with fallback chain
   const resolvedSrc = logoUrl || (domain ? buildLogoDevUrl(domain, size) : "");
 
-  console.log("[CompanyLogo Debug]", { 
-    name, 
-    domain, 
-    token: process.env.NEXT_PUBLIC_LOGO_DEV_TOKEN ? "present" : "missing",
-    resolvedSrc 
-  });
-
   const [imgError, setImgError] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
 
-  const handleError = useCallback((e: any) => {
-    console.error("[CompanyLogo Error]", { name, src: resolvedSrc, event: e });
+  useEffect(() => {
+    setImgError(false);
+    setImgLoaded(false);
+  }, [resolvedSrc]);
+
+  const handleError = useCallback(() => {
     setImgError(true);
-  }, [name, resolvedSrc]);
+  }, []);
 
   const handleLoad = useCallback(() => {
-    console.log("[CompanyLogo Loaded]", { name, src: resolvedSrc });
     setImgLoaded(true);
-  }, [name, resolvedSrc]);
+  }, []);
 
   const initials = getInitials(name);
   const color = getColorForName(name);
@@ -169,3 +165,5 @@ export default function CompanyLogo({
     </div>
   );
 }
+
+export default memo(CompanyLogo);

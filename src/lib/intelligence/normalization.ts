@@ -17,8 +17,8 @@ export function normalizeSignalType(...values: unknown[]): string {
     if (/leadership|executive|appointment|appointed|board member|chief executive|\bceo\b|\bcfo\b|management change|director appointed/.test(text)) return "Leadership";
     if (/financial|finance|earnings|revenue|profit|margin|funding|cash flow|quarterly result|half year result|fiscal/.test(text)) return "Financial";
     if (/hiring|job posting|job openings|recruit|talent|workforce|headcount|vacanc/.test(text)) return "Hiring";
-    if (/product|service offering|new service|launched|launch|new offering|portfolio|capabilit|concierge|travel|loyalty|experience|hospitality|benefit|reward|member programme|member program/.test(text)) return /service offering|new service|service proposition|concierge|travel|loyalty|experience|hospitality|benefit|reward|member programme|member program/.test(text) ? "Service / Experience" : "Product";
-    if (/expansion|expand|geograph|market entry|opened|opening|new location|new region|footprint|office opening|regional presence/.test(text)) return "Expansion";
+    if (/product|service offering|new service|launched|launch|new offering|portfolio|capabilit|certification scheme/.test(text)) return "Product";
+    if (/expansion|expand|facility|facilities|geograph|market entry|opened|opening|new site|new plant|footprint|office opening|capacity/.test(text)) return "Expansion";
     if (/partnership|partnered|alliance|collaborat|joint venture/.test(text)) return "Partnership";
     if (/contract|tender|awarded|award|customer win|client win|service agreement/.test(text)) return "Contract";
     if (/regulat|compliance|legislation|directive|legal action|patent|standard update/.test(text)) return "Regulation";
@@ -105,7 +105,7 @@ export function inferSignalFunction(signal: {
   if (/leadership|executive|appointment|chief executive|\bceo\b|\bcfo\b|board member|director appointed/.test(text)) return "Executive";
   if (/contract|tender|customer win|client win|sales agreement|awarded/.test(text)) return "Sales";
   if (/technology|software|digital|cyber|artificial intelligence|automation|cloud/.test(text)) return "Technology";
-  if (/operations|operating model|service delivery|fulfilment|fulfillment|concierge operations|travel operations|member support|customer experience/.test(text)) return "Operations";
+  if (/facility|facilities|plant|production|operations|inspection|testing|laboratory|capacity/.test(text)) return "Operations";
   if (/strategy|strategic|partnership|alliance|acquisition|merger|expansion|market entry/.test(text)) return "Strategy";
   return undefined;
 }
@@ -115,7 +115,7 @@ export function matchesNormalizedOption(values: unknown[], selected: string): bo
   if (!target) return false;
   const targetFamily = normalizeSignalType(selected);
 
-  // Source records frequently contain a specific country or service proposition while
+  // Source records frequently contain a specific country or service line while
   // dashboard filters intentionally expose broader, user-friendly groupings.
   const geographyAliases: Record<string, string[]> = {
     "north america": ["north america", "north american", "united states", "u s", "usa", "canada", "mexico"],
@@ -129,7 +129,7 @@ export function matchesNormalizedOption(values: unknown[], selected: string): bo
     "latin america": ["latin america", "brazil", "argentina", "chile", "colombia", "peru", "ecuador", "uruguay", "venezuela"],
   };
   const lineKeywords = new Set([
-    "concierge", "travel", "loyalty", "benefits", "hospitality", "experiences", "member services", "digital",
+    "testing", "inspection", "certification", "laboratory", "training", "assurance", "advisory", "digital",
   ]);
   const aliases = geographyAliases[target];
   return values.some((value) => {
@@ -138,7 +138,7 @@ export function matchesNormalizedOption(values: unknown[], selected: string): bo
     const family = normalizeSignalType(value);
     if (text === target) return true;
     if (aliases?.some((alias) => text.includes(normalizeSearchText(alias)))) return true;
-    if (lineKeywords.has(target) && text.includes(target)) return true;
+    if (lineKeywords.has(target) && text.includes(target === "laboratory" ? "laboratory" : target)) return true;
     if (target === "product service" && family === "Product") return true;
     if (family === targetFamily && targetFamily !== "Other") return true;
     return false;

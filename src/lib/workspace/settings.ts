@@ -1,35 +1,23 @@
 export const WORKSPACE_THEMES = [
   {
-    id: "ocean",
-    name: "Ocean",
-    description: "Clear blue accents with a crisp, neutral canvas.",
-    accent: "#3478D4",
-    accentSoft: "#EAF3FF",
-    preview: ["#F7FAFF", "#3478D4", "#DCEAFF"],
+    id: "executive-light",
+    name: "Signal & Evidence",
+    description: "RivalMap's standard light system: precise, calm and information-led.",
+    mode: "light",
+    accent: "#234F9B",
+    accentSoft: "#EAF1FA",
+    surface: "#FFFFFF",
+    preview: ["#F5F7F9", "#234F9B", "#D5DEE7"],
   },
   {
-    id: "sage",
-    name: "Sage",
-    description: "Calm green accents for a softer workspace.",
-    accent: "#39856C",
-    accentSoft: "#E8F5EF",
-    preview: ["#F7FBF8", "#39856C", "#DDEFE5"],
-  },
-  {
-    id: "coral",
-    name: "Coral",
-    description: "Warm terracotta accents with a light ivory canvas.",
-    accent: "#C46652",
-    accentSoft: "#FBECE7",
-    preview: ["#FFFAF7", "#C46652", "#F6DFD6"],
-  },
-  {
-    id: "violet",
-    name: "Violet",
-    description: "A restrained purple accent on a cool light canvas.",
-    accent: "#7959B6",
-    accentSoft: "#F0EBFA",
-    preview: ["#FAF9FE", "#7959B6", "#E9E1F7"],
+    id: "midnight",
+    name: "Midnight Intelligence",
+    description: "The same RivalMap colour language, calibrated for focused dark work.",
+    mode: "dark",
+    accent: "#477CBF",
+    accentSoft: "#1D3551",
+    surface: "#142338",
+    preview: ["#0C1726", "#477CBF", "#2A3D54"],
   },
 ] as const;
 
@@ -83,7 +71,7 @@ export type WorkspaceSettings = {
 };
 
 export const DEFAULT_WORKSPACE_SETTINGS: WorkspaceSettings = {
-  theme: "ocean",
+  theme: "executive-light",
   serviceLines: SERVICE_LINES.map((item) => item.id),
   geographies: GEOGRAPHIES.map((item) => item.id),
   prioritySettings: {

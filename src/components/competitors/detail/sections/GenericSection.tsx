@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import type { IntelligenceSignal } from "@/lib/types";
 import { Settings, InboxIcon } from "lucide-react";
 import IntelligenceItem from "@/components/intel/IntelligenceItem";
@@ -9,6 +10,7 @@ type Props = {
   id: string;
   label: string;
   signals: IntelligenceSignal[];
+  selectedItemId?: string | null;
   /** Used for filtering; not for display. */
   pillarFilter: string;
   configured: boolean;
@@ -22,8 +24,17 @@ type Props = {
  * or "no signals" state with a Configure Sources CTA.
  */
 export default function GenericSection({
-  id, label, signals, configured, isMock, onConfigureSources,
+  id, label, signals, configured, isMock, onConfigureSources, selectedItemId = null,
 }: Props) {
+  useEffect(() => {
+    if (!selectedItemId) return;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const target = Array.from(document.querySelectorAll<HTMLElement>("[data-intelligence-id]"))
+        .find((element) => element.dataset.intelligenceId === selectedItemId);
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }));
+  }, [selectedItemId, signals.length]);
+
   // Not configured: show setup CTA
   if (!configured && signals.length === 0) {
     return (
@@ -65,7 +76,7 @@ export default function GenericSection({
     <div className="space-y-3">
       {isMock && <MockDataBanner />}
       <div className="border border-gray-200 rounded-xl overflow-hidden">
-        {signals.map(item => <IntelligenceItem key={item.id} item={item} />)}
+        {signals.map(item => <IntelligenceItem key={item.id} item={item} isSelected={item.id === selectedItemId} />)}
       </div>
     </div>
   );

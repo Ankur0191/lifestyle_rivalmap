@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import type { RealtimeChannel } from "@supabase/supabase-js";
 import { fetchFinancialIntelligenceData } from "@/app/(app)/actions";
 import { mapFinancialIntelligence } from "./mapper";
 import type { FinancialIntelligencePayload, FinancialIntelligenceRaw } from "./types";
@@ -19,7 +20,7 @@ type Store = {
   snapshot: Snapshot;
   listeners: Set<(snapshot: Snapshot) => void>;
   request: Promise<void> | null;
-  channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null;
+  channel: RealtimeChannel | null;
   refCount: number;
   pollHandle: ReturnType<typeof setInterval> | null;
 };

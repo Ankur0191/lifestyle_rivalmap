@@ -1,79 +1,25 @@
 "use client";
 
-import { useState, useMemo } from "react";
+import { useMemo, useState } from "react";
+import Link from "next/link";
 import IntelHeader from "@/components/intel/IntelHeader";
 import IntelFilters from "@/components/intel/IntelFilters";
 import { FilterState } from "@/lib/types";
-import { FINANCIALS_2025, formatMetric } from "@/data/mockFinancials";
+import { formatMetric } from "@/data/mockFinancials";
+import { useFinancialIntelligence } from "@/lib/financials/useFinancialIntelligence";
 import {
-  TrendingUp,
-  TrendingDown,
-  Users,
-  Building2,
-  ExternalLink,
-  ChevronRight,
-  BarChart3,
-  AlertCircle,
-  CheckCircle2,
+  TrendingUp, Users, Building2, ChevronRight, BarChart3, RefreshCw,
+  CheckCircle2, AlertCircle, BriefcaseBusiness, Wallet, Clock3,
 } from "lucide-react";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-const MARGIN_METRICS = [
-  { key: "adjustedOperatingMargin", label: "Adj. Op. Margin" },
-  { key: "adjustedEbitdaMargin", label: "Adj. EBITDA Margin" },
-  { key: "ebitdaMargin", label: "EBITDA Margin" },
-  { key: "ebitMargin", label: "EBIT Margin" },
-];
-
-function getMargin(f: (typeof FINANCIALS_2025)[0]): number | null {
-  for (const m of MARGIN_METRICS) {
-    const val = (f as any)[m.key];
-    if (val !== null && val !== undefined) return val;
-  }
-  return null;
-}
-
-function getMarginLabel(f: (typeof FINANCIALS_2025)[0]): string {
-  for (const m of MARGIN_METRICS) {
-    const val = (f as any)[m.key];
-    if (val !== null && val !== undefined) return m.label;
-  }
-  return "Margin";
-}
-
-function GrowthBadge({ value }: { value: number | null }) {
-  if (value === null) return <span className="text-gray-400 text-[12px] font-bold">—</span>;
-  const positive = value >= 0;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 text-[12px] font-extrabold",
-        positive ? "text-emerald-600" : "text-red-500"
-      )}
-    >
-      {positive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
-      {positive ? "+" : ""}{value.toFixed(1)}%
-    </span>
-  );
-}
-
-function MarginBar({ value }: { value: number | null }) {
-  if (value === null) return <div className="text-gray-400 text-[11px]">—</div>;
-  const pct = Math.min(value, 30); // cap at 30% for bar width
-  return (
-    <div className="mt-1">
-      <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-        <div
-          className="h-full rounded-full bg-gradient-to-r from-[#A05AFF] to-[#4BCBEB]"
-          style={{ width: `${(pct / 30) * 100}%` }}
-        />
-      </div>
-    </div>
-  );
+function WorkforceValue({ employees, range }: { employees: number | null; range: string | null }) {
+  if (employees !== null) return <>{employees.toLocaleString("en-US")}</>;
+  return <>{range ?? "Not publicly disclosed"}</>;
 }
 
 export default function FinancialsPage() {
+  const { providers, loading, error, updatedAt, sourceCounts, refresh } = useFinancialIntelligence();
   const [filters, setFilters] = useState<FilterState>({
     competitor: [],
     signal: [],
@@ -83,211 +29,163 @@ export default function FinancialsPage() {
     time: "Latest available",
   });
 
-  const filtered = useMemo(() => {
-    return FINANCIALS_2025.filter((f) => {
-      if (filters.competitor.length > 0 && !filters.competitor.includes(f.name)) return false;
-      return true;
-    });
-  }, [filters]);
+  const filtered = useMemo(() => providers.filter((provider) => (
+    filters.competitor.length === 0 || filters.competitor.includes(provider.name)
+  )), [providers, filters.competitor]);
 
-  const totalRevCount = filtered.filter((f) => f.revenue !== null).length;
-  const marginValues = filtered.map((f) => getMargin(f)).filter((v): v is number => v !== null);
-  const growthValues = filtered.map((f) => f.revenueGrowth ?? f.organicGrowth).filter((v): v is number => v !== null);
-  const avgMargin = marginValues.length ? marginValues.reduce((a, b) => a + b, 0) / marginValues.length : Number.NaN;
-  const avgGrowth = growthValues.length ? growthValues.reduce((a, b) => a + b, 0) / growthValues.length : Number.NaN;
+  const revenueCount = filtered.filter((provider) => provider.revenue?.value != null).length;
+  const workforceCount = filtered.filter((provider) => provider.employees !== null || provider.employeeRange !== null).length;
+  const marginValues = filtered
+    .map((provider) => provider.adjustedOperatingMargin ?? provider.ebitMargin ?? provider.ebitdaMargin)
+    .filter((value): value is number => value !== null);
+  const averageMargin = marginValues.length ? marginValues.reduce((sum, value) => sum + value, 0) / marginValues.length : null;
+  const peCount = filtered.filter((provider) => provider.trailingPe !== null).length;
 
   return (
     <div className="flex flex-col min-h-full bg-[#F8F9FC]">
       <IntelHeader
         timeFilter={filters.time}
-        setTimeFilter={(t) => setFilters((f) => ({ ...f, time: t }))}
+        setTimeFilter={(time) => setFilters((current) => ({ ...current, time }))}
         title="Financial Intelligence"
-        subtitle="Publicly disclosed financials across global concierge, loyalty and premium lifestyle providers. Values remain blank until source-verified."
+        subtitle="Issuer filings, audited accounts, market valuations and workforce disclosures across the concierge and loyalty market."
       />
       <IntelFilters filters={filters} setFilters={setFilters} />
 
       <div className="flex-1 px-6 py-8 lg:px-10">
-        {/* Summary KPI Strip */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div className="flex items-center justify-between gap-3 mb-5">
+          <p className="text-[11px] text-slate-500">
+            {sourceCounts ? \`\${sourceCounts.facts} facts · \${sourceCounts.ratios} ratios · \${sourceCounts.documents} linked documents\` : "Live financial records"}
+          </p>
+          <button
+            onClick={() => void refresh()}
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:border-[#A05AFF]/40 hover:text-[#8B45E8] disabled:opacity-50"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
+            Refresh data
+          </button>
+        </div>
+
+        {error && (
+          <div className="mb-5 flex items-start justify-between gap-4 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-[12px] text-rose-700">
+            <span>{error}</span>
+            <button onClick={() => void refresh()} className="shrink-0 font-bold underline">Retry</button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-9">
           {[
-            {
-              label: "Providers Tracked",
-              value: `${filtered.length}`,
-              sub: "Concierge and loyalty universe",
-              icon: Building2,
-              color: "text-[#A05AFF]",
-              bg: "bg-[#A05AFF]/8",
-            },
-            {
-              label: "Revenue Disclosed",
-              value: `${totalRevCount} / ${filtered.length}`,
-              sub: "Pending verified disclosures",
-              icon: BarChart3,
-              color: "text-[#4BCBEB]",
-              bg: "bg-[#4BCBEB]/8",
-            },
-            {
-              label: "Avg. Operating Margin",
-              value: isNaN(avgMargin) ? "—" : `${avgMargin.toFixed(1)}%`,
-              sub: "Where margin disclosed",
-              icon: TrendingUp,
-              color: "text-emerald-600",
-              bg: "bg-emerald-50",
-            },
-            {
-              label: "Avg. Revenue Growth",
-              value: isNaN(avgGrowth) ? "—" : `${avgGrowth.toFixed(1)}%`,
-              sub: "Reported or organic",
-              icon: TrendingUp,
-              color: "text-blue-600",
-              bg: "bg-blue-50",
-            },
+            { label: "Providers Tracked", value: String(providers.length), sub: "Competitor and market reference set", icon: Building2, color: "text-violet-600", bg: "bg-violet-50" },
+            { label: "Revenue Disclosed", value: \`\${revenueCount} / \${filtered.length}\`, sub: "Attributable reported or market data", icon: BarChart3, color: "text-cyan-600", bg: "bg-cyan-50" },
+            { label: "Workforce Disclosed", value: \`\${workforceCount} / \${filtered.length}\`, sub: "Headcount, averages or public ranges", icon: Users, color: "text-emerald-600", bg: "bg-emerald-50" },
+            { label: "Public P/E Available", value: String(peCount), sub: "Listed companies and parent references", icon: Wallet, color: "text-blue-600", bg: "bg-blue-50" },
           ].map((kpi) => (
-            <div key={kpi.label} className="bg-white rounded-xl border border-gray-200 shadow-sm p-5">
-              <div className={cn("w-9 h-9 rounded-lg flex items-center justify-center mb-3", kpi.bg)}>
-                <kpi.icon className={cn("w-4.5 h-4.5", kpi.color)} strokeWidth={2.5} />
+            <div key={kpi.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+              <div className={cn("mb-3 flex h-9 w-9 items-center justify-center rounded-lg", kpi.bg)}>
+                <kpi.icon className={cn("h-4.5 w-4.5", kpi.color)} />
               </div>
-              <p className="text-[22px] font-extrabold text-gray-900 tracking-tight leading-none">
-                {kpi.value}
-              </p>
-              <p className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mt-1">
-                {kpi.label}
-              </p>
-              <p className="text-[11px] text-gray-400 mt-0.5">{kpi.sub}</p>
+              <p className="text-[22px] font-extrabold leading-none tracking-tight text-slate-900">{kpi.value}</p>
+              <p className="mt-2 text-[10px] font-bold uppercase tracking-wider text-slate-500">{kpi.label}</p>
+              <p className="mt-0.5 text-[11px] text-slate-400">{kpi.sub}</p>
             </div>
           ))}
         </div>
 
-        {/* Section Header */}
-        <div className="flex items-center justify-between mb-5">
+        <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="text-[17px] font-extrabold text-gray-900 tracking-tight">
-              Provider Universe
-            </h2>
-            <p className="text-[12px] text-gray-500 font-medium mt-0.5">
-              Click any company to explore detailed financials, charts, and intelligence
-            </p>
+            <h2 className="text-[17px] font-extrabold tracking-tight text-slate-900">Provider Universe</h2>
+            <p className="mt-0.5 text-[12px] text-slate-500">Open any provider for financial statements, valuation ratios, workforce, source documents and developments.</p>
           </div>
-          <div className="text-[12px] font-bold text-gray-400 uppercase tracking-widest bg-gray-100 px-3 py-1.5 rounded-full">
-            {filtered.length} Companies · Latest available
-          </div>
+          <span className="rounded-full bg-slate-100 px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+            {filtered.length} companies · latest available disclosures
+          </span>
         </div>
 
-        {/* Competitor Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-          {filtered.map((comp) => {
-            const margin = getMargin(comp);
-            const marginLabel = getMarginLabel(comp);
-            const hasFullData = comp.revenue !== null;
-
-            return (
-              <Link
-                key={comp.slug}
-                href={`/financials/${comp.slug}`}
-                className="bg-white border border-gray-200 rounded-2xl shadow-sm hover:shadow-lg hover:border-[#A05AFF]/30 transition-all duration-200 group flex flex-col overflow-hidden"
-              >
-                {/* Card Header */}
-                <div className="p-5 pb-4">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#A05AFF]/10 to-[#4BCBEB]/10 flex items-center justify-center text-[#A05AFF] shrink-0 group-hover:from-[#A05AFF]/20 group-hover:to-[#4BCBEB]/20 transition-all">
-                        <Building2 className="w-5 h-5" />
+        {loading && providers.length === 0 ? (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <div key={index} className="h-64 animate-pulse rounded-2xl border border-slate-200 bg-white p-5">
+                <div className="mb-5 h-5 w-2/3 rounded bg-slate-100" />
+                <div className="mb-4 h-16 rounded-xl bg-slate-100" />
+                <div className="h-4 w-1/2 rounded bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center text-[13px] text-slate-500">
+            No tracked providers match the selected filters.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((provider) => {
+              const margin = provider.adjustedOperatingMargin ?? provider.ebitMargin ?? provider.ebitdaMargin;
+              const hasLinkedSource = provider.documents.length > 0 || provider.facts.length > 0;
+              return (
+                <Link
+                  key={provider.id}
+                  href={\`/financials/\${provider.slug}\`}
+                  className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-lg"
+                >
+                  <div className="p-5 pb-4">
+                    <div className="mb-4 flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+                          <Building2 className="h-5 w-5" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-[14px] font-extrabold leading-tight text-slate-900 group-hover:text-violet-700">{provider.name}</h3>
+                          <p className="mt-1 text-[10px] font-semibold capitalize text-slate-400">{provider.period} · {provider.listingStatus}</p>
+                        </div>
                       </div>
-                      <div>
-                        <h3 className="text-[15px] font-extrabold text-gray-900 group-hover:text-[#A05AFF] transition-colors leading-tight">
-                          {comp.name}
-                        </h3>
-                        <p className="text-[11px] font-semibold text-gray-400 mt-0.5">
-                          {comp.period} · {comp.source.type}
-                        </p>
-                      </div>
+                      <span className={cn(
+                        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-1 text-[9px] font-bold",
+                        provider.source.verified ? "bg-emerald-50 text-emerald-700" : hasLinkedSource ? "bg-amber-50 text-amber-700" : "bg-slate-100 text-slate-500"
+                      )}>
+                        {provider.source.verified ? <CheckCircle2 className="h-3 w-3" /> : <AlertCircle className="h-3 w-3" />}
+                        {provider.source.verified ? "Filing linked" : hasLinkedSource ? "Source linked" : "Coverage gap"}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {comp.source.verified ? (
-                        <span className="flex items-center gap-1 text-[10px] font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
-                          <CheckCircle2 className="w-3 h-3" />
-                          Verified
-                        </span>
-                      ) : (
-                        <span className="flex items-center gap-1 text-[10px] font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded-full">
-                          <AlertCircle className="w-3 h-3" />
-                          Estimated
+
+                    <div className="mb-4 rounded-xl bg-slate-50 p-3.5">
+                      <p className="mb-1 text-[9px] font-bold uppercase tracking-widest text-slate-400">Revenue · {provider.revenue?.period ?? "latest available"}</p>
+                      <p className="text-[22px] font-extrabold tracking-tight text-slate-900">{formatMetric(provider.revenue)}</p>
+                      {provider.source.url && (
+                        <span className="mt-1 inline-flex items-center gap-1 text-[10px] font-semibold text-violet-600">
+                          {provider.source.type} <span aria-hidden>·</span> source linked
                         </span>
                       )}
                     </div>
+
+                    <div className="grid grid-cols-3 gap-3">
+                      <div>
+                        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Operating Margin</p>
+                        <p className="text-[12px] font-extrabold text-slate-800">{margin === null ? "—" : \`\${margin.toFixed(1)}%\`}</p>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Trailing P/E</p>
+                        <p className="text-[12px] font-extrabold text-slate-800">{provider.trailingPe === null ? (provider.listingStatus === "private" ? "Private" : "—") : \`\${provider.trailingPe.toFixed(2)}x\`}</p>
+                      </div>
+                      <div>
+                        <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Employees</p>
+                        <p className="text-[12px] font-extrabold text-slate-800"><WorkforceValue employees={provider.employees} range={provider.employeeRange} /></p>
+                      </div>
+                    </div>
+                    <p className="mt-3 line-clamp-2 text-[11px] leading-relaxed text-slate-500">{provider.description}</p>
                   </div>
 
-                  {/* Primary Revenue Metric */}
-                  <div className="bg-gray-50 rounded-xl p-3.5 mb-4">
-                    <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-1">
-                      Revenue · latest disclosed period
-                    </p>
-                    {hasFullData ? (
-                      <p className="text-[22px] font-extrabold text-gray-900 tracking-tight">
-                        {formatMetric(comp.revenue)}
-                      </p>
-                    ) : (
-                      <p className="text-[16px] font-bold text-gray-400 italic">Not publicly disclosed</p>
-                    )}
+                  <div className="mt-auto flex items-center justify-between border-t border-slate-100 bg-slate-50/60 px-5 py-3 text-[11px] font-bold text-slate-500 group-hover:bg-violet-50/60 group-hover:text-violet-700">
+                    <span className="inline-flex items-center gap-1.5"><BriefcaseBusiness className="h-3.5 w-3.5" /> {provider.activeJobs} active job listings · {provider.documents.length} sources</span>
+                    <ChevronRight className="h-4 w-4" />
                   </div>
+                </Link>
+              );
+            })}
+          </div>
+        )}
 
-                  {/* KPI Grid */}
-                  <div className="grid grid-cols-3 gap-3">
-                    <div>
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
-                        Growth
-                      </p>
-                      <GrowthBadge value={comp.revenueGrowth ?? comp.revenueGrowthConstantCurrency} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
-                        Organic
-                      </p>
-                      <GrowthBadge value={comp.organicGrowth} />
-                    </div>
-                    <div>
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider mb-1">
-                        Employees
-                      </p>
-                      <span className="text-[12px] font-extrabold text-gray-700 flex items-center gap-1">
-                        <Users className="w-3 h-3 text-gray-400" />
-                        {comp.employees ? comp.employees.toLocaleString() : "—"}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Margin Bar Section */}
-                {margin !== null && (
-                  <div className="px-5 pb-4">
-                    <div className="flex justify-between items-center mb-1">
-                      <p className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">
-                        {marginLabel}
-                      </p>
-                      <p className="text-[13px] font-extrabold text-gray-900">{margin.toFixed(1)}%</p>
-                    </div>
-                    <MarginBar value={margin} />
-                  </div>
-                )}
-
-                {/* Card Footer CTA */}
-                <div className="mt-auto border-t border-gray-100 px-5 py-3 flex items-center justify-between bg-gray-50/50 group-hover:bg-[#A05AFF]/3 transition-colors">
-                  <span className="text-[12px] font-bold text-gray-500 group-hover:text-[#A05AFF] transition-colors">
-                    View Full Intelligence
-                  </span>
-                  <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-[#A05AFF] group-hover:translate-x-0.5 transition-all" />
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-
-        {/* Source Attribution */}
-        <div className="mt-10 border-t border-gray-200 pt-6">
-          <p className="text-[11px] text-gray-400 font-medium">
-            All financial data is sourced from official company annual reports, investor relations pages, regulatory filings, and verified third-party analyses (where indicated).
-            Data reflects fiscal year 2025. Figures are in reported currencies — no cross-currency normalization applied.
-          </p>
+        <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5 text-[10px] text-slate-400">
+          <span>Each value retains its own reporting period, currency, scope and source. Private-company ratios are shown as unavailable—not zero.</span>
+          <span className="inline-flex items-center gap-1.5"><Clock3 className="h-3 w-3" /> {updatedAt ? \`Synced \${new Date(updatedAt).toLocaleString()}\` : "Connecting to workspace data"} · 60s cache</span>
         </div>
       </div>
     </div>

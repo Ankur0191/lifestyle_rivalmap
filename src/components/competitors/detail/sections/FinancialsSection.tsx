@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { getFinancialsBySlug, formatMetric, formatMillions, FINANCIALS_2025 } from "@/data/mockFinancials";
+import { formatMetric, formatMillions, type CompetitorFinancials } from "@/data/mockFinancials";
+import { useFinancialIntelligence } from "@/lib/financials/useFinancialIntelligence";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
   ResponsiveContainer, Cell, LabelList, ReferenceLine,
@@ -70,12 +71,13 @@ function CustomTooltip({ active, payload, label }: any) {
 }
 
 export default function FinancialsSection({ competitorSlug, competitorName }: Props) {
-  const comp = getFinancialsBySlug(competitorSlug);
+  const { providers, loading } = useFinancialIntelligence();
+  const comp = providers.find((provider) => provider.slug === competitorSlug);
 
   // ── Peer comparison data ──────────────────────────────────────────────────
 
   const revenueData = useMemo(() =>
-    FINANCIALS_2025
+    providers
       .filter(f => f.revenue !== null)
       .map(f => ({
         name: f.name.replace("TÜV ", "TÜV ").replace("UL Solutions", "UL Sol."),
@@ -86,9 +88,9 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
   [competitorSlug]);
 
   const marginData = useMemo(() => {
-    const getM = (f: typeof FINANCIALS_2025[0]) =>
+    const getM = (f: CompetitorFinancials) =>
       f.adjustedOperatingMargin ?? f.adjustedEbitdaMargin ?? f.ebitdaMargin ?? f.ebitMargin ?? null;
-    return FINANCIALS_2025
+    return providers
       .map(f => ({ name: f.name.replace("TÜV ", "TÜV ").replace("UL Solutions", "UL Sol."), margin: getM(f), isCurrent: f.slug === competitorSlug }))
       .filter(d => d.margin !== null)
       .sort((a, b) => (b.margin ?? 0) - (a.margin ?? 0));
@@ -102,14 +104,11 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
         <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center mb-3">
           <BarChart3 className="w-5 h-5 text-gray-300" />
         </div>
-        <p className="text-[13px] font-extrabold text-gray-700 mb-1">No financial data available</p>
+        <p className="text-[13px] font-extrabold text-gray-700 mb-1">{loading ? "Loading financial intelligence…" : "Provider not found in this workspace"}</p>
         <p className="text-[12px] text-gray-400 max-w-xs leading-relaxed mb-4">
-          FY2025 financial data is not yet loaded for <strong>{competitorName}</strong>.
+          {loading ? "Connecting to live financial records." : <><strong>{competitorName}</strong> is not currently in the active provider universe.</>}
         </p>
-        <Link
-          href="/financials"
-          className="px-4 py-2 text-[12px] font-bold text-[#A05AFF] border border-[#A05AFF]/30 rounded-lg hover:bg-[#A05AFF]/5 transition-colors"
-        >
+        <Link href="/financials" className="px-4 py-2 text-[12px] font-bold text-[#A05AFF] border border-[#A05AFF]/30 rounded-lg hover:bg-[#A05AFF]/5 transition-colors">
           View Financial Intelligence Hub →
         </Link>
       </div>
@@ -163,10 +162,12 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
           {comp.source.note && (
             <p className="text-[11px] text-amber-600 mt-0.5">{comp.source.note}</p>
           )}
-          <a href={comp.source.url} target="_blank" rel="noreferrer"
-            className="text-[11px] text-gray-500 hover:text-[#A05AFF] flex items-center gap-1 mt-0.5 transition-colors">
-            <ExternalLink className="w-3 h-3" /> {comp.source.url}
-          </a>
+          {comp.source.url && (
+            <a href={comp.source.url} target="_blank" rel="noreferrer"
+              className="text-[11px] text-gray-500 hover:text-[#A05AFF] flex items-center gap-1 mt-0.5 transition-colors">
+              <ExternalLink className="w-3 h-3" /> {comp.source.url}
+            </a>
+          )}
         </div>
       </div>
 
@@ -194,8 +195,11 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
             icon={Activity} accent="#F5A623"
           />
         )}
-        {comp.employees && (
-          <MetricTile label="Employees" value={comp.employees.toLocaleString()} icon={Users} accent="#6366F1" />
+        {(comp.employees !== null || comp.employeeRange) && (
+          <MetricTile label="Employees" value={comp.employees !== null ? comp.employees.toLocaleString() : comp.employeeRange!} sub={comp.employeeBasis ?? undefined} icon={Users} accent="#6366F1" />
+        )}
+        {comp.trailingPe !== null && (
+          <MetricTile label="Trailing P/E" value={comp.trailingPe.toFixed(2) + "x"} icon={DollarSign} accent="#6366F1" />
         )}
         {(comp.netDebt ?? comp.netFinancialDebt) && (
           <MetricTile label="Net Debt" value={formatMetric(comp.netDebt ?? comp.netFinancialDebt)} icon={DollarSign} accent="#EF4444" />
@@ -305,6 +309,39 @@ export default function FinancialsSection({ competitorSlug, competitorName }: Pr
               </Bar>
             </BarChart>
           </ResponsiveContainer>
+        </div>
+      )}
+
+      {/* ── Valuation & workforce snapshot ── */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        {[
+          { label: "Trailing P/E", value: comp.trailingPe === null ? (comp.listingStatus === "private" ? "Private" : "—") : comp.trailingPe.toFixed(2) + "x" },
+          { label: "Forward P/E", value: comp.forwardPe === null ? (comp.listingStatus === "private" ? "Private" : "—") : comp.forwardPe.toFixed(2) + "x" },
+          { label: "Contingent Workers", value: comp.contingentWorkers === null ? "—" : comp.contingentWorkers.toLocaleString() },
+          { label: "Active Job Listings", value: comp.activeJobs.toLocaleString() },
+        ].map((item) => (
+          <div key={item.label} className="rounded-xl border border-gray-200 bg-white p-4">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-gray-400">{item.label}</p>
+            <p className="mt-1 text-[16px] font-extrabold text-gray-900">{item.value}</p>
+          </div>
+        ))}
+      </div>
+
+      {comp.ratios.length > 0 && (
+        <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div className="border-b border-gray-100 bg-gray-50/60 px-5 py-3">
+            <p className="text-[12px] font-extrabold uppercase tracking-widest text-gray-700">Financial ratios · {comp.name}</p>
+          </div>
+          <div className="max-h-64 overflow-auto divide-y divide-gray-50">
+            {comp.ratios.slice(0, 30).map((ratio) => (
+              <div key={ratio.id} className="flex items-center justify-between gap-4 px-5 py-2.5">
+                <span className="text-[11px] font-semibold capitalize text-gray-600">{ratio.metric_code.replace(/_/g, " ")}</span>
+                <span className="text-[11px] font-extrabold text-gray-900">
+                  {ratio.numeric_value === null ? "Not publicly available" : ratio.unit === "percent" ? ratio.numeric_value.toFixed(2) + "%" : ratio.numeric_value.toFixed(2) + "x"}
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       )}
 

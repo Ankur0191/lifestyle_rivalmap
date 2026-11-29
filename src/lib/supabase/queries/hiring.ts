@@ -1,7 +1,7 @@
 /**
  * Supabase Data Access Layer — Hiring Intelligence
  *
- * Queries hiring_jobs (has organization_id + competitor_id).
+ * Queries career_jobs (has organization_id + company_id).
  * Groups by competitor and provides summary stats.
  */
 
@@ -138,11 +138,12 @@ export async function getHiringJobsForCompetitor(
   competitorId: string,
   options: { activeOnly?: boolean; limit?: number } = {}
 ): Promise<{ data: HiringJobDisplay[]; error: string | null }> {
-  let query = supabase
-    .from("hiring_jobs")
+  const db = supabase as unknown as SupabaseClient;
+  let query = db
+    .from("career_jobs")
     .select("*")
     .eq("organization_id", organizationId)
-    .eq("competitor_id", competitorId)
+    .eq("company_id", competitorId)
     .order("first_seen_at", { ascending: false })
     .limit(options.limit ?? 200);
 
@@ -163,8 +164,9 @@ export async function getAllHiringJobs(
   organizationId: string,
   options: { activeOnly?: boolean; limit?: number } = {}
 ): Promise<{ data: HiringJobRow[]; error: string | null }> {
-  let query = supabase
-    .from("hiring_jobs")
+  const db = supabase as unknown as SupabaseClient;
+  let query = db
+    .from("career_jobs")
     .select("*")
     .eq("organization_id", organizationId)
     .order("first_seen_at", { ascending: false })

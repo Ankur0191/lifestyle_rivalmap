@@ -74,7 +74,15 @@ function metricFromFact(fact: Row | undefined): FinancialMetric | null {
   const value = asNumber(fact.numeric_value);
   if (value === null) return null;
   const unit = String(fact.unit ?? "");
-  if (unit === "employees" || unit === "count" || unit === "shares") {
+  if (unit.includes("per_share")) {
+    return {
+      value,
+      unit: "per_share",
+      currency: fact.currency_code ?? fact.original_currency ?? unit.split("_")[0].toUpperCase(),
+      period: fact.fiscal_period ?? null,
+    };
+  }
+  if (unit === "employees" || unit === "count" || unit === "shares" || unit.includes("employees")) {
     return { value, unit: "count", period: fact.fiscal_period ?? null };
   }
   return {

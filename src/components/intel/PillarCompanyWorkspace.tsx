@@ -244,8 +244,11 @@ function FinanceOverview({ records, accent }: { records: PillarRecord[]; accent:
   </div>;
 }
 function TechOverview({ records, accent }: { records: PillarRecord[]; accent: string }) {
-  const assets = records.filter((record) => record.sourceTable === "technology_assets");
-  const findings = records.filter((record) => record.sourceTable === "technology_intelligence_findings");
+  const digital = records.filter((record) => record.sourceTable === "pillar_digital_social_intelligence");
+  const assets = records.filter((record) => record.sourceTable === "technology_assets").concat(
+    digital.filter((record) => Boolean(attr(record, "technologyName") || attr(record, "technologyCategory")))
+  );
+  const findings = records.filter((record) => record.sourceTable === "technology_intelligence_findings").concat(digital);
   const facilities = records.filter((record) => record.sourceTable === "industrial_facilities");
   const equipment = records.filter((record) => record.sourceTable === "industrial_equipment_inventory");
   const manufacturers = new Map<string, number>();
@@ -323,22 +326,22 @@ function InsightsOverview({ pillar, records, accent }: { pillar: TicPillar; reco
 }
 
 function CommercialOverview({ records, accent, company, unassignedCount }: { records: PillarRecord[]; accent: string; company?: PillarCompetitor; unassignedCount: number }) {
-  const opportunities = records.filter((record) => record.sourceTable === "sales_opportunities");
-  const evidence = records.filter((record) => record.sourceTable === "opportunity_evidence");
-  const moves = records.filter((record) => record.sourceTable === "developments");
+  const opportunities = records.filter((record) => ["commercial_relationships", "prospect_assessments", "pillar_business_client_intelligence"].includes(record.sourceTable));
+  const evidence = records.filter((record) => ["pillar_commercial_feedback", "commercial_relationship_evidence"].includes(record.sourceTable));
+  const moves = records.filter((record) => ["developments", "relationship_events"].includes(record.sourceTable));
   return <div className="space-y-3">
-    <div className="grid gap-2 sm:grid-cols-3"><Metric icon={BriefcaseBusiness} value={opportunities.length} label="Opportunity records"/><Metric icon={FileSearch} value={evidence.length} label="Evidence records" tone="violet"/><Metric icon={Handshake} value={moves.length} label="Commercial developments" tone="teal"/></div>
-    {opportunities.length || evidence.length ? <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Commercial opportunity signals</h3><TabRecords records={[...opportunities,...evidence].slice(0,8)} accent={accent}/></section> : <Empty title="No company-linked commercial opportunities" detail={company ? "The current workspace opportunity records are not attributed to "+company.name+". They are kept in the workspace-wide pool until a source establishes a competitor relationship." : "No commercial opportunities are currently available in this workspace."}/>}
+    <div className="grid gap-2 sm:grid-cols-3"><Metric icon={BriefcaseBusiness} value={opportunities.length} label="Relationship candidates"/><Metric icon={FileSearch} value={evidence.length} label="Feedback & evidence" tone="violet"/><Metric icon={Handshake} value={moves.length} label="Commercial developments" tone="teal"/></div>
+    {opportunities.length || evidence.length ? <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Commercial relationship signals</h3><TabRecords records={[...opportunities,...evidence].slice(0,8)} accent={accent}/></section> : <Empty title="No company-linked commercial relationships" detail={company ? "No current relationship or prospect records are attributed to "+company.name+"." : "No commercial relationship candidates are currently available in this workspace."}/>}
     {company && unassignedCount>0 && <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3 text-[12px] leading-relaxed text-amber-900">{unassignedCount} records across this pillar's source set do not have a verified company match. Switch to All Companies to inspect workspace-wide records without assigning them to the wrong competitor.</div>}
     <Distribution records={moves} keyName="category" accent={accent} title="Commercial movement categories"/>
   </div>;
 }
 
 function ClientsOverview({ records, accent, company, isAll }: { records: PillarRecord[]; accent: string; company?: PillarCompetitor; isAll: boolean }) {
-  const leads = records.filter((record) => record.sourceTable === "sales_opportunities");
-  const evidence = records.filter((record) => record.sourceTable === "opportunity_evidence");
+  const leads = records.filter((record) => ["prospect_assessments", "commercial_relationships", "pillar_business_client_intelligence"].includes(record.sourceTable));
+  const evidence = records.filter((record) => ["relationship_events", "commercial_relationship_evidence"].includes(record.sourceTable));
   return <div className="space-y-3">
-    <div className="grid gap-2 sm:grid-cols-3"><Metric icon={Users} value={leads.length} label="Prospective buyer signals"/><Metric icon={FileSearch} value={evidence.length} label="Evidence items" tone="violet"/><Metric icon={Activity} value={leads.filter((record)=>Number(attr(record,"score"))>=70).length} label="Higher-scored leads" tone="teal"/></div>
+    <div className="grid gap-2 sm:grid-cols-3"><Metric icon={Users} value={leads.length} label="Prospect / relationship signals"/><Metric icon={FileSearch} value={evidence.length} label="Relationship events" tone="violet"/><Metric icon={Activity} value={leads.filter((record)=>Number(attr(record,"score"))>=70).length} label="Higher-scored leads" tone="teal"/></div>
     {leads.length ? <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Prospect and buyer signals</h3><TabRecords records={leads} accent={accent}/></section> : <Empty title={isAll ? "No prospective-buyer records available" : "No prospect records attributed to this company"} detail={company ? "Prospect records are not direct proof of an existing client relationship. The current source does not link this opportunity to "+company.name+"." : "No opportunity or buyer signals are connected to the workspace at present."}/>}
     {evidence.length>0 && <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Opportunity evidence</h3><TabRecords records={evidence} accent={accent}/></section>}
   </div>;
@@ -356,10 +359,11 @@ function ThreatOverview({ records, accent }: { records: PillarRecord[]; accent: 
 }
 
 function CorporateOverview({ records, company, accent }: { records: PillarRecord[]; company?: PillarCompetitor; accent: string }) {
-  const board = records.filter((record)=>record.sourceTable==="governance_board_members");
-  const executives = records.filter((record)=>record.sourceTable==="governance_executives");
-  const shareholders = records.filter((record)=>record.sourceTable==="governance_shareholders");
-  const changes = records.filter((record)=>record.sourceTable==="developments");
+  const governance = records.filter((record)=>record.sourceTable==="pillar_governance_intelligence");
+  const board = governance.filter((record)=>/board|chair|director/i.test(String(attr(record,"roleTitle") || attr(record,"subjectType") || "")));
+  const executives = governance.filter((record)=>/executive|chief|ceo|cfo|coo|cto|president|managing director/i.test(String(attr(record,"roleTitle") || attr(record,"subjectType") || "")));
+  const shareholders = governance.filter((record)=>/shareholder|owner|ownership/i.test(String(attr(record,"subjectType") || "")) || attr(record,"ownershipPercent") != null);
+  const changes = records.filter((record)=>record.sourceTable==="developments" || record.sourceTable==="pillar_corporate_intelligence");
   return <div className="space-y-3">
     {company && <CompanyProfile company={company}/>}
     <div className="grid gap-2 sm:grid-cols-4"><Metric icon={Landmark} value={board.length} label="Board records"/><Metric icon={Users} value={executives.length} label="Executive records" tone="violet"/><Metric icon={Layers3} value={shareholders.length} label="Shareholder records" tone="teal"/><Metric icon={Activity} value={changes.length} label="Corporate developments" tone="amber"/></div>
@@ -381,8 +385,9 @@ function PillarSpecificOverview({ pillar, company, records, competitors, accent,
   if (pillar.slug === "digital-social-intelligence") {
     const profiles=records.filter((r)=>r.sourceTable==="social_profiles");
     const posts=records.filter((r)=>r.sourceTable==="social_posts");
+    const digital=records.filter((r)=>r.sourceTable==="pillar_digital_social_intelligence");
     const platforms=new Map<string,number>(); profiles.forEach((p)=>platforms.set(String(attr(p,"platform")||p.category),(platforms.get(String(attr(p,"platform")||p.category))||0)+1));
-    return <div className="space-y-3"><div className="grid gap-2 sm:grid-cols-3"><Metric icon={Users} value={profiles.length} label="Tracked social profiles"/><Metric icon={Activity} value={posts.length} label="Collected public posts" tone="teal"/><Metric icon={Network} value={platforms.size} label="Platforms represented" tone="violet"/></div><div className="grid gap-3 xl:grid-cols-2"><Distribution records={profiles} keyName="category" accent={accent} title="Profiles by platform"/><section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Tracked accounts</h3>{profiles.length?<div className="space-y-2">{profiles.map((p)=><div key={p.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-[14px] font-extrabold text-slate-800">{String(attr(p,"handle")||p.title)}</p><p className="text-[11px] text-slate-500">{String(attr(p,"platform")||p.category)} · {p.status||"status unavailable"}</p></div>{safeUrl(p.sourceUrl)&&<a href={safeUrl(p.sourceUrl)!} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-blue-700">Open <ExternalLink className="inline h-3 w-3"/></a>}</div>)}</div>:<Empty title="No social profiles" detail="No public social profile is connected to this company."/>}</section></div><section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Latest public posts</h3><TabRecords records={posts.slice(0,6)} accent={accent}/></section></div>;
+    return <div className="space-y-3"><div className="grid gap-2 sm:grid-cols-4"><Metric icon={Users} value={profiles.length} label="Tracked social profiles"/><Metric icon={Activity} value={posts.length} label="Collected public posts" tone="teal"/><Metric icon={Network} value={platforms.size} label="Platforms represented" tone="violet"/><Metric icon={Layers3} value={digital.length} label="Digital / tech signals" tone="amber"/></div><div className="grid gap-3 xl:grid-cols-2"><Distribution records={profiles} keyName="category" accent={accent} title="Profiles by platform"/><section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Tracked accounts</h3>{profiles.length?<div className="space-y-2">{profiles.map((p)=><div key={p.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-[14px] font-extrabold text-slate-800">{String(attr(p,"handle")||p.title)}</p><p className="text-[11px] text-slate-500">{String(attr(p,"platform")||p.category)} · {p.status||"status unavailable"}</p></div>{safeUrl(p.sourceUrl)&&<a href={safeUrl(p.sourceUrl)!} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-blue-700">Open <ExternalLink className="inline h-3 w-3"/></a>}</div>)}</div>:<Empty title="No social profiles" detail="No public social profile is connected to this company."/>}</section></div><section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Latest public posts</h3><TabRecords records={posts.slice(0,6)} accent={accent}/></section></div>;
   }
   if (pillar.slug === "market-competitive") {
     const perCompany=competitors.map((item)=>({name:item.name,count:records.filter((r)=>r.companySlug===item.slug).length})).sort((a,b)=>b.count-a.count);
@@ -455,17 +460,17 @@ export default function PillarCompanyWorkspace({ pillar, initialData }: Props) {
       case "profiles": return source.filter((r)=>r.sourceTable==="social_profiles");
       case "posts": return source.filter((r)=>r.sourceTable==="social_posts");
       case "engagement": return source.filter((r)=>r.sourceTable==="social_post_engagement_snapshots");
-      case "assets": return source.filter((r)=>r.sourceTable==="technology_assets");
-      case "stack": return source.filter((r)=>r.sourceTable==="technology_intelligence_findings");
+      case "assets": return source.filter((r)=>r.sourceTable==="technology_assets" || (r.sourceTable==="pillar_digital_social_intelligence" && Boolean(attr(r,"technologyName") || attr(r,"technologyCategory"))));
+      case "stack": return source.filter((r)=>r.sourceTable==="technology_intelligence_findings" || (r.sourceTable==="pillar_digital_social_intelligence" && Boolean(attr(r,"changeType") || attr(r,"technologyName") || attr(r,"technologyCategory"))));
       case "facilities": return source.filter((r)=>r.sourceTable==="industrial_facilities");
       case "equipment": return source.filter((r)=>r.sourceTable==="industrial_equipment_inventory");
-      case "opportunities": case "prospects": return source.filter((r)=>r.sourceTable==="sales_opportunities");
-      case "commercial-moves": return source.filter((r)=>r.sourceTable==="developments"&&/partnership|contract|commercial|award/i.test(r.category+" "+r.title));
-      case "evidence": return source.filter((r)=>r.sourceTable==="opportunity_evidence");
+      case "opportunities": case "prospects": return source.filter((r)=>["prospect_assessments","commercial_relationships","pillar_business_client_intelligence"].includes(r.sourceTable));
+      case "commercial-moves": return source.filter((r)=>(r.sourceTable==="relationship_events" || r.sourceTable==="developments") && /partnership|contract|commercial|award|service/i.test(r.category+" "+r.title));
+      case "evidence": return source.filter((r)=>["pillar_commercial_feedback","relationship_events","commercial_relationship_evidence"].includes(r.sourceTable));
       case "regulatory": return source.filter((r)=>/regulat|compliance|legal|sustainab/i.test(r.category+" "+r.title));
       case "operational": return source.filter((r)=>r.sourceTable==="intelligence_notifications");
-      case "governance": return source.filter((r)=>r.sourceTable.startsWith("governance_"));
-      case "developments": case "themes": return source.filter((r)=>r.sourceTable==="developments"||r.sourceTable==="news_events"||r.sourceTable==="intelligence_notifications");
+      case "governance": return source.filter((r)=>r.sourceTable.startsWith("governance_") || r.sourceTable==="pillar_governance_intelligence");
+      case "developments": case "themes": return source.filter((r)=>["developments","news_engine_articles","intelligence_notifications"].includes(r.sourceTable));
       case "hiring": return source.filter((r)=>r.sourceTable==="career_jobs");
       default: return source;
     }

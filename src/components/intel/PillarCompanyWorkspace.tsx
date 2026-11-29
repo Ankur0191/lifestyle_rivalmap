@@ -125,7 +125,7 @@ function numericAttr(record: PillarRecord, key: string) {
 function getRecordHref(record: PillarRecord) {
   if (!record.companySlug) return null;
   const query = new URLSearchParams();
-  if (record.sourceTable === "developments" || record.sourceTable === "news_events") {
+  if (record.sourceTable === "developments" || record.sourceTable === "news_engine_articles" || record.sourceTable === "news_events") {
     query.set("section", getDevelopmentSection(record.category, record.recordType));
     query.set("development", record.id);
   } else if (record.sourceTable.startsWith("social_")) {
@@ -308,7 +308,7 @@ function TabRecords({ records, accent, emptyTitle = "No records in this view" }:
 function InsightsOverview({ pillar, records, accent }: { pillar: TicPillar; records: PillarRecord[]; accent: string }) {
   const recent = records.slice(0, 8);
   const hiring = records.filter((record) => record.sourceTable === "career_jobs");
-  const developments = records.filter((record) => record.sourceTable === "developments" || record.sourceTable === "news_events");
+  const developments = records.filter((record) => ["developments", "news_engine_articles", "intelligence_notifications"].includes(record.sourceTable));
   return <div className="space-y-3">
     <div className="grid gap-2 sm:grid-cols-3">
       <Metric icon={Activity} value={developments.length} label="Company developments"/>

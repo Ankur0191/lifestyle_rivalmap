@@ -27,6 +27,7 @@ export function formatMetric(metric: FinancialMetric | null, opts?: { decimals?:
   if (metric.unit === "count") return metric.value.toLocaleString("en-US");
   const decimals = opts?.decimals ?? 1;
   const symbol = CURRENCY_SYMBOLS[metric.currency ?? ""] ?? (metric.currency ? metric.currency + " " : "");
+  if (metric.unit === "per_share") return symbol + metric.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " / share";
   const amount = metric.value >= 1000
     ? (metric.value / 1000).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + "B"
     : metric.value.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }) + "M";
@@ -37,6 +38,7 @@ export function formatMillions(metric: FinancialMetric | null): string {
   if (!metric || metric.value === null || !Number.isFinite(metric.value)) return "—";
   if (metric.unit === "count") return metric.value.toLocaleString("en-US");
   const symbol = CURRENCY_SYMBOLS[metric.currency ?? ""] ?? (metric.currency ? metric.currency + " " : "");
+  if (metric.unit === "per_share") return symbol + metric.value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " / share";
   return symbol + metric.value.toLocaleString("en-US", { maximumFractionDigits: 2 }) + "M";
 }
 

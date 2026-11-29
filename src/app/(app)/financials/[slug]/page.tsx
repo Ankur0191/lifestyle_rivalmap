@@ -16,13 +16,8 @@ import {
   BarChart2, Maximize2, X, Download, Bookmark, BookmarkCheck,
   Trophy, Lightbulb, Info,
 } from "lucide-react";
-import {
-  FINANCIALS_2025,
-  getFinancialsBySlug,
-  formatMetric,
-  formatMillions,
-  type CompetitorFinancials,
-} from "@/data/mockFinancials";
+import { formatMetric, formatMillions, formatFinancialFact, type CompetitorFinancials } from "@/data/mockFinancials";
+import { useFinancialIntelligence } from "@/lib/financials/useFinancialIntelligence";
 import { cn } from "@/lib/utils";
 
 // ─── Palette ──────────────────────────────────────────────────────────────────
@@ -433,18 +428,8 @@ const axisStyle = { fontSize: 11, fontWeight: 700, fill: "#9ca3af", fontFamily: 
 export default function CompetitorFinancialPage() {
   const params = useParams();
   const slug = params?.slug as string;
-  const comp = getFinancialsBySlug(slug);
-  const hasFinancialData = Boolean(comp && [
-    comp.revenue,
-    comp.adjustedOperatingProfit,
-    comp.operatingProfit,
-    comp.ebit,
-    comp.ebitda,
-    comp.adjustedEbitda,
-    comp.netProfit,
-    comp.netProfitAttributable,
-    comp.freeCashFlow,
-  ].some((metric) => metric?.value != null));
+  const { providers, loading, error, updatedAt, refresh } = useFinancialIntelligence();
+  const comp = providers.find((provider) => provider.slug === slug);
 
   // ── Chart type state (initialized from localStorage) ─────────────────────
   const CHART_KEYS = ["revenue", "margin", "growth", "fcf", "workforce"] as const;
@@ -481,7 +466,7 @@ export default function CompetitorFinancialPage() {
     f.adjustedOperatingMargin ?? f.adjustedEbitdaMargin ?? f.ebitdaMargin ?? f.ebitMargin ?? null;
 
   const revenueData = useMemo(() =>
-    FINANCIALS_2025
+    providers
       .filter(f => f.revenue?.value != null)
       .map((f, i) => ({
         name: f.name,
@@ -496,7 +481,7 @@ export default function CompetitorFinancialPage() {
   [slug]);
 
   const marginData = useMemo(() =>
-    FINANCIALS_2025
+    providers
       .map((f, i) => ({
         name: f.name,
         fullName: f.name,
@@ -510,7 +495,7 @@ export default function CompetitorFinancialPage() {
   [slug]);
 
   const growthData = useMemo(() =>
-    FINANCIALS_2025
+    providers
       .map(f => ({
         name: f.name,
         fullName: f.name,
@@ -524,7 +509,7 @@ export default function CompetitorFinancialPage() {
   [slug]);
 
   const fcfData = useMemo(() =>
-    FINANCIALS_2025
+    providers
       .filter(f => (f.freeCashFlow ?? f.adjustedFreeCashFlow)?.value != null)
       .map((f, i) => {
         const fcf = f.freeCashFlow ?? f.adjustedFreeCashFlow;
@@ -541,7 +526,7 @@ export default function CompetitorFinancialPage() {
   [slug]);
 
   const employeeData = useMemo(() =>
-    FINANCIALS_2025
+    providers
       .filter(f => f.employees != null)
       .map((f, i) => ({
         name: f.name,
@@ -558,15 +543,15 @@ export default function CompetitorFinancialPage() {
   const radarData = useMemo(() => {
     if (!comp) return [];
     const rev   = comp.revenue?.value ?? 0;
-    const maxRev = Math.max(...FINANCIALS_2025.map(f => f.revenue?.value ?? 0));
+    const maxRev = Math.max(...providers.map(f => f.revenue?.value ?? 0));
     const marg  = getMargin(comp) ?? 0;
-    const maxMarg = Math.max(...FINANCIALS_2025.map(f => getMargin(f) ?? 0));
+    const maxMarg = Math.max(...providers.map(f => getMargin(f) ?? 0));
     const grw   = comp.revenueGrowth ?? comp.organicGrowth ?? 0;
-    const maxGrw = Math.max(...FINANCIALS_2025.map(f => f.revenueGrowth ?? f.organicGrowth ?? 0));
+    const maxGrw = Math.max(...providers.map(f => f.revenueGrowth ?? f.organicGrowth ?? 0));
     const fcf   = (comp.freeCashFlow ?? comp.adjustedFreeCashFlow)?.value ?? 0;
-    const maxFcf = Math.max(...FINANCIALS_2025.map(f => (f.freeCashFlow ?? f.adjustedFreeCashFlow)?.value ?? 0));
+    const maxFcf = Math.max(...providers.map(f => (f.freeCashFlow ?? f.adjustedFreeCashFlow)?.value ?? 0));
     const emp   = comp.employees ?? 0;
-    const maxEmp = Math.max(...FINANCIALS_2025.map(f => f.employees ?? 0));
+    const maxEmp = Math.max(...providers.map(f => f.employees ?? 0));
     return [
       { metric: "Revenue Scale",   score: maxRev  ? Math.round((rev  / maxRev)  * 100) : 0 },
       { metric: "Margin Quality",  score: maxMarg ? Math.round((marg / maxMarg) * 100) : 0 },
@@ -677,19 +662,28 @@ export default function CompetitorFinancialPage() {
     if (!data?.activePayload?.[0]) return;
     const entry = data.activePayload[0].payload;
     if (entry.isCurrent || !entry.slug) return;
-    const peer = FINANCIALS_2025.find(f => f.slug === entry.slug);
+    const peer = providers.find(f => f.slug === entry.slug);
     if (peer) setFlyoutPeer(peer);
   }
 
-  // Not found
-  if (!comp || !hasFinancialData) {
+  // Loading and genuine not-found states only. Partial/private disclosure no longer blocks this route.
+  if (loading && providers.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center min-h-full py-32 bg-[#F8F9FC]">
-        <h1 className="text-2xl font-extrabold text-gray-900 mb-2">No verified financial disclosure yet</h1>
-        <p className="text-gray-500 mb-6 max-w-lg text-center">Financial values for this provider are not connected to an attributable public filing or company disclosure. The workspace leaves them blank until verified.</p>
-        <Link href="/financials" className="px-5 py-2.5 bg-[#A05AFF] text-white text-[13px] font-bold rounded-xl hover:bg-[#A05AFF]/90 transition-colors">
-          ← Back to Financials
-        </Link>
+      <div className="flex min-h-[55vh] items-center justify-center bg-[#F8F9FC]">
+        <div className="flex items-center gap-3 text-[13px] font-semibold text-slate-500">
+          <Activity className="h-5 w-5 animate-pulse text-[#A05AFF]" />
+          Loading financial records from the active workspace…
+        </div>
+      </div>
+    );
+  }
+
+  if (!comp) {
+    return (
+      <div className="flex min-h-[55vh] flex-col items-center justify-center bg-[#F8F9FC] px-6 text-center">
+        <h1 className="mb-2 text-2xl font-extrabold text-slate-900">Provider not found in this workspace</h1>
+        <p className="mb-6 max-w-lg text-[13px] text-slate-500">{error ?? "This company is not part of the active organization’s tracked competitor set."}</p>
+        <Link href="/financials" className="rounded-xl bg-[#A05AFF] px-5 py-2.5 text-[13px] font-bold text-white">← Back to Financials</Link>
       </div>
     );
   }
@@ -804,6 +798,121 @@ export default function CompetitorFinancialPage() {
               {(comp.ebit ?? comp.operatingProfit) && <KpiCard label="EBIT / Op. Profit" value={formatMetric(comp.ebit ?? comp.operatingProfit)} icon={Activity} accent="#0EA5E9" />}
             </div>
           </div>
+
+          {/* Live data status and one shared set of records across every financial view */}
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+            <div className="text-[11px] text-slate-500">
+              {error ? <span className="font-semibold text-rose-600">{error}</span> : <>Live workspace data · {comp.facts.length} financial facts · {comp.ratios.length} ratios · {comp.documents.length} linked sources</>}
+              {updatedAt && <span className="ml-2 text-slate-400">Synced {new Date(updatedAt).toLocaleString()}</span>}
+            </div>
+            <button onClick={() => void refresh()} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-[11px] font-bold text-slate-600 hover:border-violet-300 hover:text-violet-700">
+              <Activity className="h-3.5 w-3.5" /> Refresh
+            </button>
+          </div>
+
+          {/* Valuation and market ratios */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <SectionTitle title="Valuation & Financial Ratios" sub="Market-date multiples and reported or calculated operating ratios; private-company P/E remains explicitly unavailable." />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {[
+                { label: "Trailing P/E", value: comp.trailingPe === null ? (comp.listingStatus === "private" ? "Not listed" : "—") : comp.trailingPe.toFixed(2) + "x" },
+                { label: "Forward P/E", value: comp.forwardPe === null ? (comp.listingStatus === "private" ? "Not listed" : "—") : comp.forwardPe.toFixed(2) + "x" },
+                { label: "Market Capitalization", value: formatMetric(comp.marketCap) },
+                { label: "Share Price", value: formatMetric(comp.sharePrice) },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-slate-50 p-4">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{item.label}</p>
+                  <p className="mt-1 text-[18px] font-extrabold text-slate-900">{item.value}</p>
+                </div>
+              ))}
+            </div>
+            {comp.ratios.length > 0 ? (
+              <div className="mt-5 max-h-[420px] overflow-auto rounded-xl border border-slate-100">
+                <table className="w-full min-w-[620px] text-left text-[11px]">
+                  <thead className="sticky top-0 bg-slate-50 text-[9px] uppercase tracking-wider text-slate-400">
+                    <tr><th className="px-4 py-3">Ratio</th><th className="px-4 py-3">Value</th><th className="px-4 py-3">Period / As of</th><th className="px-4 py-3">Status</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {comp.ratios.map((ratio) => (
+                      <tr key={ratio.id}>
+                        <td className="px-4 py-3 font-semibold text-slate-700">{ratio.metric_code.replace(/_/g, " ")}</td>
+                        <td className="px-4 py-3 font-extrabold text-slate-900">
+                          {ratio.numeric_value === null ? "Not publicly available" : ratio.unit === "percent" ? ratio.numeric_value.toFixed(2) + "%" : ratio.numeric_value.toFixed(2) + "x"}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">{ratio.fiscal_period ?? ratio.as_of_date ?? ratio.period_type}</td>
+                        <td className="px-4 py-3 text-slate-500">{ratio.calculation_status}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p className="mt-4 text-[12px] text-slate-400">No public valuation or operating ratios are available for this provider yet.</p>}
+          </section>
+
+          {/* Workforce and hiring intelligence */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <SectionTitle title="Workforce & Talent" sub="Reported employee counts retain their reporting basis and date. Parent-company headcount is labelled separately from a subsidiary." />
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+              {[
+                { label: "Employees", value: comp.employees !== null ? comp.employees.toLocaleString() : (comp.employeeRange ?? "Not disclosed") },
+                { label: "Contingent Workers", value: comp.contingentWorkers !== null ? comp.contingentWorkers.toLocaleString() : "Not disclosed" },
+                { label: "Active Job Listings", value: comp.activeJobs.toLocaleString() },
+                { label: "Reporting Basis", value: comp.employeeBasis ?? "No source note" },
+              ].map((item) => (
+                <div key={item.label} className="rounded-xl bg-slate-50 p-4">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">{item.label}</p>
+                  <p className="mt-1 text-[15px] font-extrabold text-slate-900">{item.value}</p>
+                </div>
+              ))}
+            </div>
+            {comp.profileNotes && <p className="mt-4 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-[11px] leading-relaxed text-amber-800">{comp.profileNotes}</p>}
+            <p className="mt-3 text-[10px] text-slate-400">{comp.employeeAsOf ? "Headcount disclosure date: " + comp.employeeAsOf + ". " : ""}{comp.employeeBasis ?? "Workforce count not disclosed by reviewed sources."}</p>
+          </section>
+
+          {/* Every source-linked financial fact is visible, not trapped in the database */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <SectionTitle title="Reported Financial Data" sub="Underlying facts from annual reports, issuer releases and market-data snapshots, with each source and period retained." />
+            {comp.facts.length > 0 ? (
+              <div className="max-h-[560px] overflow-auto rounded-xl border border-slate-100">
+                <table className="w-full min-w-[720px] text-left text-[11px]">
+                  <thead className="sticky top-0 bg-slate-50 text-[9px] uppercase tracking-wider text-slate-400">
+                    <tr><th className="px-4 py-3">Metric</th><th className="px-4 py-3">Reported value</th><th className="px-4 py-3">Reporting period</th><th className="px-4 py-3">Source / section</th><th className="px-4 py-3">Basis</th></tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {comp.facts.map((fact) => (
+                      <tr key={fact.id}>
+                        <td className="px-4 py-3 font-semibold capitalize text-slate-700">{fact.metric_name}</td>
+                        <td className="px-4 py-3 font-extrabold text-slate-900">{formatFinancialFact(fact)}</td>
+                        <td className="px-4 py-3 text-slate-500">{fact.fiscal_period ?? fact.period_end ?? fact.period_type}</td>
+                        <td className="px-4 py-3 text-slate-500">
+                          {fact.source_url ? <a href={fact.source_url} target="_blank" rel="noreferrer" className="font-semibold text-violet-600 hover:underline">{fact.source_name ?? fact.source_section ?? "Open source"}</a> : (fact.source_section ?? "—")}
+                        </td>
+                        <td className="px-4 py-3 text-slate-500">{fact.is_reported ? "Issuer / filed" : "Market data / derived"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : <p className="text-[12px] text-slate-400">No attributable numeric financial facts were found. The provider profile and source-coverage status remain available above.</p>}
+          </section>
+
+          {/* Linked source documents */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <SectionTitle title="Source Documents & Verification" sub="Documents connected to this provider in the financial intelligence registry." />
+            {comp.documents.length > 0 ? (
+              <div className="space-y-2">
+                {comp.documents.map((document) => (
+                  <a key={document.id} href={document.canonical_url} target="_blank" rel="noreferrer" className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 px-4 py-3 hover:border-violet-200 hover:bg-violet-50/40">
+                    <span className="min-w-0">
+                      <span className="block text-[12px] font-bold text-slate-800">{document.title}</span>
+                      <span className="mt-1 block text-[10px] capitalize text-slate-400">{document.document_type.replace(/_/g, " ")} · {document.document_date ?? "Undated"} · {document.publisher ?? "Publisher not recorded"}</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-[10px] font-bold text-violet-600">{document.extraction_status} <ExternalLink className="h-3 w-3" /></span>
+                  </a>
+                ))}
+              </div>
+            ) : <p className="text-[12px] text-slate-400">No financial documents are currently connected. This does not block the provider page.</p>}
+          </section>
 
           {/* ── P&L Waterfall ── */}
           {profitWaterfall.length >= 2 && (
@@ -1349,7 +1458,7 @@ export default function CompetitorFinancialPage() {
           <div className="border-t border-gray-200 pt-8">
             <p className="text-[13px] font-extrabold text-gray-700 mb-4">Explore Other Competitors</p>
             <div className="flex flex-wrap gap-2">
-              {FINANCIALS_2025.filter(f => f.slug !== slug).map(f => (
+              {providers.filter(f => f.slug !== slug).map(f => (
                 <Link key={f.slug} href={`/financials/${f.slug}`}
                   className="px-4 py-1.5 rounded-xl border border-gray-200 text-[12px] font-bold text-gray-600 hover:bg-[#A05AFF] hover:text-white hover:border-[#A05AFF] transition-all">
                   {f.name}

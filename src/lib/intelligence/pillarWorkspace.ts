@@ -176,6 +176,10 @@ function mapRow(
       location: nullableText(row.location || row.city || row.country || row.region),
       manufacturer: nullableText(row.manufacturer),
       model: nullableText(row.model),
+      technologyName: nullableText(row.technology_name),
+      technologyCategory: nullableText(row.technology_category),
+      changeType: nullableText(row.change_type),
+      version: nullableText(row.version),
       assetType: nullableText(row.asset_type || row.category || row.technology_category),
       facilityType: nullableText(row.facility_type),
       relationshipType: nullableText(row.relationship_type),
@@ -238,7 +242,6 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     isTracked: Boolean(row.is_tracked),
   }));
   const ids = companies.map((row) => text(row.id)).filter(Boolean);
-  const companyKeys = [...new Set(companies.flatMap((row) => [row.id, row.external_reference, row.external_id, row.slug, row.name]).map(text).filter(Boolean))];
   const lookups = buildCompanyLookups(competitors, companies);
 
   const queryOrg = async (table: string, orderBy = "created_at", limit = 1000): Promise<DbRow[]> => {

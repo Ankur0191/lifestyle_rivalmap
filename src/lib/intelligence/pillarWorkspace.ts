@@ -575,12 +575,16 @@ export async function getTicPillarCounts(
 ): Promise<PillarCountMap> {
   const supabase = supabaseInput as any;
   const ids = competitors.map((row) => text(row.id)).filter(Boolean);
-  const companyKeys = [...new Set(competitors.flatMap((row) => [row.id, row.external_id, row.slug, row.name]).map(text).filter(Boolean))];
 
-  const countOrg = async (table: string, extra?: { column: string; value: string }) => {
+  const countOrg = async (
+    table: string,
+    extra?: { column: string; value: string },
+    exclude?: { column: string; value: string },
+  ) => {
     try {
       let query = supabase.from(table).select("id", { count: "exact", head: true }).eq("organization_id", organizationId);
       if (extra) query = query.eq(extra.column, extra.value);
+      if (exclude) query = query.neq(exclude.column, exclude.value);
       const { count, error } = await query;
       if (error) return 0;
       return Number(count || 0);
@@ -589,87 +593,75 @@ export async function getTicPillarCounts(
   const countCompetitor = async (table: string) => {
     if (!ids.length) return 0;
     try {
-      const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("organization_id", organizationId).in("competitor_id", ids);
-      if (error) return 0;
-      return Number(count || 0);
-    } catch { return 0; }
-  };
-  const countCompany = async (table: string) => {
-    if (!companyKeys.length) return 0;
-    try {
-      const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true }).in("company_id", companyKeys);
+      const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true })
+        .eq("organization_id", organizationId).in("competitor_id", ids);
       if (error) return 0;
       return Number(count || 0);
     } catch { return 0; }
   };
 
   const [
-    financialDocuments, financialProfiles, financialFacts, financialRatios, financialSegments, financialGuidance, financialCommentary, financialSignals,
-    board, executives, shareholders, opportunities, socialProfiles, socialPosts, socialSnapshots, allNotifications, operationalNotifications,
-    technologyAssets, technologyFindings, facilities, equipment, newsEvents,
+    financialDocuments, financialProfiles, financialFacts, financialRatios, financialSegments,
+    financialGuidance, financialCommentary, financialSignals, governanceRecords, socialProfiles,
+    socialPosts, socialSnapshots, notifications, operationalNotifications, careerJobs,
+    maRecords, newsArticles, commercialRelationships, relationshipEvents, prospectAssessments,
+    commercialFeedback, clientRecords, threatRecords, corporateRecords, digitalRecords,
   ] = await Promise.all([
-    countCompetitor("financial_documents"), countCompetitor("financial_entity_profiles"), countCompetitor("financial_facts"), countCompetitor("financial_ratios"),
-    countCompetitor("financial_segments"), countCompetitor("financial_guidance"), countCompetitor("financial_commentary"), countCompetitor("financial_signals"),
-    countOrg("governance_board_members"), countOrg("governance_executives"), countOrg("governance_shareholders"),
-    countOrg("sales_opportunities"), countOrg("social_profiles"), countOrg("social_posts"),
-    countOrg("social_post_engagement_snapshots"), countOrg("intelligence_notifications"),
+    countCompetitor("financial_documents"),
+    countCompetitor("financial_entity_profiles"),
+    countCompetitor("financial_facts"),
+    countCompetitor("financial_ratios"),
+    countCompetitor("financial_segments"),
+    countCompetitor("financial_guidance"),
+    countCompetitor("financial_commentary"),
+    countCompetitor("financial_signals"),
+    countOrg("pillar_governance_intelligence"),
+    countOrg("social_profiles"),
+    countOrg("social_posts"),
+    countOrg("social_post_engagement_snapshots"),
+    countOrg("intelligence_notifications"),
     countOrg("intelligence_notifications", { column: "pillar", value: "operational" }),
-    countOrg("technology_assets"), countOrg("technology_intelligence_findings"), countOrg("industrial_facilities"),
-    countOrg("industrial_equipment_inventory"), countCompany("news_events"),
+    countOrg("career_jobs"),
+    countOrg("pillar_ma_intelligence"),
+    countOrg("news_engine_articles"),
+    countOrg("commercial_relationships", undefined, { column: "relationship_type", value: "links_to" }),
+    countOrg("relationship_events"),
+    countOrg("prospect_assessments"),
+    countOrg("pillar_commercial_feedback"),
+    countOrg("pillar_business_client_intelligence"),
+    countOrg("pillar_threat_intelligence"),
+    countOrg("pillar_corporate_intelligence"),
+    countOrg("pillar_digital_social_intelligence"),
   ]);
 
-  let opportunityEvidence = 0;
-  try {
-    const { data: opportunityRows, error: opportunityError } = await supabase
-      .from("sales_opportunities")
-      .select("id")
-      .eq("organization_id", organizationId);
-    if (!opportunityError && opportunityRows?.length) {
-      const { count, error } = await supabase
-        .from("opportunity_evidence")
-        .select("id", { count: "exact", head: true })
-        .in("opportunity_id", opportunityRows.map((row: DbRow) => text(row.id)));
-      if (!error) opportunityEvidence = Number(count || 0);
-    }
-  } catch {
-    opportunityEvidence = 0;
-  }
-  const commercialDevelopments = developments.filter((row) => /partnership|contract|customer win|commercial|award/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))).length;
-  const governanceCount = board + executives + shareholders;
-  const regulatoryCount = developments.filter((row) => /regulat|compliance|risk|investigation|penalty|legal/i.test(text(row.category) + " " + text(row.event_type))).length;
-  const maDevelopmentCount = developments.filter((row) => /m&a|acquisition|divest|merger|buyout/i.test(text(row.category) + " " + text(row.event_type))).length;
-  let mnaNewsEventCount = 0;
-  if (companyKeys.length) {
-    try {
-      const { data: eventRows, error } = await supabase
-        .from("news_events")
-        .select("category,event_type,title,summary")
-        .in("company_id", companyKeys)
-        .limit(1000);
-      if (!error) {
-        mnaNewsEventCount = (eventRows || []).filter((row: DbRow) =>
-          /m&a|acquisition|divest|merger|buyout/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title) + " " + text(row.summary))
-        ).length;
-      }
-    } catch { mnaNewsEventCount = 0; }
-  }
-  const maCount = maDevelopmentCount + mnaNewsEventCount;
-  const corporateDevelopments = developments.filter((row) => /m&a|acquisition|divest|merger|leadership|appointment|corporate/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))).length;
-  const businessInsightCount = developments.length + newsEvents + allNotifications;
+  const commercialDevelopments = developments.filter((row) =>
+    /partnership|contract|customer win|commercial|award/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))
+  ).length;
+  const regulatoryCount = developments.filter((row) =>
+    /regulat|compliance|risk|investigation|penalty|legal/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))
+  ).length;
+  const maDevelopmentCount = developments.filter((row) =>
+    /m&a|acquisition|divest|merger|buyout/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))
+  ).length;
+  const corporateDevelopments = developments.filter((row) =>
+    /m&a|acquisition|divest|merger|leadership|appointment|corporate/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))
+  ).length;
+  const technologyDevelopments = developments.filter((row) =>
+    /technology|digital|software|platform|artificial intelligence|\\bai\\b|cyber|cloud|innovation/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))
+  ).length;
 
   const counts: PillarCountMap = { ...EMPTY_PILLAR_COUNTS };
   counts["business-description"] = competitors.length;
   counts["financial-intelligence"] = financialDocuments + financialProfiles + financialFacts + financialRatios + financialSegments + financialGuidance + financialCommentary + financialSignals;
-  counts["ma-intelligence"] = maCount;
-  counts["business-insights"] = businessInsightCount;
-  counts["governance-intelligence"] = governanceCount;
-  counts["commercial-intelligence"] = opportunities + opportunityEvidence + commercialDevelopments;
-  counts["digital-social-intelligence"] = socialProfiles + socialPosts + socialSnapshots;
-  // This workspace has opportunity leads, but no populated confirmed-client relationship table.
-  counts["business-clients-intelligence"] = opportunities + opportunityEvidence;
-  counts["threat-predictive-ai"] = regulatoryCount + operationalNotifications;
-  counts["corporate-intelligence"] = competitors.length + governanceCount + corporateDevelopments;
-  counts["technology-intelligence"] = technologyAssets + technologyFindings + facilities + equipment;
-  counts["market-competitive"] = competitors.length + developments.length + newsEvents;
+  counts["ma-intelligence"] = Math.max(maRecords, maDevelopmentCount);
+  counts["business-insights"] = developments.length + newsArticles + notifications + careerJobs;
+  counts["governance-intelligence"] = governanceRecords;
+  counts["commercial-intelligence"] = commercialRelationships + relationshipEvents + commercialFeedback + commercialDevelopments;
+  counts["digital-social-intelligence"] = socialProfiles + socialPosts + socialSnapshots + digitalRecords;
+  counts["business-clients-intelligence"] = prospectAssessments + clientRecords;
+  counts["threat-predictive-ai"] = threatRecords + regulatoryCount + operationalNotifications;
+  counts["corporate-intelligence"] = competitors.length + governanceRecords + corporateRecords + corporateDevelopments;
+  counts["technology-intelligence"] = digitalRecords + technologyDevelopments;
+  counts["market-competitive"] = competitors.length + developments.length + newsArticles;
   return counts;
 }

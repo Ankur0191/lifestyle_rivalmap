@@ -1,12 +1,12 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Activity, ArrowLeft, ArrowUpRight, BarChart3, BriefcaseBusiness, Building2,
   CalendarDays, CheckCircle2, ChevronRight, CircleDollarSign, Cpu, Database, Layers3,
   ExternalLink, FileSearch, Filter, Handshake, Landmark, Lightbulb, Network,
-  Search, ShieldAlert, Sparkles, Users, type LucideIcon,
+  MessageCircle, MessageSquare, X, Search, ShieldAlert, Sparkles, Users, type LucideIcon,
 } from "lucide-react";
 import CompanyLogo from "@/components/ui/CompanyLogo";
 import type { PillarCompetitor, PillarRecord, PillarWorkspaceData } from "@/lib/intelligence/pillarWorkspace";
@@ -371,6 +371,269 @@ function CorporateOverview({ records, company, accent }: { records: PillarRecord
   </div>;
 }
 
+type SocialThreadView = {
+  id: string;
+  parent: PillarRecord;
+  replies: PillarRecord[];
+  company?: PillarCompetitor;
+};
+
+function SocialThreadsOverview({
+  records,
+  competitors,
+  accent,
+}: {
+  records: PillarRecord[];
+  competitors: PillarCompetitor[];
+  accent: string;
+}) {
+  const [activeThread, setActiveThread] = useState<SocialThreadView | null>(null);
+
+  const threads = useMemo(() => {
+    const posts = records.filter((record) => record.sourceTable === "social_posts");
+    const byExternalId = new Map<string, PillarRecord>();
+    posts.forEach((post) => {
+      const externalId = String(attr(post, "externalId") || "");
+      if (externalId) byExternalId.set(externalId, post);
+    });
+
+    const repliesByRoot = new Map<string, PillarRecord[]>();
+    posts.forEach((post) => {
+      if (attr(post, "isThreadReply") !== true) return;
+      const rootId = String(
+        attr(post, "conversationRootExternalId") || attr(post, "parentExternalId") || ""
+      );
+      if (!rootId) return;
+      const replies = repliesByRoot.get(rootId) || [];
+      replies.push(post);
+      repliesByRoot.set(rootId, replies);
+    });
+
+    const result: SocialThreadView[] = [];
+    const representedParents = new Set<string>();
+
+    repliesByRoot.forEach((replies, rootId) => {
+      const parent = byExternalId.get(rootId);
+      if (!parent) return;
+
+      const parentAuthor = String(attr(parent, "authorUsername") || "").toLowerCase();
+      const trackedHandle = String(attr(parent, "trackedHandle") || "").toLowerCase();
+      // A thread card is anchored only to the tracked company's own original post.
+      if (parentAuthor && trackedHandle && parentAuthor !== trackedHandle) return;
+
+      const sortedReplies = [...replies].sort((a, b) =>
+        new Date(a.date || a.detectedAt || 0).getTime() -
+        new Date(b.date || b.detectedAt || 0).getTime()
+      );
+      result.push({
+        id: rootId,
+        parent,
+        replies: sortedReplies,
+        company: competitors.find((item) => item.slug === parent.companySlug),
+      });
+      representedParents.add(rootId);
+    });
+
+    // Keep company-authored posts that have no captured replies visible as standalone cards.
+    posts.forEach((post) => {
+      const externalId = String(attr(post, "externalId") || "");
+      const author = String(attr(post, "authorUsername") || "").toLowerCase();
+      const trackedHandle = String(attr(post, "trackedHandle") || "").toLowerCase();
+      if (!externalId || !author || !trackedHandle || author !== trackedHandle || representedParents.has(externalId)) return;
+      result.push({
+        id: externalId,
+        parent: post,
+        replies: [],
+        company: competitors.find((item) => item.slug === post.companySlug),
+      });
+    });
+
+    return result.sort((a, b) =>
+      new Date(b.parent.date || b.parent.detectedAt || 0).getTime() -
+      new Date(a.parent.date || a.parent.detectedAt || 0).getTime()
+    );
+  }, [records, competitors]);
+
+  useEffect(() => {
+    if (!activeThread) return;
+    const previousOverflow = document.body.style.overflow;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setActiveThread(null);
+    };
+    document.body.style.overflow = "hidden";
+    window.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [activeThread]);
+
+  const totalReplies = threads.reduce((sum, thread) => sum + thread.replies.length, 0);
+
+  const renderParentIdentity = (thread: SocialThreadView, compact = false) => {
+    const handle = String(attr(thread.parent, "authorUsername") || attr(thread.parent, "trackedHandle") || "company");
+    return (
+      <div className="flex min-w-0 items-center gap-3">
+        {thread.company ? (
+          <CompanyLogo name={thread.company.name} domain={thread.company.domain} logoUrl={thread.company.logoUrl} size={compact ? 34 : 42} />
+        ) : (
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-950 text-sm font-black text-white">𝕏</span>
+        )}
+        <div className="min-w-0">
+          <p className="truncate text-[13px] font-extrabold text-slate-900">{thread.company?.name || thread.parent.companyName}</p>
+          <p className="truncate text-[11px] font-semibold text-slate-500">@{handle} · X</p>
+        </div>
+      </div>
+    );
+  };
+
+  const renderReply = (reply: PillarRecord, parent: PillarRecord) => {
+    const author = String(attr(reply, "authorUsername") || attr(reply, "trackedHandle") || "unknown");
+    const officialHandle = String(attr(parent, "trackedHandle") || attr(parent, "authorUsername") || "");
+    const isOfficial = author.toLowerCase() === officialHandle.toLowerCase();
+    const source = safeUrl(reply.sourceUrl);
+    const likes = attr(reply, "likeCount");
+    const reposts = attr(reply, "repostCount");
+    return (
+      <article key={reply.id} data-social-record-id={reply.id} className="rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-[12px] font-extrabold text-slate-900">@{author}</span>
+          {isOfficial && <span className="rounded-full bg-blue-50 px-2 py-1 text-[9px] font-black text-blue-700">Official account</span>}
+          <span className="ml-auto text-[10px] font-medium text-slate-400">{fmtDate(reply.date || reply.detectedAt)}</span>
+        </div>
+        <p className="mt-3 whitespace-pre-wrap break-words text-[13px] leading-[1.75] text-slate-700">
+          {reply.summary || "Reply text unavailable in the collected record."}
+        </p>
+        <div className="mt-3 flex flex-wrap items-center gap-3 border-t border-slate-100 pt-3 text-[10px] font-semibold text-slate-400">
+          {typeof likes === "number" && <span>{likes.toLocaleString()} likes</span>}
+          {typeof reposts === "number" && <span>{reposts.toLocaleString()} reposts</span>}
+          {source && <a href={source} target="_blank" rel="noopener noreferrer" className="ml-auto inline-flex items-center gap-1 font-bold text-blue-700 hover:text-blue-900">Open reply <ExternalLink className="h-3 w-3" /></a>}
+        </div>
+      </article>
+    );
+  };
+
+  return (
+    <>
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h3 className="text-[14px] font-extrabold text-slate-900">Company posts & public replies</h3>
+            <p className="mt-1 text-[11px] leading-relaxed text-slate-500">Each card starts with the company’s original X post. Open its thread to read the collected replies in context.</p>
+          </div>
+          <div className="flex gap-2 text-[10px] font-bold text-slate-500">
+            <span className="rounded-full bg-slate-100 px-2.5 py-1">{threads.length.toLocaleString()} company posts</span>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1">{totalReplies.toLocaleString()} replies captured</span>
+          </div>
+        </div>
+
+        {threads.length ? (
+          <div className="mt-4 grid gap-3 xl:grid-cols-2">
+            {threads.map((thread) => {
+              const parentText = thread.parent.summary || "";
+              const platformReplies = attr(thread.parent, "xReplyCount");
+              const replyMetric = typeof platformReplies === "number" ? platformReplies : thread.replies.length;
+              const parentUrl = safeUrl(thread.parent.sourceUrl);
+              const date = fmtDate(thread.parent.date || thread.parent.detectedAt);
+              return (
+                <article key={thread.id} className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_2px_8px_rgba(15,23,42,.025)] transition hover:border-blue-200 hover:shadow-sm sm:p-5">
+                  {renderParentIdentity(thread, true)}
+                  <p className="mt-4 whitespace-pre-wrap break-words text-[13px] leading-[1.8] text-slate-800">
+                    {parentText || "The original company post was captured, but its text is unavailable in this record."}
+                  </p>
+                  <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-2 text-[10px] font-bold text-slate-600">
+                      <CalendarDays className="h-3.5 w-3.5 text-slate-400" /> {date}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-2 text-[10px] font-extrabold text-blue-800">
+                      <MessageCircle className="h-3.5 w-3.5" /> {replyMetric.toLocaleString()} replies on X
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-400">{thread.replies.length.toLocaleString()} captured here</span>
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                    <button type="button" onClick={() => setActiveThread(thread)} className="inline-flex min-h-9 items-center gap-2 rounded-lg bg-[#102b64] px-3.5 py-2 text-[11px] font-extrabold text-white transition hover:bg-blue-900">
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      Expand replies
+                      <span className="rounded bg-white/15 px-1.5 py-0.5 tabular-nums">{thread.replies.length.toLocaleString()}</span>
+                    </button>
+                    {parentUrl && <a href={parentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-[10px] font-bold text-slate-600 hover:border-blue-200 hover:text-blue-700">Open parent post <ExternalLink className="h-3 w-3" /></a>}
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <Empty title="No company-originated threads found" detail="Tracked company posts and their linked public replies will appear here when conversation-root records are available." />
+        )}
+      </section>
+
+      {activeThread && (
+        <div className="fixed inset-0 z-[100] bg-slate-950/55" onClick={() => setActiveThread(null)}>
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-label={"Replies to " + String(attr(activeThread.parent, "authorUsername") || activeThread.parent.companyName)}
+            className="flex h-[100dvh] w-full flex-col overflow-hidden bg-[#f5f7fb]"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <header className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-200 bg-white px-4 py-3 sm:px-6">
+              <div className="min-w-0">
+                <p className="text-[9px] font-black uppercase tracking-[.18em] text-blue-700">X conversation viewer</p>
+                <h2 className="mt-1 truncate text-[16px] font-black text-slate-950 sm:text-[19px]">Replies to {activeThread.company?.name || activeThread.parent.companyName}</h2>
+                <p className="mt-0.5 text-[10px] text-slate-500">@{String(attr(activeThread.parent, "authorUsername") || "company")} · {fmtDate(activeThread.parent.date || activeThread.parent.detectedAt)}</p>
+              </div>
+              <button type="button" onClick={() => setActiveThread(null)} aria-label="Close reply viewer" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 hover:text-slate-950">
+                <X className="h-5 w-5" />
+              </button>
+            </header>
+
+            <div className="shrink-0 border-b border-slate-200 bg-white px-4 py-4 sm:px-6">
+              <div className="mx-auto max-w-6xl">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  {renderParentIdentity(activeThread)}
+                  <span className="rounded-full bg-blue-50 px-3 py-1.5 text-[10px] font-extrabold text-blue-800">
+                    {activeThread.replies.length.toLocaleString()} replies captured
+                  </span>
+                </div>
+                <div className="mt-3 max-h-[22vh] overflow-y-auto pr-2">
+                  <p className="whitespace-pre-wrap break-words text-[13px] leading-[1.8] text-slate-800">
+                    {activeThread.parent.summary || "The original company post text is unavailable in this collected record."}
+                  </p>
+                </div>
+                <div className="mt-3 flex flex-wrap items-center gap-2 text-[10px] font-semibold text-slate-500">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 px-2.5 py-2"><CalendarDays className="h-3.5 w-3.5" /> {fmtDate(activeThread.parent.date || activeThread.parent.detectedAt)}</span>
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-blue-50 px-2.5 py-2 text-blue-800"><MessageCircle className="h-3.5 w-3.5" /> {String(attr(activeThread.parent, "xReplyCount") ?? activeThread.replies.length)} replies on X</span>
+                  {safeUrl(activeThread.parent.sourceUrl) && <a href={safeUrl(activeThread.parent.sourceUrl)!} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-2 font-bold hover:text-blue-700">Open parent post <ExternalLink className="h-3 w-3" /></a>}
+                </div>
+              </div>
+            </div>
+
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-6">
+              <div className="mx-auto max-w-6xl">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-[13px] font-extrabold text-slate-900">Conversation replies</h3>
+                  <span className="text-[10px] font-semibold text-slate-400">Oldest first · {activeThread.replies.length.toLocaleString()} captured</span>
+                </div>
+                {activeThread.replies.length ? (
+                  <div className="space-y-3">
+                    {activeThread.replies.map((reply) => renderReply(reply, activeThread.parent))}
+                  </div>
+                ) : (
+                  <Empty title="No replies collected for this post" detail="The original company post is available, but no replies have been captured in this workspace." />
+                )}
+              </div>
+            </div>
+            <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-slate-200 bg-white px-4 py-3 sm:px-6">
+              <p className="text-[10px] text-slate-500">Public replies captured by RivalMap · Source data is not modified</p>
+              <button type="button" onClick={() => setActiveThread(null)} className="rounded-lg bg-[#102b64] px-4 py-2.5 text-[11px] font-extrabold text-white hover:bg-blue-900">Close viewer</button>
+            </footer>
+          </section>
+        </div>
+      )}
+    </>
+  );
+}
+
 function PillarSpecificOverview({ pillar, company, records, competitors, accent, isAll, unassignedCount }: { pillar: TicPillar; company?: PillarCompetitor; records: PillarRecord[]; competitors: PillarCompetitor[]; accent: string; isAll: boolean; unassignedCount: number }) {
   if (pillar.slug === "business-description" && company) return <CompanyProfile company={company}/>;
   if (pillar.slug === "financial-intelligence") return <FinanceOverview records={records} accent={accent}/>;
@@ -387,7 +650,7 @@ function PillarSpecificOverview({ pillar, company, records, competitors, accent,
     const posts=records.filter((r)=>r.sourceTable==="social_posts");
     const digital=records.filter((r)=>r.sourceTable==="pillar_digital_social_intelligence");
     const platforms=new Map<string,number>(); profiles.forEach((p)=>platforms.set(String(attr(p,"platform")||p.category),(platforms.get(String(attr(p,"platform")||p.category))||0)+1));
-    return <div className="space-y-3"><div className="grid gap-2 sm:grid-cols-4"><Metric icon={Users} value={profiles.length} label="Tracked social profiles"/><Metric icon={Activity} value={posts.length} label="Collected public posts" tone="teal"/><Metric icon={Network} value={platforms.size} label="Platforms represented" tone="violet"/><Metric icon={Layers3} value={digital.length} label="Digital / tech signals" tone="amber"/></div><div className="grid gap-3 xl:grid-cols-2"><Distribution records={profiles} keyName="category" accent={accent} title="Profiles by platform"/><section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Tracked accounts</h3>{profiles.length?<div className="space-y-2">{profiles.map((p)=><div key={p.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-[14px] font-extrabold text-slate-800">{String(attr(p,"handle")||p.title)}</p><p className="text-[11px] text-slate-500">{String(attr(p,"platform")||p.category)} · {p.status||"status unavailable"}</p></div>{safeUrl(p.sourceUrl)&&<a href={safeUrl(p.sourceUrl)!} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-blue-700">Open <ExternalLink className="inline h-3 w-3"/></a>}</div>)}</div>:<Empty title="No social profiles" detail="No public social profile is connected to this company."/>}</section></div><section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Latest public posts</h3><TabRecords records={posts.slice(0,6)} accent={accent}/></section></div>;
+    return <div className="space-y-3"><div className="grid gap-2 sm:grid-cols-4"><Metric icon={Users} value={profiles.length} label="Tracked social profiles"/><Metric icon={Activity} value={posts.length} label="Collected public posts" tone="teal"/><Metric icon={Network} value={platforms.size} label="Platforms represented" tone="violet"/><Metric icon={Layers3} value={digital.length} label="Digital / tech signals" tone="amber"/></div><div className="grid gap-3 xl:grid-cols-2"><Distribution records={profiles} keyName="category" accent={accent} title="Profiles by platform"/><section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Tracked accounts</h3>{profiles.length?<div className="space-y-2">{profiles.map((p)=><div key={p.id} className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-3"><div className="min-w-0"><p className="truncate text-[14px] font-extrabold text-slate-800">{String(attr(p,"handle")||p.title)}</p><p className="text-[11px] text-slate-500">{String(attr(p,"platform")||p.category)} · {p.status||"status unavailable"}</p></div>{safeUrl(p.sourceUrl)&&<a href={safeUrl(p.sourceUrl)!} target="_blank" rel="noopener noreferrer" className="text-[11px] font-bold text-blue-700">Open <ExternalLink className="inline h-3 w-3"/></a>}</div>)}</div>:<Empty title="No social profiles" detail="No public social profile is connected to this company."/>}</section></div><SocialThreadsOverview records={records} competitors={competitors} accent={accent}/></div>;
   }
   if (pillar.slug === "market-competitive") {
     const perCompany=competitors.map((item)=>({name:item.name,count:records.filter((r)=>r.companySlug===item.slug).length})).sort((a,b)=>b.count-a.count);

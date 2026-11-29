@@ -141,7 +141,7 @@ function mapRow(
       sourceTable.startsWith("governance_") || sourceTable === "pillar_governance_intelligence" ? "governance" :
       sourceTable.startsWith("social_") ? "social" :
       sourceTable.startsWith("technology_") || sourceTable.startsWith("industrial_") ? "technology" :
-      sourceTable === "hiring_jobs" ? "hiring" :
+      (sourceTable === "hiring_jobs" || sourceTable === "career_jobs") ? "hiring" :
       sourceTable === "competitors" ? "overview" :
       sourceTable === "developments" ? getDevelopmentSection(row.category, row.event_type) :
       sourceTable === "news_events" ? "news" : "news"

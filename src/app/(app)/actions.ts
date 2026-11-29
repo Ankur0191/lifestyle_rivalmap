@@ -462,9 +462,9 @@ export async function fetchCompetitorSocialData(competitorId: string): Promise<C
     supabase.from("competitors").select("id")
       .eq("organization_id", tenant.id).eq("id", competitorId).maybeSingle(),
     supabase.from("social_profiles")
-      .select("id, platform, handle, profile_url, account_scope, verification_status, verification_notes, is_enabled, last_verified_at")
+      .select("id, platform, handle, profile_url, account_scope, verification_status, is_enabled, metadata, created_at, updated_at")
       .eq("organization_id", tenant.id).eq("competitor_id", competitorId)
-      .order("last_verified_at", { ascending: false }).limit(50),
+      .order("updated_at", { ascending: false }).limit(50),
     supabase.from("social_posts")
       .select("id, platform, external_id, author_username, post_url, post_text, published_at, collected_at, public_metrics, source_kind, post_type, is_thread_reply, tracked_handle")
       .eq("organization_id", tenant.id).eq("competitor_id", competitorId)
@@ -476,8 +476,19 @@ export async function fetchCompetitorSocialData(competitorId: string): Promise<C
   if (profilesResult.error) throw new Error(profilesResult.error.message);
   if (postsResult.error) throw new Error(postsResult.error.message);
 
+  const profiles = (profilesResult.data ?? []).map((profile) => {
+    const metadata = profile.metadata && typeof profile.metadata === "object"
+      ? profile.metadata as Record<string, unknown>
+      : {};
+    return {
+      ...profile,
+      // Verification notes are stored in metadata by the current Lifestyle schema.
+      verification_notes: typeof metadata.verification_notes === "string" ? metadata.verification_notes : null,
+    };
+  });
+
   return {
-    profiles: (profilesResult.data ?? []) as Array<Record<string, unknown>>,
+    profiles: profiles as Array<Record<string, unknown>>,
     posts: (postsResult.data ?? []) as Array<Record<string, unknown>>,
   };
 }

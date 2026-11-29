@@ -477,8 +477,8 @@ export async function getTicPillarCounts(
     board, executives, shareholders, opportunities, socialProfiles, socialPosts, socialSnapshots, allNotifications, operationalNotifications,
     technologyAssets, technologyFindings, facilities, equipment, newsEvents,
   ] = await Promise.all([
-    countCompetitor("financial_sources"), countCompetitor("financial_facts"), countCompetitor("financial_segments"),
-    countCompetitor("financial_guidance"), countCompetitor("financial_commentary"), countCompetitor("financial_signals"),
+    countCompetitor("financial_documents"), countCompetitor("financial_entity_profiles"), countCompetitor("financial_facts"), countCompetitor("financial_ratios"),
+    countCompetitor("financial_segments"), countCompetitor("financial_guidance"), countCompetitor("financial_commentary"), countCompetitor("financial_signals"),
     countOrg("governance_board_members"), countOrg("governance_executives"), countOrg("governance_shareholders"),
     countOrg("sales_opportunities"), countOrg("social_profiles"), countOrg("social_posts"),
     countOrg("social_post_engagement_snapshots"), countOrg("intelligence_notifications"),

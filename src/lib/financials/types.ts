@@ -4,7 +4,7 @@
  */
 export interface FinancialMetric {
   value: number | null;
-  unit: "million" | "count";
+  unit: "million" | "count" | "per_share";
   currency?: string;
   period?: string | null;
 }

@@ -10,22 +10,134 @@ import { fetchDashboardDataForOrganization } from "@/lib/intelligence/dashboardD
 // These server actions use the Service Role key only after verifying the signed-in
 // member's workspace, and every read is explicitly scoped to that organization.
 
-export async function fetchAllHiringJobs() {
+export async function fetchAllHiringJobs(): Promise<HiringJobRow[]> {
   const { tenant, serverUser } = await getTenantContext();
   if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
     throw new Error("You do not have access to the active workspace.");
   }
+
   const supabase = await createServerSupabaseClient() as unknown as SupabaseClient;
   const { data, error } = await supabase
-    .from("hiring_jobs")
-    .select("*")
+    .from("career_jobs")
+    .select("id, organization_id, company_id, company_name, source_type, external_job_id, title, canonical_url, description, location, posted_at, employment_type, work_arrangement, first_seen_at, last_seen_at, last_changed_at, is_active, content_hash, raw_data, created_at, updated_at")
     .eq("organization_id", tenant.id)
+    .eq("is_active", true)
     .order("company_name", { ascending: true })
     .order("first_seen_at", { ascending: false })
-    .limit(1000);
-  
-  if (error) throw new Error(error.message);
-  return data as HiringJobRow[];
+    .limit(2500);
+
+  if (error) throw new Error("Could not load workforce openings: " + error.message);
+  return (data ?? []).map((job: any) => ({
+    id: job.id,
+    organization_id: job.organization_id,
+    competitor_id: job.company_id,
+    source_type: job.source_type,
+    external_job_id: job.external_job_id,
+    title: job.title,
+    canonical_url: job.canonical_url,
+    company_name: job.company_name,
+    company_verified: null,
+    description: job.description,
+    location: job.location,
+    posted_text: null,
+    posted_at: job.posted_at,
+    applicant_count: null,
+    employment_type: job.employment_type,
+    work_arrangement: job.work_arrangement,
+    first_seen_at: job.first_seen_at,
+    last_seen_at: job.last_seen_at,
+    last_changed_at: job.last_changed_at,
+    is_active: job.is_active,
+    content_hash: job.content_hash,
+    raw_data: job.raw_data,
+    created_at: job.created_at,
+    updated_at: job.updated_at,
+  })) as HiringJobRow[];
+}
+
+export async function fetchFinancialIntelligenceData() {
+  const { tenant, serverUser } = await getTenantContext();
+  if (!tenant || !serverUser || serverUser.member?.organizationId !== tenant.id) {
+    throw new Error("You do not have access to the active workspace.");
+  }
+
+  const supabase = await createServerSupabaseClient() as unknown as SupabaseClient;
+  const organizationId = tenant.id;
+
+  const [
+    competitorsResult,
+    profilesResult,
+    factsResult,
+    ratiosResult,
+    documentsResult,
+    sourcesResult,
+    signalsResult,
+    commentaryResult,
+    guidanceResult,
+    segmentsResult,
+    careerJobsResult,
+  ] = await Promise.all([
+    supabase.from("competitors")
+      .select("id, organization_id, name, slug, domain, website, description, provider_type, is_tracked, is_primary, core_services, key_markets, metadata")
+      .eq("organization_id", organizationId).eq("is_tracked", true).order("name"),
+    supabase.from("financial_entity_profiles")
+      .select("*").eq("organization_id", organizationId),
+    supabase.from("financial_facts")
+      .select("*").eq("organization_id", organizationId).order("period_end", { ascending: false }).limit(5000),
+    supabase.from("financial_ratios")
+      .select("*").eq("organization_id", organizationId).order("as_of_date", { ascending: false }).limit(5000),
+    supabase.from("financial_documents")
+      .select("*").eq("organization_id", organizationId).order("document_date", { ascending: false }).limit(2000),
+    supabase.from("intelligence_sources")
+      .select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(3000),
+    supabase.from("financial_signals")
+      .select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(1000),
+    supabase.from("financial_commentary")
+      .select("*").eq("organization_id", organizationId).order("created_at", { ascending: false }).limit(1000),
+    supabase.from("financial_guidance")
+      .select("*").eq("organization_id", organizationId).order("announced_at", { ascending: false }).limit(1000),
+    supabase.from("financial_segments")
+      .select("*").eq("organization_id", organizationId).order("period_end", { ascending: false }).limit(2000),
+    supabase.from("career_jobs")
+      .select("id, company_id, company_name, title, location, posted_at, employment_type, work_arrangement, department, seniority, first_seen_at, last_seen_at, is_active, source_type, canonical_url")
+      .eq("organization_id", organizationId).eq("is_active", true)
+      .order("last_seen_at", { ascending: false }).limit(2500),
+  ]);
+
+  const results = [
+    ["competitors", competitorsResult],
+    ["financial profiles", profilesResult],
+    ["financial facts", factsResult],
+    ["financial ratios", ratiosResult],
+    ["financial documents", documentsResult],
+    ["financial sources", sourcesResult],
+    ["financial signals", signalsResult],
+    ["financial commentary", commentaryResult],
+    ["financial guidance", guidanceResult],
+    ["financial segments", segmentsResult],
+    ["career jobs", careerJobsResult],
+  ] as const;
+
+  for (const [label, result] of results) {
+    if (result.error) throw new Error("Could not load " + label + ": " + result.error.message);
+  }
+
+  return {
+    organizationId,
+    organizationName: tenant.name,
+    competitors: competitorsResult.data ?? [],
+    profiles: profilesResult.data ?? [],
+    facts: factsResult.data ?? [],
+    ratios: ratiosResult.data ?? [],
+    documents: documentsResult.data ?? [],
+    sources: sourcesResult.data ?? [],
+    signals: signalsResult.data ?? [],
+    commentary: commentaryResult.data ?? [],
+    guidance: guidanceResult.data ?? [],
+    segments: segmentsResult.data ?? [],
+    careerJobs: careerJobsResult.data ?? [],
+    generatedAt: new Date().toISOString(),
+  };
 }
 
 export async function fetchAllTechnologyData() {

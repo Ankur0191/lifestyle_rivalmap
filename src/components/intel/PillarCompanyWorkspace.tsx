@@ -442,7 +442,7 @@ export default function PillarCompanyWorkspace({ pillar, initialData }: Props) {
     const source=companyRecords;
     switch(activeTab){
       case "recent": return source.filter((r)=>inRange(r,"90"));
-      case "metrics": return source.filter((r)=>r.sourceTable.startsWith("financial_") && r.sourceTable!=="financial_sources");
+      case "metrics": return source.filter((r)=>r.sourceTable.startsWith("financial_") && r.sourceTable!=="financial_documents" && r.sourceTable!=="financial_entity_profiles");
       case "segments": return source.filter((r)=>r.sourceTable==="financial_segments");
       case "filings": return source.filter((r)=>r.sourceTable==="financial_documents");
       case "signals": return source.filter((r)=>r.sourceTable==="financial_signals"||r.sourceTable==="financial_guidance"||r.sourceTable==="financial_commentary");

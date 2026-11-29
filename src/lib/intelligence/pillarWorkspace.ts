@@ -103,7 +103,8 @@ function mapRow(
     row.title || row.item_name || row.signal_title || row.metric_name || row.segment_name || row.equipment_name ||
     row.canonical_name || row.hostname || row.handle || row.author_username || row.tracked_handle || row.name ||
     row.subject_name || row.client_name || row.company || row.company_name || row.topic ||
-    row.statement || row.guidance_text || row.post_text || row.source_title
+    row.technology_name || row.entity_name || row.partner_name || row.programme_name ||
+    row.acquirer_name || row.target_name || row.statement || row.guidance_text || row.post_text || row.source_title
   ) || "Intelligence record";
   const financialValue = (row.numeric_value ?? row.value) != null
     ? "Reported value: " + text(row.numeric_value ?? row.value) + (text(row.unit) ? " " + text(row.unit) : "")
@@ -113,12 +114,16 @@ function mapRow(
   const summary = text(
     row.summary || row.description || row.signal_summary || row.statement || row.post_text ||
     row.guidance_text || row.evidence_excerpt || row.snippet || row.content || row.business_line ||
-    row.role || row.operational_role || row.assessment || row.why_it_matters || row.address || financialValue ||
+    row.role || row.operational_role || row.reasoning || row.mitigation || row.outcome ||
+    row.value_proposition || row.assessment || row.why_it_matters || row.address || financialValue ||
     (row.metrics ? JSON.stringify(row.metrics) : "")
   );
-  const category = text(row.category || row.event_type || row.signal_type || row.source_type || row.platform || row.asset_type || row.facility_type || row.segment_type || defaults.recordType) || "Intelligence";
-  const date = newestDate(row, ["published_at", "document_date", "observed_at", "announced_at", "last_seen_at", "updated_at", "created_at", "first_seen_at", "posted_at"]);
-  const detectedAt = newestDate(row, ["created_at", "first_seen_at", "observed_at", "last_seen_at"]);
+  const category = text(row.category || row.event_type || row.signal_type || row.deal_type || row.movement_type ||
+    row.relationship_type || row.subject_type || row.entity_type || row.technology_category ||
+    row.change_type || row.source_type || row.platform || row.asset_type || row.facility_type ||
+    row.segment_type || defaults.recordType) || "Intelligence";
+  const date = newestDate(row, ["published_at", "document_date", "observed_at", "announced_at", "announced_on", "effective_from", "effective_at", "appointed_on", "assessed_at", "reported_at", "last_seen_at", "updated_at", "created_at", "first_seen_at", "posted_at"]);
+  const detectedAt = newestDate(row, ["detected_at", "created_at", "first_seen_at", "observed_at", "last_seen_at"]);
   const sourceUrl = nullableText(row.source_url || metadata.source_url || row.article_source_url || row.url || row.article_url || row.post_url || row.profile_url || row.canonical_url || row.homepage_url || row.website);
   const sourceName = nullableText(row.source_title || row.article_source_name || row.source_name || row.publisher || row.platform || row.source_type || row.author_username);
   return {
@@ -127,7 +132,7 @@ function mapRow(
     summary,
     category,
     recordType: defaults.recordType || category,
-    status: nullableText(row.status || row.extraction_status || row.verification_status || row.discovery_status || row.inventory_status),
+    status: nullableText(row.status || row.deal_status || row.relationship_status || row.entity_status || row.extraction_status || row.verification_status || row.discovery_status || row.inventory_status || row.assessment),
     confidence: numberOrNull(row.confidence ?? row.confidence_score ?? row.reliability_score),
     date,
     detectedAt,
@@ -161,18 +166,28 @@ function mapRow(
       growth: numberOrNull(row.revenue_growth ?? row.organic_growth ?? row.growth),
       margin: numberOrNull(row.operating_margin),
       validationStatus: nullableText(row.validation_status || row.extraction_status),
-      platform: nullableText(row.platform),
+      platform: nullableText(row.platform || row.platform_name),
       handle: nullableText(row.handle || row.author_username || row.tracked_handle),
+      verificationNotes: nullableText(metadata.verification_notes),
+      isEnabled: typeof row.is_enabled === "boolean" ? row.is_enabled : null,
       engagement: numberOrNull(row.applicant_count),
       employmentType: nullableText(row.employment_type),
       workArrangement: nullableText(row.work_arrangement),
       location: nullableText(row.location || row.city || row.country || row.region),
       manufacturer: nullableText(row.manufacturer),
       model: nullableText(row.model),
-      assetType: nullableText(row.asset_type || row.category),
+      assetType: nullableText(row.asset_type || row.category || row.technology_category),
       facilityType: nullableText(row.facility_type),
+      relationshipType: nullableText(row.relationship_type),
+      assessment: nullableText(row.assessment),
+      subjectType: nullableText(row.subject_type),
+      roleTitle: nullableText(row.role_title),
+      ownershipPercent: numberOrNull(row.ownership_percent),
+      buyerFitScore: numberOrNull(row.buyer_fit_score),
+      opportunityTimingScore: numberOrNull(row.opportunity_timing_score),
+      partnerName: nullableText(row.partner_name),
       priority: nullableText(row.priority || row.severity),
-      score: numberOrNull(row.score || row.confidence),
+      score: numberOrNull(row.score ?? row.confidence ?? row.buyer_fit_score ?? row.opportunity_timing_score),
       recommendedAction: nullableText(row.recommended_action),
       opportunityType: nullableText(row.opportunity_type),
       targetCustomer: nullableText(row.target_customer_name || row.client_name),
@@ -231,30 +246,149 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     if (error) throw new Error("Could not load " + table + ": " + error.message);
     return (data || []) as DbRow[];
   };
-  const queryOpportunityEvidence = async (): Promise<DbRow[]> => {
-    const opportunities = await queryOrg("sales_opportunities", "created_at");
-    const opportunityIds = opportunities.map((row) => text(row.id)).filter(Boolean);
-    if (!opportunityIds.length) return [];
-    const { data, error } = await supabase
-      .from("opportunity_evidence")
-      .select("*")
-      .in("opportunity_id", opportunityIds)
-      .order("created_at", { ascending: false })
-      .limit(1000);
-    if (error) throw new Error("Could not load opportunity evidence: " + error.message);
-    return (data || []) as DbRow[];
-  };
   const queryCompetitors = async (table: string, orderBy = "created_at", limit = 1000): Promise<DbRow[]> => {
     if (!ids.length) return [];
     const { data, error } = await supabase.from(table).select("*").eq("organization_id", organizationId).in("competitor_id", ids).order(orderBy, { ascending: false }).limit(limit);
     if (error) throw new Error("Could not load " + table + ": " + error.message);
     return (data || []) as DbRow[];
   };
-  const queryCompanyKeys = async (table: string, orderBy = "created_at", limit = 1000): Promise<DbRow[]> => {
-    if (!companyKeys.length) return [];
-    const { data, error } = await supabase.from(table).select("*").in("company_id", companyKeys).order(orderBy, { ascending: false }).limit(limit);
-    if (error) throw new Error("Could not load " + table + ": " + error.message);
-    return (data || []) as DbRow[];
+  const queryPillarDomain = async (table: string, orderBy = "created_at", limit = 2000): Promise<DbRow[]> => {
+    const rows = await queryOrg(table, orderBy, limit);
+    const itemIds = [...new Set(rows.map((row) => text(row.intelligence_item_id)).filter(Boolean))];
+    const itemsById = new Map<string, DbRow>();
+    if (itemIds.length) {
+      const { data, error } = await supabase
+        .from("intelligence_items")
+        .select("*")
+        .eq("organization_id", organizationId)
+        .in("id", itemIds);
+      if (error) throw new Error("Could not load linked intelligence items for " + table + ": " + error.message);
+      (data || []).forEach((item: DbRow) => itemsById.set(text(item.id), item));
+    }
+    return rows.map((row) => {
+      const item = itemsById.get(text(row.intelligence_item_id));
+      const generatedTitle = row.subject_name && row.role_title
+        ? text(row.subject_name) + " — " + text(row.role_title)
+        : row.acquirer_name && row.target_name
+          ? text(row.acquirer_name) + " transaction involving " + text(row.target_name)
+          : row.technology_name || row.entity_name || row.metric_name || row.programme_name || row.client_name || row.partner_name;
+      const generatedSummary = row.reasoning || row.mitigation || row.outcome || row.value_proposition || row.business_model;
+      return {
+        ...(item || {}),
+        ...row,
+        competitor_id: row.competitor_id || item?.competitor_id || null,
+        company_id: row.competitor_id || item?.competitor_id || null,
+        company_name: row.company_name || row.client_name || row.partner_name || "",
+        title: item?.title || row.title || generatedTitle || "Intelligence record",
+        summary: item?.summary || row.summary || generatedSummary || "",
+        category: row.deal_type || row.movement_type || row.signal_type || row.threat_type ||
+          row.subject_type || row.entity_type || row.relationship_type || row.technology_category ||
+          row.change_type || row.metric_code || item?.category || item?.item_type || "Intelligence",
+        event_type: item?.item_type || row.subject_type || row.relationship_type || row.deal_type ||
+          row.movement_type || row.change_type || null,
+        source_title: item?.source_title || row.source_title,
+        source_url: item?.source_url || row.source_url || row.url || row.profile_url,
+        published_at: row.announced_at || row.announced_on || row.effective_from || row.effective_at ||
+          row.appointed_on || row.observed_at || row.assessed_at || item?.source_published_at ||
+          item?.event_date || item?.detected_at || row.created_at,
+        detected_at: item?.detected_at || row.observed_at || row.assessed_at || row.created_at,
+        created_at: row.created_at || item?.created_at,
+        status: row.deal_status || row.relationship_status || row.entity_status || row.assessment ||
+          item?.verification_status || null,
+        confidence: row.confidence ?? item?.confidence ?? item?.confidence_score ?? null,
+      };
+    });
+  };
+  const loadNewsArticles = async (): Promise<DbRow[]> => {
+    const articles = await queryOrg("news_engine_articles", "published_at", 1500);
+    return articles.map((row) => ({
+      ...row,
+      company_id: row.competitor_id,
+      summary: row.content,
+      source_title: row.source_name,
+      source_url: row.source_url,
+      created_at: row.discovered_at || row.updated_at || row.created_at,
+    }));
+  };
+  const loadCommercialGraph = async () => {
+    const [relationshipRows, eventRows, assessmentRows] = await Promise.all([
+      queryOrg("commercial_relationships", "created_at", 1500),
+      queryOrg("relationship_events", "detected_at", 1000),
+      queryOrg("prospect_assessments", "assessed_at", 500),
+    ]);
+    const entityIds = [...new Set([
+      ...relationshipRows.flatMap((row) => [row.source_entity_id, row.target_entity_id]),
+      ...eventRows.flatMap((row) => [row.customer_entity_id, row.provider_entity_id, row.previous_provider_entity_id]),
+      ...assessmentRows.map((row) => row.entity_id),
+    ].map(text).filter(Boolean))];
+    const entitiesById = new Map<string, DbRow>();
+    if (entityIds.length) {
+      const { data, error } = await supabase
+        .from("ecosystem_entities")
+        .select("id,name,canonical_domain,entity_kind")
+        .eq("organization_id", organizationId)
+        .in("id", entityIds)
+        .limit(1000);
+      if (error) throw new Error("Could not load commercial graph entities: " + error.message);
+      (data || []).forEach((entity: DbRow) => entitiesById.set(text(entity.id), entity));
+    }
+    const relationshipRecords = relationshipRows
+      .filter((row) => text(row.relationship_type) !== "links_to")
+      .map((row) => {
+        const source = entitiesById.get(text(row.source_entity_id));
+        const target = entitiesById.get(text(row.target_entity_id));
+        const sourceMatches = source && resolveCompany({ name: source.name }, lookups);
+        const targetMatches = target && resolveCompany({ name: target.name }, lookups);
+        const owner = sourceMatches ? source : targetMatches ? target : source || target;
+        const relationship = text(row.relationship_type).replace(/_/g, " ");
+        return {
+          ...row,
+          company_name: owner?.name || "",
+          title: [source?.name, relationship, target?.name].filter(Boolean).join(" "),
+          summary: row.reasoning || ("Relationship assessment: " + text(row.assessment || "not supplied") + "."),
+          category: row.relationship_type,
+          event_type: row.assessment,
+          published_at: row.announced_on || row.effective_from || row.created_at,
+          source_url: row.metadata?.source_url || null,
+          source_title: row.metadata?.source_name || null,
+        };
+      });
+    const eventRecords = eventRows.map((row) => {
+      const customer = entitiesById.get(text(row.customer_entity_id));
+      const provider = entitiesById.get(text(row.provider_entity_id));
+      const previousProvider = entitiesById.get(text(row.previous_provider_entity_id));
+      const owner = (provider && resolveCompany({ name: provider.name }, lookups) ? provider : null) ||
+        (customer && resolveCompany({ name: customer.name }, lookups) ? customer : null) || provider || customer;
+      return {
+        ...row,
+        company_name: owner?.name || "",
+        title: row.summary || [customer?.name, text(row.event_type).replace(/_/g, " "), provider?.name].filter(Boolean).join(" ") || "Relationship event",
+        summary: row.summary || "",
+        category: row.event_type,
+        event_type: row.event_type,
+        published_at: row.announced_on || row.effective_from || row.detected_at || row.created_at,
+        source_url: row.event_metadata?.source_url || null,
+        source_title: row.event_metadata?.source_name || null,
+        previous_provider_name: previousProvider?.name || null,
+      };
+    });
+    const prospectRecords = assessmentRows.map((row) => {
+      const entity = entitiesById.get(text(row.entity_id));
+      const reasons = Array.isArray(row.reasons) ? row.reasons.join("; ") :
+        typeof row.reasons === "string" ? row.reasons : row.reasons ? JSON.stringify(row.reasons) : "";
+      return {
+        ...row,
+        company_name: entity?.name || "",
+        title: "Prospect assessment · " + (entity?.name || "Entity not identified"),
+        summary: reasons || "A prospect assessment has been recorded for this entity.",
+        category: row.category || "Prospect assessment",
+        event_type: "prospect_assessment",
+        published_at: row.assessed_at || row.created_at,
+        score: row.buyer_fit_score,
+        confidence: row.relationship_confidence,
+      };
+    });
+    return { relationships: relationshipRecords, events: eventRecords, prospects: prospectRecords };
   };
 
   let records: PillarRecord[] = [];
@@ -281,35 +415,9 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
       source_type: row.item_type,
     }));
   };
-  const loadNewsEvents = async () => {
-    const events = await queryCompanyKeys("news_events", "created_at", 1000);
-    const articleIds = [...new Set(events.map((row) => text(row.article_id)).filter(Boolean))];
-    if (!articleIds.length) return events;
-    const { data: articles, error } = await supabase
-      .from("news_articles")
-      .select("id, title, source_name, source_url, article_url")
-      .in("id", articleIds);
-    if (error) throw new Error("Could not load linked news articles: " + error.message);
-    const byId = new Map<string, DbRow>((articles || []).map((article: DbRow) => [text(article.id), article]));
-    return events.map((event) => {
-      const article = byId.get(text(event.article_id));
-      return {
-        ...event,
-        article_title: article?.title,
-        article_source_name: article?.source_name,
-        article_source_url: article?.article_url || article?.source_url,
-      };
-    });
-  };
   const loadGovernance = async () => {
-    const [board, executives, shareholders] = await Promise.all([
-      queryOrg("governance_board_members", "created_at"),
-      queryOrg("governance_executives", "created_at"),
-      queryOrg("governance_shareholders", "created_at"),
-    ]);
-    add(board, "governance_board_members", "Board member", "governance");
-    add(executives, "governance_executives", "Executive", "governance");
-    add(shareholders, "governance_shareholders", "Shareholder", "governance");
+    const governance = await queryPillarDomain("pillar_governance_intelligence", "created_at", 1500);
+    add(governance, "pillar_governance_intelligence", "Governance record", "governance");
   };
   const loadCompetitorProfiles = () => add(companies, "competitors", "Company profile", "overview");
 
@@ -338,87 +446,103 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     if (documents.length && facts.length === 0) coverageNote = documents.length + " financial documents are connected, but no normalized financial facts have been extracted from those documents yet.";
     if (facts.length === 0 && documents.length === 0) coverageNote = "No financial disclosures have been connected to this workspace. Private providers remain visible with their source-coverage status.";
   } else if (slug === "ma-intelligence") {
-    const [developments, events] = await Promise.all([loadDevelopments(), loadNewsEvents()]);
-    add(developments.filter((row) => /m&a|acquisition|divest|merger|buyout/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))), "developments", "M&A development", "ma");
-    add(events.filter((row) => /m&a|acquisition|divest|merger|buyout/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))), "news_events", "M&A news event", "ma");
-    coverageNote = "M&A records are selected by transaction category and event language. Open the source record before treating a detected transaction as confirmed.";
-  } else if (slug === "business-insights") {
-    const [developments, events, notifications, hiring] = await Promise.all([
+    const [deals, developments] = await Promise.all([
+      queryPillarDomain("pillar_ma_intelligence", "announced_at", 1500),
       loadDevelopments(),
-      loadNewsEvents(),
+    ]);
+    add(deals, "pillar_ma_intelligence", "M&A transaction", "ma");
+    const linkedItemIds = new Set(deals.map((row) => text(row.intelligence_item_id)).filter(Boolean));
+    add(developments.filter((row) =>
+      /m&a|acquisition|divest|merger|buyout/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title)) &&
+      !linkedItemIds.has(text(row.id))
+    ), "developments", "M&A development", "ma");
+    coverageNote = "Transaction records combine structured deal data and linked source intelligence. An announced transaction is not treated as completed unless the source record says so.";
+  } else if (slug === "business-insights") {
+    const [developments, articles, notifications, hiring] = await Promise.all([
+      loadDevelopments(),
+      loadNewsArticles(),
       queryOrg("intelligence_notifications", "created_at"),
       queryOrg("career_jobs", "last_seen_at"),
     ]);
     add(developments, "developments", "Company development", "news");
-    add(events, "news_events", "News event", "news");
+    add(articles, "news_engine_articles", "News article", "news");
     add(notifications, "intelligence_notifications", "Intelligence notification", "news");
-    add(hiring, "hiring_jobs", "Hiring signal", "hiring");
-    coverageNote = "This feed combines company developments, news-event classifications, workspace notifications and competitor hiring signals. A story may appear in more than one source system.";
+    add(hiring, "career_jobs", "Hiring signal", "hiring");
+    coverageNote = "This feed combines normalized company developments, collected news articles, workspace notifications and verified career-job rows. A story may appear in more than one source system.";
   } else if (slug === "governance-intelligence") {
     await loadGovernance();
     coverageNote = "Board, executive and shareholder rows are shown separately so appointments, current roles and ownership disclosures are not conflated.";
   } else if (slug === "commercial-intelligence") {
-    const [opportunities, developments, opportunityEvidence] = await Promise.all([
-      queryOrg("sales_opportunities", "created_at"),
+    const [graph, developments, feedback] = await Promise.all([
+      loadCommercialGraph(),
       loadDevelopments(),
-      queryOpportunityEvidence(),
+      queryPillarDomain("pillar_commercial_feedback", "created_at", 1000),
     ]);
-    add(opportunities, "sales_opportunities", "Sales opportunity", "news");
-    add(opportunityEvidence, "opportunity_evidence", "Opportunity evidence", "news");
+    add(graph.relationships, "commercial_relationships", "Commercial relationship", "news");
+    add(graph.events, "relationship_events", "Relationship event", "news");
+    add(graph.prospects, "prospect_assessments", "Prospect assessment", "overview");
+    add(feedback, "pillar_commercial_feedback", "Commercial feedback", "news");
     add(developments.filter((row) => /partnership|contract|customer win|commercial|award/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))), "developments", "Commercial development", "news");
-    coverageNote = "Commercial opportunity records are leads for analyst qualification; they are not treated as signed contracts or realized revenue.";
+    coverageNote = "Commercial coverage combines assessed partner and service relationships, relationship events, prospect scores, feedback records and source-published commercial developments. Candidate relationships are not presented as signed contracts.";
   } else if (slug === "digital-social-intelligence") {
-    const [profiles, posts, snapshots] = await Promise.all([
-      queryOrg("social_profiles", "last_verified_at"),
+    const [profiles, posts, snapshots, digitalRecords] = await Promise.all([
+      queryOrg("social_profiles", "updated_at"),
       queryOrg("social_posts", "published_at"),
       queryOrg("social_post_engagement_snapshots", "snapshot_at"),
+      queryPillarDomain("pillar_digital_social_intelligence", "observed_at", 1500),
     ]);
     add(profiles, "social_profiles", "Social profile", "social");
     add(posts, "social_posts", "Social post", "social");
     add(snapshots, "social_post_engagement_snapshots", "Engagement snapshot", "social");
-    coverageNote = "Public social posts and profile records are shown with platform, handle and collection metadata. Private or follower-only content is not inferred.";
+    add(digitalRecords, "pillar_digital_social_intelligence", "Digital / technology signal", "social");
+    coverageNote = "Public social profiles, posts, engagement snapshots and recorded digital-platform changes are shown with their original verification state. Private or follower-only content is not inferred.";
   } else if (slug === "business-clients-intelligence") {
-    const [opportunities, evidence] = await Promise.all([
-      queryOrg("sales_opportunities", "created_at"),
-      queryOpportunityEvidence(),
+    const [graph, clientRows] = await Promise.all([
+      loadCommercialGraph(),
+      queryPillarDomain("pillar_business_client_intelligence", "created_at", 1000),
     ]);
-    add(opportunities, "sales_opportunities", "Prospective buyer opportunity", "overview");
-    add(evidence, "opportunity_evidence", "Opportunity evidence", "overview");
+    add(graph.prospects, "prospect_assessments", "Prospective buyer assessment", "overview");
+    add(graph.relationships, "commercial_relationships", "Relationship candidate", "overview");
+    add(graph.events, "relationship_events", "Client / provider relationship event", "overview");
+    add(clientRows, "pillar_business_client_intelligence", "Client / partner record", "overview");
     coverageNote = records.length
-      ? "The available data represents prospective buyer or sales opportunities. No dedicated confirmed-client relationship records are populated in this TIC database."
-      : "No confirmed client or relationship records are populated in this TIC database yet. Do not interpret the absence of records as proof that no client relationships exist.";
+      ? "The available data represents scored prospects and assessed client / provider relationship candidates. A candidate or graph edge is not proof of a signed client engagement."
+      : "No scored prospect or confirmed client relationship records are connected yet. Do not interpret the absence of records as proof that no client relationships exist.";
   } else if (slug === "threat-predictive-ai") {
-    const [developments, notifications] = await Promise.all([
+    const [developments, notifications, threatRows] = await Promise.all([
       loadDevelopments(),
       queryOrg("intelligence_notifications", "created_at"),
+      queryPillarDomain("pillar_threat_intelligence", "created_at", 1000),
     ]);
+    add(threatRows, "pillar_threat_intelligence", "Threat assessment", "news");
     add(developments.filter((row) => /regulat|sustainab|compliance|risk|investigation|penalty|legal/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title) + " " + text(row.summary))), "developments", "Regulatory / risk development", "news");
     add(notifications.filter((row) => /operational|risk|threat|regulat|compliance|investigation|penalty|violation/i.test(text(row.pillar) + " " + text(row.event_type) + " " + text(row.title) + " " + text(row.summary))), "intelligence_notifications", "Operational risk notification", "news");
-    coverageNote = "This is a watchlist of regulatory and operational-risk candidates. It is not a validated probability-of-risk model or an automated forecast.";
+    coverageNote = "This is a watchlist of sourced regulatory and operational-risk candidates, including any structured assessments. It is not a validated probability-of-risk model or an automated forecast.";
   } else if (slug === "corporate-intelligence") {
     loadCompetitorProfiles();
-    await loadGovernance();
-    const developments = await loadDevelopments();
-    add(developments.filter((row) => /m&a|acquisition|divest|merger|leadership|appointment|corporate/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))), "developments", "Corporate development", "news");
-    coverageNote = "Corporate context combines the company registry with recorded governance and corporate-change disclosures. It does not imply a complete legal-entity graph.";
-  } else if (slug === "technology-intelligence") {
-    const [assets, findings, facilities, equipment] = await Promise.all([
-      queryOrg("technology_assets", "last_seen_at"),
-      queryOrg("technology_intelligence_findings", "observed_at"),
-      queryOrg("industrial_facilities", "last_seen_at"),
-      queryOrg("industrial_equipment_inventory", "last_seen_at"),
+    const [governance, corporateRows, developments] = await Promise.all([
+      queryPillarDomain("pillar_governance_intelligence", "created_at", 1000),
+      queryPillarDomain("pillar_corporate_intelligence", "created_at", 1000),
+      loadDevelopments(),
     ]);
-    add(assets, "technology_assets", "Technology asset", "technology");
-    add(findings, "technology_intelligence_findings", "Technology / industrial finding", "technology");
-    add(facilities, "industrial_facilities", "Industrial facility", "technology");
-    add(equipment, "industrial_equipment_inventory", "Industrial equipment", "technology");
-    coverageNote = "Observed technology assets and industrial capability candidates are evidence-backed leads. A discovered facility or technology is not automatically proof of ownership or deployment.";
+    add(governance, "pillar_governance_intelligence", "Governance record", "governance");
+    add(corporateRows, "pillar_corporate_intelligence", "Corporate entity record", "governance");
+    add(developments.filter((row) => /m&a|acquisition|divest|merger|leadership|appointment|corporate/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))), "developments", "Corporate development", "news");
+    coverageNote = "Corporate context combines the workspace company registry, sourced legal-entity records, structured governance disclosures and corporate-change intelligence. It does not imply a complete legal-entity graph.";
+  } else if (slug === "technology-intelligence") {
+    const [digitalRecords, developments] = await Promise.all([
+      queryPillarDomain("pillar_digital_social_intelligence", "observed_at", 1500),
+      loadDevelopments(),
+    ]);
+    add(digitalRecords, "pillar_digital_social_intelligence", "Digital / technology finding", "technology");
+    add(developments.filter((row) => /technology|digital|software|platform|artificial intelligence|\bai\b|cyber|cloud|app|innovation/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title) + " " + text(row.summary))), "developments", "Technology development", "technology");
+    coverageNote = "Technology coverage uses structured digital-channel and technology observations plus source-published innovation developments. An observed product or platform is not automatically proof of ownership or deployment.";
   } else if (slug === "market-competitive") {
-    const [developments, events] = await Promise.all([loadDevelopments(), loadNewsEvents()]);
+    const [developments, articles] = await Promise.all([loadDevelopments(), loadNewsArticles()]);
     loadCompetitorProfiles();
     add(developments, "developments", "Competitive development", "news");
-    add(events, "news_events", "Competitive news event", "news");
-    coverageNote = "Market coverage combines tracked provider profiles and developments matched to this workspace's company identifiers.";
+    add(articles, "news_engine_articles", "Competitive news article", "news");
+    coverageNote = "Market coverage combines tracked provider profiles, normalized developments and collected news articles matched to this workspace's company identifiers.";
   }
 
   const sortedRecords = sortNewest(records);

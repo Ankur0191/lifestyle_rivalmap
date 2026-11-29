@@ -242,7 +242,7 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
   };
   const queryCompetitors = async (table: string, orderBy = "created_at", limit = 1000): Promise<DbRow[]> => {
     if (!ids.length) return [];
-    const { data, error } = await supabase.from(table).select("*").in("competitor_id", ids).order(orderBy, { ascending: false }).limit(limit);
+    const { data, error } = await supabase.from(table).select("*").eq("organization_id", organizationId).in("competitor_id", ids).order(orderBy, { ascending: false }).limit(limit);
     if (error) throw new Error("Could not load " + table + ": " + error.message);
     return (data || []) as DbRow[];
   };
@@ -313,21 +313,26 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     loadCompetitorProfiles();
     coverageNote = "Provider profiles are sourced from this workspace registry. Profile completeness varies by company.";
   } else if (slug === "financial-intelligence") {
-    const [sources, facts, segments, guidance, commentary, signals] = await Promise.all([
-      queryCompetitors("financial_sources", "created_at"),
-      queryCompetitors("financial_facts", "created_at"),
-      queryCompetitors("financial_segments", "created_at"),
-      queryCompetitors("financial_guidance", "created_at"),
-      queryCompetitors("financial_commentary", "created_at"),
-      queryCompetitors("financial_signals", "created_at"),
+    const [documents, profiles, facts, ratios, segments, guidance, commentary, signals] = await Promise.all([
+      queryCompetitors("financial_documents", "document_date", 2000),
+      queryCompetitors("financial_entity_profiles", "updated_at", 1000),
+      queryCompetitors("financial_facts", "period_end", 5000),
+      queryCompetitors("financial_ratios", "as_of_date", 5000),
+      queryCompetitors("financial_segments", "period_end", 2000),
+      queryCompetitors("financial_guidance", "announced_at", 1000),
+      queryCompetitors("financial_commentary", "created_at", 1000),
+      queryCompetitors("financial_signals", "created_at", 1000),
     ]);
-    add(sources, "financial_sources", "Financial source", "financials");
+    add(profiles, "financial_entity_profiles", "Financial entity profile", "financials");
+    add(documents, "financial_documents", "Financial disclosure", "financials");
     add(facts, "financial_facts", "Financial fact", "financials");
+    add(ratios, "financial_ratios", "Financial ratio", "financials");
     add(segments, "financial_segments", "Financial segment", "financials");
     add(guidance, "financial_guidance", "Financial guidance", "financials");
     add(commentary, "financial_commentary", "Financial commentary", "financials");
     add(signals, "financial_signals", "Financial signal", "financials");
-    if (sources.length && facts.length === 0) coverageNote = sources.length + " financial source records are present, but no normalized financial facts have been extracted yet. Source collection is not the same as verified financial coverage.";
+    if (documents.length && facts.length === 0) coverageNote = documents.length + " financial documents are connected, but no normalized financial facts have been extracted from those documents yet.";
+    if (facts.length === 0 && documents.length === 0) coverageNote = "No financial disclosures have been connected to this workspace. Private providers remain visible with their source-coverage status.";
   } else if (slug === "ma-intelligence") {
     const [developments, events] = await Promise.all([loadDevelopments(), loadNewsEvents()]);
     add(developments.filter((row) => /m&a|acquisition|divest|merger|buyout/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title))), "developments", "M&A development", "ma");
@@ -338,7 +343,7 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
       loadDevelopments(),
       loadNewsEvents(),
       queryOrg("intelligence_notifications", "created_at"),
-      queryOrg("hiring_jobs", "last_seen_at"),
+      queryOrg("career_jobs", "last_seen_at"),
     ]);
     add(developments, "developments", "Company development", "news");
     add(events, "news_events", "News event", "news");
@@ -453,7 +458,7 @@ export async function getTicPillarCounts(
   const countCompetitor = async (table: string) => {
     if (!ids.length) return 0;
     try {
-      const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true }).in("competitor_id", ids);
+      const { count, error } = await supabase.from(table).select("id", { count: "exact", head: true }).eq("organization_id", organizationId).in("competitor_id", ids);
       if (error) return 0;
       return Number(count || 0);
     } catch { return 0; }
@@ -468,7 +473,7 @@ export async function getTicPillarCounts(
   };
 
   const [
-    financialSources, financialFacts, financialSegments, financialGuidance, financialCommentary, financialSignals,
+    financialDocuments, financialProfiles, financialFacts, financialRatios, financialSegments, financialGuidance, financialCommentary, financialSignals,
     board, executives, shareholders, opportunities, socialProfiles, socialPosts, socialSnapshots, allNotifications, operationalNotifications,
     technologyAssets, technologyFindings, facilities, equipment, newsEvents,
   ] = await Promise.all([
@@ -523,7 +528,7 @@ export async function getTicPillarCounts(
 
   const counts: PillarCountMap = { ...EMPTY_PILLAR_COUNTS };
   counts["business-description"] = competitors.length;
-  counts["financial-intelligence"] = financialSources + financialFacts + financialSegments + financialGuidance + financialCommentary + financialSignals;
+  counts["financial-intelligence"] = financialDocuments + financialProfiles + financialFacts + financialRatios + financialSegments + financialGuidance + financialCommentary + financialSignals;
   counts["ma-intelligence"] = maCount;
   counts["business-insights"] = businessInsightCount;
   counts["governance-intelligence"] = governanceCount;

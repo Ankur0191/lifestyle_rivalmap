@@ -99,6 +99,9 @@ function mapRow(
 ): PillarRecord {
   const company = resolveCompany(row, lookups);
   const metadata = row.metadata && typeof row.metadata === "object" ? row.metadata as DbRow : {};
+  const publicMetrics = row.public_metrics && typeof row.public_metrics === "object"
+    ? row.public_metrics as DbRow
+    : {};
   const title = text(
     row.title || row.item_name || row.signal_title || row.metric_name || row.segment_name || row.equipment_name ||
     row.canonical_name || row.hostname || row.handle || row.author_username || row.tracked_handle || row.name ||
@@ -168,6 +171,18 @@ function mapRow(
       validationStatus: nullableText(row.validation_status || row.extraction_status),
       platform: nullableText(row.platform || row.platform_name),
       handle: nullableText(row.handle || row.author_username || row.tracked_handle),
+      authorUsername: nullableText(row.author_username),
+      trackedHandle: nullableText(row.tracked_handle),
+      externalId: nullableText(row.external_id),
+      postType: nullableText(row.post_type),
+      isThreadReply: Boolean(row.is_thread_reply),
+      isThreadAncestor: Boolean(row.is_thread_ancestor),
+      conversationRootExternalId: nullableText(row.conversation_root_external_id),
+      parentExternalId: nullableText(row.parent_external_id),
+      xReplyCount: numberOrNull(publicMetrics.replies),
+      likeCount: numberOrNull(publicMetrics.likes),
+      repostCount: numberOrNull(publicMetrics.reposts),
+      viewCount: numberOrNull(publicMetrics.views),
       verificationNotes: nullableText(metadata.verification_notes),
       isEnabled: typeof row.is_enabled === "boolean" ? row.is_enabled : null,
       engagement: numberOrNull(row.applicant_count),
@@ -490,7 +505,9 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
   } else if (slug === "digital-social-intelligence") {
     const [profiles, posts, snapshots, digitalRecords] = await Promise.all([
       queryOrg("social_profiles", "updated_at"),
-      queryOrg("social_posts", "published_at"),
+      // Load the complete workspace collection so thread parents and all captured replies
+      // are available together for reliable grouping in the pillar view.
+      queryOrg("social_posts", "published_at", 5000),
       queryOrg("social_post_engagement_snapshots", "snapshot_at"),
       queryPillarDomain("pillar_digital_social_intelligence", "observed_at", 1500),
     ]);

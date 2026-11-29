@@ -216,8 +216,9 @@ export async function getCompetitorIntelligence(competitorIdOrSlug: string, reso
   let latestLiveTimestamp: string | undefined;
 
   if (supabase && dbCompetitor && liveCompetitorId) {
-    const jobsQuery = supabase.from("hiring_jobs").select("*")
-      .eq("competitor_id", liveCompetitorId)
+    const jobsQuery = (supabase as any).from("career_jobs").select("*")
+      .eq("company_id", liveCompetitorId)
+      .eq("organization_id", organizationId)
       .order("last_seen_at", { ascending: false }).limit(300);
     const [boardResult, executiveResult, shareholdersResult, developmentsResult, newsEventsResult, jobsResult] = await Promise.all([
       supabase.from("governance_board_members").select("*").eq("competitor_id", liveCompetitorId).order("name"),
@@ -234,7 +235,7 @@ export async function getCompetitorIntelligence(competitorIdOrSlug: string, reso
       ["governance_shareholders", shareholdersResult],
       ["developments", developmentsResult],
       ["news_events", newsEventsResult],
-      ["hiring_jobs", jobsResult],
+      ["career_jobs", jobsResult],
     ] as const) {
       if (result.error) console.error(`[CompetitorIntelligence] ${label} query failed:`, result.error.message);
     }

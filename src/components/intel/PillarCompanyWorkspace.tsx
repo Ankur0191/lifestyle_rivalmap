@@ -219,23 +219,30 @@ function CompanyProfile({ company }: { company: PillarCompetitor }) {
 
 function FinanceOverview({ records, accent }: { records: PillarRecord[]; accent: string }) {
   const facts = records.filter((record) => record.sourceTable === "financial_facts");
-  const sources = records.filter((record) => record.sourceTable === "financial_documents");
+  const documents = records.filter((record) => record.sourceTable === "financial_documents");
+  const ratios = records.filter((record) => record.sourceTable === "financial_ratios");
+  const profiles = records.filter((record) => record.sourceTable === "financial_entity_profiles");
   const segments = records.filter((record) => record.sourceTable === "financial_segments");
   const signals = records.filter((record) => record.sourceTable === "financial_signals");
+  const workforce = facts.filter((record) => /employee_count|contingent_worker_count|employee_count_range/.test(String(attr(record,"metricCode") ?? "")));
   const numeric = facts.filter((record) => numericAttr(record, "value") != null);
+  const valuation = ratios.filter((record) => /pe_ratio|ps_ratio|pb_ratio|ev_|market_cap|share_price/.test(String(attr(record,"metricCode") ?? "")));
   return <div className="space-y-3">
     <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-      <Metric icon={Database} value={sources.length} label="Financial sources"/>
-      <Metric icon={BarChart3} value={facts.length} label="Extracted facts" tone="emerald"/>
-      <Metric icon={Layers3} value={segments.length} label="Segments" tone="violet"/>
-      <Metric icon={Activity} value={signals.length} label="Financial signals" tone="amber"/>
+      <Metric icon={Database} value={documents.length} label="Linked financial documents"/>
+      <Metric icon={BarChart3} value={facts.length} label="Extracted financial facts" tone="emerald"/>
+      <Metric icon={Activity} value={ratios.length} label="Valuation & operating ratios" tone="violet"/>
+      <Metric icon={Users} value={workforce.length} label="Workforce disclosures" tone="amber"/>
     </div>
-    {numeric.length ? <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Reported financial metrics</h3><div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{numeric.slice(0, 9).map((record) => <div key={record.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{String(attr(record,"metricName") || record.title)}</p><p className="mt-1 text-[17px] font-black tabular-nums text-slate-900">{numericAttr(record,"value")?.toLocaleString()} <span className="text-[12px] font-bold text-slate-500">{String(attr(record,"unit") || "")}</span></p><p className="mt-1 text-[11px] text-slate-500">{attr(record,"fiscalYear") ? "FY "+attr(record,"fiscalYear") : "Period not supplied"} · {record.status || "Validation not supplied"}</p></div>)}</div></section>
-      : <section className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4"><div className="flex items-start gap-2"><CircleDollarSign className="mt-0.5 h-4 w-4 text-amber-700"/><div><h3 className="text-[14px] font-extrabold text-amber-950">Sources collected; financial extraction is pending</h3><p className="mt-1 text-[12px] leading-relaxed text-amber-900">There are {sources.length} source records for this company, but no normalized financial facts are available yet. Metrics and growth charts will appear after extraction and validation.</p></div></div></section>}
+    {numeric.length ? <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Reported financial metrics</h3><div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{numeric.slice(0, 12).map((record) => <div key={record.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3"><p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">{String(attr(record,"metricName") || record.title)}</p><p className="mt-1 text-[17px] font-black tabular-nums text-slate-900">{numericAttr(record,"value")?.toLocaleString()} <span className="text-[12px] font-bold text-slate-500">{String(attr(record,"unit") || "")}</span></p><p className="mt-1 text-[11px] text-slate-500">{attr(record,"fiscalYear") ? "FY "+attr(record,"fiscalYear") : "Period not supplied"} · {record.status || "Validation not supplied"}</p></div>)}</div></section>
+      : <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-[14px] font-extrabold text-slate-900">No numeric financial facts attached to this record set</h3><p className="mt-1 text-[12px] leading-relaxed text-slate-500">{documents.length} linked documents are registered. Private issuers may disclose only partial accounts; open the filings below to inspect the available source records.</p></section>}
+    {workforce.length > 0 && <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Workforce disclosures</h3><div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{workforce.map((record) => <div key={record.id} className="rounded-xl bg-emerald-50/50 p-3"><p className="text-[11px] font-bold uppercase tracking-wider text-emerald-700">{String(attr(record,"metricName") || record.title)}</p><p className="mt-1 text-[17px] font-black text-slate-900">{numericAttr(record,"value")?.toLocaleString() ?? String(attr(record,"textValue") ?? "—")}</p><p className="mt-1 text-[10px] text-slate-500">{attr(record,"fiscalPeriod") ?? "Reporting period not supplied"}</p></div>)}</div></section>}
+    {ratios.length > 0 && <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Valuation & operating ratios</h3><div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">{ratios.slice(0, 18).map((record) => <div key={record.id} className="rounded-xl border border-slate-100 bg-slate-50 p-3"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">{String(attr(record,"metricCode") ?? record.title).replace(/_/g," ")}</p><p className="mt-1 text-[16px] font-black text-slate-900">{numericAttr(record,"value") === null ? "Not publicly available" : numericAttr(record,"value")?.toFixed(2) + (String(attr(record,"unit") ?? "").toLowerCase()==="percent" ? "%" : "x")}</p><p className="mt-1 text-[10px] text-slate-500">{attr(record,"fiscalPeriod") ?? "Period not supplied"}</p></div>)}</div></section>}
     <div className="grid gap-3 lg:grid-cols-2"><Distribution records={segments} keyName="category" accent={accent} title="Financial segment records"/><Distribution records={signals} keyName="category" accent={accent} title="Financial signal types"/></div>
+    {documents.length > 0 && <section className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="mb-3 text-[14px] font-extrabold text-slate-900">Linked filings and source documents</h3><div className="space-y-2">{documents.slice(0, 12).map((record) => <RecordRow key={record.sourceTable+record.id} record={record} accent={accent}/>)}</div></section>}
+    {profiles.length > 0 && <p className="text-[10px] text-slate-400">{profiles.length} financial entity profile record(s) are registered for this company universe.</p>}
   </div>;
 }
-
 function TechOverview({ records, accent }: { records: PillarRecord[]; accent: string }) {
   const assets = records.filter((record) => record.sourceTable === "technology_assets");
   const findings = records.filter((record) => record.sourceTable === "technology_intelligence_findings");

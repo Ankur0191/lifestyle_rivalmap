@@ -54,7 +54,7 @@ export default function FinancialsPage() {
       <div className="flex-1 px-6 py-8 lg:px-10">
         <div className="flex items-center justify-between gap-3 mb-5">
           <p className="text-[11px] text-slate-500">
-            {sourceCounts ? \`\${sourceCounts.facts} facts · \${sourceCounts.ratios} ratios · \${sourceCounts.documents} linked documents\` : "Live financial records"}
+            {sourceCounts ? `\${sourceCounts.facts} facts · \${sourceCounts.ratios} ratios · \${sourceCounts.documents} linked documents` : "Live financial records"}
           </p>
           <button
             onClick={() => void refresh()}
@@ -76,8 +76,8 @@ export default function FinancialsPage() {
         <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-9">
           {[
             { label: "Providers Tracked", value: String(providers.length), sub: "Competitor and market reference set", icon: Building2, color: "text-violet-600", bg: "bg-violet-50" },
-            { label: "Revenue Disclosed", value: \`\${revenueCount} / \${filtered.length}\`, sub: "Attributable reported or market data", icon: BarChart3, color: "text-cyan-600", bg: "bg-cyan-50" },
-            { label: "Workforce Disclosed", value: \`\${workforceCount} / \${filtered.length}\`, sub: "Headcount, averages or public ranges", icon: Users, color: "text-emerald-600", bg: "bg-emerald-50" },
+            { label: "Revenue Disclosed", value: `\${revenueCount} / \${filtered.length}`, sub: "Attributable reported or market data", icon: BarChart3, color: "text-cyan-600", bg: "bg-cyan-50" },
+            { label: "Workforce Disclosed", value: `\${workforceCount} / \${filtered.length}`, sub: "Headcount, averages or public ranges", icon: Users, color: "text-emerald-600", bg: "bg-emerald-50" },
             { label: "Public P/E Available", value: String(peCount), sub: "Listed companies and parent references", icon: Wallet, color: "text-blue-600", bg: "bg-blue-50" },
           ].map((kpi) => (
             <div key={kpi.label} className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -123,7 +123,7 @@ export default function FinancialsPage() {
               return (
                 <Link
                   key={provider.id}
-                  href={\`/financials/\${provider.slug}\`}
+                  href={`/financials/\${provider.slug}`}
                   className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition-all hover:-translate-y-0.5 hover:border-violet-200 hover:shadow-lg"
                 >
                   <div className="p-5 pb-4">
@@ -159,11 +159,11 @@ export default function FinancialsPage() {
                     <div className="grid grid-cols-3 gap-3">
                       <div>
                         <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Operating Margin</p>
-                        <p className="text-[12px] font-extrabold text-slate-800">{margin === null ? "—" : \`\${margin.toFixed(1)}%\`}</p>
+                        <p className="text-[12px] font-extrabold text-slate-800">{margin === null ? "—" : `\${margin.toFixed(1)}%`}</p>
                       </div>
                       <div>
                         <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Trailing P/E</p>
-                        <p className="text-[12px] font-extrabold text-slate-800">{provider.trailingPe === null ? (provider.listingStatus === "private" ? "Private" : "—") : \`\${provider.trailingPe.toFixed(2)}x\`}</p>
+                        <p className="text-[12px] font-extrabold text-slate-800">{provider.trailingPe === null ? (provider.listingStatus === "private" ? "Private" : "—") : `\${provider.trailingPe.toFixed(2)}x`}</p>
                       </div>
                       <div>
                         <p className="mb-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">Employees</p>
@@ -185,7 +185,7 @@ export default function FinancialsPage() {
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-5 text-[10px] text-slate-400">
           <span>Each value retains its own reporting period, currency, scope and source. Private-company ratios are shown as unavailable—not zero.</span>
-          <span className="inline-flex items-center gap-1.5"><Clock3 className="h-3 w-3" /> {updatedAt ? \`Synced \${new Date(updatedAt).toLocaleString()}\` : "Connecting to workspace data"} · 60s cache</span>
+          <span className="inline-flex items-center gap-1.5"><Clock3 className="h-3 w-3" /> {updatedAt ? `Synced \${new Date(updatedAt).toLocaleString()}` : "Connecting to workspace data"} · 60s cache</span>
         </div>
       </div>
     </div>

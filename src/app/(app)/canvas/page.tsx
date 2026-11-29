@@ -818,7 +818,7 @@ export default function CanvasPage() {
         runQuery(db.from("financial_segments").select("*", { count: "exact" }).eq("competitor_id", activeCompany.id).order("fiscal_year", { ascending: false }).limit(500)),
         runQuery(db.from("financial_guidance").select("*", { count: "exact" }).eq("competitor_id", activeCompany.id).order("announced_at", { ascending: false }).limit(300)),
         runQuery(db.from("financial_commentary").select("*", { count: "exact" }).eq("competitor_id", activeCompany.id).order("created_at", { ascending: false }).limit(500)),
-        runQuery(db.from("hiring_jobs").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).eq("is_active", true).order("last_changed_at", { ascending: false }).limit(1000)),
+        runQuery((db as any).from("career_jobs").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("company_id", activeCompany.id).eq("is_active", true).order("last_changed_at", { ascending: false }).limit(1000)),
         runQuery(db.from("technology_assets").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).eq("is_active", true).order("last_seen_at", { ascending: false }).limit(1000)),
         runQuery(db.from("technology_intelligence_findings").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).order("confidence", { ascending: false }).limit(1000)),
         runQuery(db.from("governance_executives").select("*", { count: "exact" }).eq("organization_id", organizationId).eq("competitor_id", activeCompany.id).order("updated_at", { ascending: false }).limit(300)),

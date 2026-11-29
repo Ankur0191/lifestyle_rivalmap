@@ -219,7 +219,7 @@ function CompanyProfile({ company }: { company: PillarCompetitor }) {
 
 function FinanceOverview({ records, accent }: { records: PillarRecord[]; accent: string }) {
   const facts = records.filter((record) => record.sourceTable === "financial_facts");
-  const sources = records.filter((record) => record.sourceTable === "financial_sources");
+  const sources = records.filter((record) => record.sourceTable === "financial_documents");
   const segments = records.filter((record) => record.sourceTable === "financial_segments");
   const signals = records.filter((record) => record.sourceTable === "financial_signals");
   const numeric = facts.filter((record) => numericAttr(record, "value") != null);
@@ -297,7 +297,7 @@ function TabRecords({ records, accent, emptyTitle = "No records in this view" }:
 
 function InsightsOverview({ pillar, records, accent }: { pillar: TicPillar; records: PillarRecord[]; accent: string }) {
   const recent = records.slice(0, 8);
-  const hiring = records.filter((record) => record.sourceTable === "hiring_jobs");
+  const hiring = records.filter((record) => record.sourceTable === "career_jobs");
   const developments = records.filter((record) => record.sourceTable === "developments" || record.sourceTable === "news_events");
   return <div className="space-y-3">
     <div className="grid gap-2 sm:grid-cols-3">
@@ -437,7 +437,7 @@ export default function PillarCompanyWorkspace({ pillar, initialData }: Props) {
       case "recent": return source.filter((r)=>inRange(r,"90"));
       case "metrics": return source.filter((r)=>r.sourceTable.startsWith("financial_") && r.sourceTable!=="financial_sources");
       case "segments": return source.filter((r)=>r.sourceTable==="financial_segments");
-      case "filings": return source.filter((r)=>r.sourceTable==="financial_sources");
+      case "filings": return source.filter((r)=>r.sourceTable==="financial_documents");
       case "signals": return source.filter((r)=>r.sourceTable==="financial_signals"||r.sourceTable==="financial_guidance"||r.sourceTable==="financial_commentary");
       case "deals": return source.filter((r)=>/acquisition|divest|merger|m&a|buyout|transaction|partnership/i.test(r.category+" "+r.recordType+" "+r.title));
       case "acquisitions": return source.filter((r)=>/acquisition|acquire|merger|buyout/i.test(r.category+" "+r.recordType+" "+r.title));
@@ -459,7 +459,7 @@ export default function PillarCompanyWorkspace({ pillar, initialData }: Props) {
       case "operational": return source.filter((r)=>r.sourceTable==="intelligence_notifications");
       case "governance": return source.filter((r)=>r.sourceTable.startsWith("governance_"));
       case "developments": case "themes": return source.filter((r)=>r.sourceTable==="developments"||r.sourceTable==="news_events"||r.sourceTable==="intelligence_notifications");
-      case "hiring": return source.filter((r)=>r.sourceTable==="hiring_jobs");
+      case "hiring": return source.filter((r)=>r.sourceTable==="career_jobs");
       default: return source;
     }
   },[companyRecords,activeTab]);

@@ -260,9 +260,21 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
   const lookups = buildCompanyLookups(competitors, companies);
 
   const queryOrg = async (table: string, orderBy = "created_at", limit = 1000): Promise<DbRow[]> => {
-    const { data, error } = await supabase.from(table).select("*").eq("organization_id", organizationId).order(orderBy, { ascending: false }).limit(limit);
-    if (error) throw new Error("Could not load " + table + ": " + error.message);
-    return (data || []) as DbRow[];
+    const rows: DbRow[] = [];
+    const pageSize = 1000;
+    for (let offset = 0; offset < limit; offset += pageSize) {
+      const pageLimit = Math.min(pageSize, limit - offset);
+      const { data, error } = await supabase
+        .from(table)
+        .select("*")
+        .eq("organization_id", organizationId)
+        .order(orderBy, { ascending: false })
+        .range(offset, offset + pageLimit - 1);
+      if (error) throw new Error("Could not load " + table + ": " + error.message);
+      rows.push(...((data || []) as DbRow[]));
+      if (!data || data.length < pageLimit) break;
+    }
+    return rows;
   };
   const queryCompetitors = async (table: string, orderBy = "created_at", limit = 1000): Promise<DbRow[]> => {
     if (!ids.length) return [];

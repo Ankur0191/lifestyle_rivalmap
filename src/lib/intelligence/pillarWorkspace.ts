@@ -98,6 +98,7 @@ function mapRow(
   defaults: { recordType?: string; section?: string } = {},
 ): PillarRecord {
   const company = resolveCompany(row, lookups);
+  const metadata = row.metadata && typeof row.metadata === "object" ? row.metadata as DbRow : {};
   const title = text(
     row.title || row.item_name || row.signal_title || row.metric_name || row.segment_name || row.equipment_name ||
     row.canonical_name || row.hostname || row.handle || row.author_username || row.tracked_handle || row.name ||
@@ -118,7 +119,7 @@ function mapRow(
   const category = text(row.category || row.event_type || row.signal_type || row.source_type || row.platform || row.asset_type || row.facility_type || row.segment_type || defaults.recordType) || "Intelligence";
   const date = newestDate(row, ["published_at", "document_date", "observed_at", "announced_at", "last_seen_at", "updated_at", "created_at", "first_seen_at", "posted_at"]);
   const detectedAt = newestDate(row, ["created_at", "first_seen_at", "observed_at", "last_seen_at"]);
-  const sourceUrl = nullableText(row.source_url || row.article_source_url || row.url || row.article_url || row.post_url || row.profile_url || row.canonical_url || row.homepage_url || row.website);
+  const sourceUrl = nullableText(row.source_url || metadata.source_url || row.article_source_url || row.url || row.article_url || row.post_url || row.profile_url || row.canonical_url || row.homepage_url || row.website);
   const sourceName = nullableText(row.source_title || row.article_source_name || row.source_name || row.publisher || row.platform || row.source_type || row.author_username);
   return {
     id: text(row.id) || sourceTable + "-" + title,

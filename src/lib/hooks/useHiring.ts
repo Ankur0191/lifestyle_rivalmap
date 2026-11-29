@@ -176,7 +176,7 @@ export function useHiring(
       .on("postgres_changes", {
         event: "*",
         schema: "public",
-        table: "hiring_jobs",
+        table: "career_jobs",
         filter: `organization_id=eq.${organizationId}`,
       }, scheduleRefresh)
       .subscribe((status) => {

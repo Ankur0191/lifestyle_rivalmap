@@ -178,10 +178,15 @@ export async function getAllHiringJobs(
 
   const { data, error } = await query;
   return {
-    data: (data ?? []).map(row => ({
+    data: (data ?? []).map((row: any) => ({
       ...row,
+      competitor_id: row.company_id,
+      company_name: row.company_name,
+      company_verified: null,
+      posted_text: null,
+      applicant_count: null,
       location: getActualHiringLocation(row),
-    })),
+    })) as unknown as HiringJobRow[],
     error: error?.message ?? null,
   };
 }

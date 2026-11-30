@@ -17,42 +17,64 @@ export async function fetchAllHiringJobs(): Promise<HiringJobRow[]> {
   }
 
   const supabase = await createServerSupabaseClient() as unknown as SupabaseClient;
-  const { data, error } = await supabase
-    .from("career_jobs")
-    .select("id, organization_id, company_id, company_name, source_type, external_job_id, title, canonical_url, description, location, posted_at, employment_type, work_arrangement, first_seen_at, last_seen_at, last_changed_at, is_active, content_hash, raw_data, created_at, updated_at")
-    .eq("organization_id", tenant.id)
-    .eq("is_active", true)
-    .order("company_name", { ascending: true })
-    .order("first_seen_at", { ascending: false })
-    .limit(2500);
+  const pageSize = 1000;
+  const rows: any[] = [];
+  let offset = 0;
 
-  if (error) throw new Error("Could not load workforce openings: " + error.message);
-  return (data ?? []).map((job: any) => ({
-    id: job.id,
-    organization_id: job.organization_id,
-    competitor_id: job.company_id,
-    source_type: job.source_type,
-    external_job_id: job.external_job_id,
-    title: job.title,
-    canonical_url: job.canonical_url,
-    company_name: job.company_name,
-    company_verified: null,
-    description: job.description,
-    location: job.location,
-    posted_text: null,
-    posted_at: job.posted_at,
-    applicant_count: null,
-    employment_type: job.employment_type,
-    work_arrangement: job.work_arrangement,
-    first_seen_at: job.first_seen_at,
-    last_seen_at: job.last_seen_at,
-    last_changed_at: job.last_changed_at,
-    is_active: job.is_active,
-    content_hash: job.content_hash,
-    raw_data: job.raw_data,
-    created_at: job.created_at,
-    updated_at: job.updated_at,
-  })) as HiringJobRow[];
+  // Use stable pagination instead of a single 2,500-row response. Supabase /
+  // PostgREST can cap responses, which previously hid part of large career
+  // datasets such as SGS's 3,963 active openings.
+  while (true) {
+    const { data, error } = await supabase
+      .from("career_jobs")
+      .select("id, organization_id, company_id, company_name, source_type, external_job_id, title, canonical_url, description, location, posted_at, employment_type, work_arrangement, department, first_seen_at, last_seen_at, last_changed_at, is_active, content_hash, raw_data, created_at, updated_at")
+      .eq("organization_id", tenant.id)
+      .eq("is_active", true)
+      .order("company_name", { ascending: true })
+      .order("first_seen_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+    if (error) throw new Error("Could not load workforce openings: " + error.message);
+    const page = data ?? [];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+    offset += page.length;
+  }
+
+  return rows.map((job: any) => {
+    const raw = job.raw_data && typeof job.raw_data === "object"
+      ? job.raw_data as Record<string, unknown>
+      : {};
+    return {
+      id: job.id,
+      organization_id: job.organization_id,
+      competitor_id: job.company_id,
+      source_type: job.source_type,
+      external_job_id: job.external_job_id,
+      title: job.title,
+      canonical_url: job.canonical_url,
+      company_name: job.company_name,
+      company_verified: null,
+      description: job.description,
+      location: job.location,
+      department: job.department ?? (typeof raw.department === "string" ? raw.department : null),
+      category: typeof raw.category === "string" ? raw.category : null,
+      posted_text: null,
+      posted_at: job.posted_at,
+      applicant_count: null,
+      employment_type: job.employment_type,
+      work_arrangement: job.work_arrangement,
+      first_seen_at: job.first_seen_at,
+      last_seen_at: job.last_seen_at,
+      last_changed_at: job.last_changed_at,
+      is_active: job.is_active,
+      content_hash: job.content_hash,
+      raw_data: job.raw_data,
+      created_at: job.created_at,
+      updated_at: job.updated_at,
+    };
+  }) as HiringJobRow[];
 }
 
 export async function fetchFinancialIntelligenceData() {

@@ -107,10 +107,10 @@ type GroupedJobs = {
 function JobsTable({ jobs }: { jobs: HiringJobRow[] }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-left min-w-[900px]">
+      <table className="w-full text-left min-w-[1080px]">
         <thead>
           <tr className="bg-slate-50/50 border-b border-gray-100">
-            {["Title", "Location", "Work Arrangement", "Employment Type", "Applicants", "Posted", "First Seen", "Source", ""].map(h => (
+            {["Title", "Department / Category", "Location", "Work Arrangement", "Employment Type", "Applicants", "Posted", "First Seen", "Source", ""].map(h => (
               <th key={h} className="py-3 px-4 text-[11px] font-black text-slate-400 uppercase tracking-widest first:pl-6 whitespace-nowrap">
                 {h}
               </th>
@@ -125,6 +125,14 @@ function JobsTable({ jobs }: { jobs: HiringJobRow[] }) {
                 {job.company_name && (
                   <p className="text-[12px] font-medium text-slate-500 mt-0.5">{job.company_name}</p>
                 )}
+              </td>
+              <td className="py-3.5 px-4 align-top max-w-[220px]">
+                {job.department || job.category ? (
+                  <div className="flex flex-col gap-1">
+                    {job.department && <span className="text-[12px] font-semibold text-slate-700">{job.department}</span>}
+                    {job.category && <span className="text-[11px] text-slate-400">{job.category}</span>}
+                  </div>
+                ) : <span className="text-slate-300 text-[12px]">—</span>}
               </td>
               <td className="py-3.5 px-4 align-top">
                 {job.location ? (

@@ -91,7 +91,7 @@ export function useHiring(
   const { organizationId: contextOrganizationId } = useOrgContext();
   const organizationId = organizationIdOverride !== undefined ? organizationIdOverride : contextOrganizationId;
   // Bump cache namespace because prior versions cached search-filter countries as job locations.
-  const cacheKey = organizationId && competitorId ? `hiring:v2:${organizationId}:${competitorId}` : "";
+  const cacheKey = organizationId && competitorId ? `hiring:v3:${organizationId}:${competitorId}` : "";
   const cachedAtMount = cacheKey ? readClientCache<unknown>(cacheKey) : null;
   const normalizedAtMount = normalizeHiringJobs(cachedAtMount?.value);
 

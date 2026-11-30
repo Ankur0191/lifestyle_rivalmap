@@ -16,6 +16,8 @@ export type HiringJobDisplay = {
   id: string;
   title: string;
   location: string | null;
+  department: string | null;
+  category: string | null;
   employmentType: string | null;
   workArrangement: string | null;
   postedAt: string | null;
@@ -115,6 +117,8 @@ function toDisplay(row: HiringJobRow): HiringJobDisplay {
     id: String(row.id),
     title: typeof row.title === "string" && row.title.trim() ? row.title : "Untitled role",
     location: getActualHiringLocation(row),
+    department: cleanText((row as any).department) ?? cleanText(asRecord(row.raw_data)?.department),
+    category: cleanText(asRecord(row.raw_data)?.category),
     employmentType: row.employment_type ?? null,
     workArrangement: row.work_arrangement ?? null,
     postedAt: row.posted_at ?? null,
@@ -139,21 +143,36 @@ export async function getHiringJobsForCompetitor(
   options: { activeOnly?: boolean; limit?: number } = {}
 ): Promise<{ data: HiringJobDisplay[]; error: string | null }> {
   const db = supabase as unknown as SupabaseClient;
-  let query = db
-    .from("career_jobs")
-    .select("*")
-    .eq("organization_id", organizationId)
-    .eq("company_id", competitorId)
-    .order("first_seen_at", { ascending: false })
-    .limit(options.limit ?? 200);
+  const pageSize = 1000;
+  const maxRows = options.limit ?? Number.MAX_SAFE_INTEGER;
+  const rows: HiringJobRow[] = [];
+  let offset = 0;
 
-  if (options.activeOnly !== false) {
-    query = query.eq("is_active", true);
+  // PostgREST may cap a single response at 1,000 rows. Read stable pages so
+  // competitor detail views do not silently stop at the first few hundred roles.
+  while (offset < maxRows) {
+    let query = db
+      .from("career_jobs")
+      .select("*")
+      .eq("organization_id", organizationId)
+      .eq("company_id", competitorId)
+      .order("first_seen_at", { ascending: false })
+      .order("id", { ascending: true })
+      .range(offset, Math.min(offset + pageSize, maxRows) - 1);
+
+    if (options.activeOnly !== false) {
+      query = query.eq("is_active", true);
+    }
+
+    const { data, error } = await query;
+    if (error) return { data: [], error: error.message };
+    const page = (data ?? []) as HiringJobRow[];
+    rows.push(...page);
+    if (page.length < pageSize) break;
+    offset += page.length;
   }
 
-  const { data, error } = await query;
-  if (error) return { data: [], error: error.message };
-  return { data: (data ?? []).map(toDisplay), error: null };
+  return { data: rows.map(toDisplay), error: null };
 }
 
 /**

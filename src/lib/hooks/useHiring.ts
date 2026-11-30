@@ -65,6 +65,8 @@ export function normalizeHiringJobs(value: unknown): HiringJobDisplay[] {
         location: firstText(row.location),
         raw_data: row.raw_data,
       }),
+      department: firstText(row.department, asRecord(row.raw_data)?.department as string | undefined),
+      category: firstText(row.category, asRecord(row.raw_data)?.category as string | undefined),
       employmentType: firstText(row.employmentType, row.employment_type),
       workArrangement: firstText(row.workArrangement, row.work_arrangement),
       postedAt: firstText(row.postedAt, row.posted_at),
@@ -130,7 +132,7 @@ export function useHiring(
           supabaseRef.current!,
           organizationId,
           competitorId,
-          { limit: 300 },
+          {},
         );
         if (result.error) throw new Error(result.error);
         return result.data;

@@ -468,6 +468,8 @@ export type HiringJobRow = {
   company_verified: boolean | null;
   description: string | null;
   location: string | null;
+  department: string | null;
+  category: string | null;
   posted_text: string | null;
   posted_at: string | null;
   applicant_count: number | null;

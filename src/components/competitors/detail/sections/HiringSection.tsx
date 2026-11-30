@@ -110,7 +110,7 @@ export default function HiringSection({ competitorId, competitorName, organizati
   const filtered = jobs.filter(j => {
     if (!search.trim()) return true;
     const q = search.toLowerCase();
-    return (j.title + " " + (j.location ?? "")).toLowerCase().includes(q);
+    return (j.title + " " + (j.location ?? "") + " " + (j.department ?? "") + " " + (j.category ?? "")).toLowerCase().includes(q);
   });
 
   const visible = showAll ? filtered : filtered.slice(0, 15);
@@ -175,10 +175,10 @@ export default function HiringSection({ competitorId, competitorName, organizati
       {/* Jobs table */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
         <div className="overflow-x-auto">
-          <table className="w-full text-left border-collapse min-w-[600px]">
+          <table className="w-full text-left border-collapse min-w-[820px]">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200">
-                {["Job Title", "Location", "Type", "Posted", "Applicants", ""].map(h => (
+                {["Job Title", "Department / Category", "Location", "Type", "Posted", "Applicants", ""].map(h => (
                   <th key={h} className="py-2.5 px-4 text-[10px] font-black text-gray-400 uppercase tracking-widest first:pl-5">
                     {h}
                   </th>
@@ -195,6 +195,14 @@ export default function HiringSection({ competitorId, competitorName, organizati
                     {job.companyName && (
                       <span className="text-[11px] text-gray-400">{job.companyName}</span>
                     )}
+                  </td>
+                  <td className="py-3 px-4 align-middle max-w-[220px]">
+                    {job.department || job.category ? (
+                      <div className="flex flex-col gap-1">
+                        {job.department && <span className="text-[12px] font-semibold text-gray-700">{job.department}</span>}
+                        {job.category && <span className="text-[11px] text-gray-400">{job.category}</span>}
+                      </div>
+                    ) : <span className="text-gray-300">—</span>}
                   </td>
                   <td className="py-3 px-4 align-middle">
                     {job.location ? (

@@ -297,7 +297,17 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
     const id = asText(event.id) || [event.company_id, event.title].join(":");
     if (!eventsById.has(id)) eventsById.set(id, event);
   });
-  const events = [...eventsById.values()];
+  const isDigitalTechnologyRecord = (row: any) => {
+    const classifications = [row.pillar, row.category, row.event_type, row.type, row.source_type]
+      .map(asText)
+      .join(" ")
+      .toLowerCase();
+    const title = asText(row.title);
+    return row.pillar === "digital" ||
+      /\\btechnology\\b|digital technology/.test(classifications) ||
+      /^technology\\s+(added|removed|version changed|changed|detected|updated)\\b/i.test(title);
+  };
+  const events = [...eventsById.values()].filter((row: any) => !isDigitalTechnologyRecord(row));
   const findings = getRows(bundle, "findings");
   const assets = getRows(bundle, "assets");
   const jobs = getRows(bundle, "jobs");
@@ -329,7 +339,10 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
     ));
   // Key activities — company-stated lines plus observed activity and hiring signals.
   businessLines.forEach((line, index) => addItem(blocks.key_activities, "profile-business:" + index, line, "Competitor profile", website, "PROFILE"));
-  const activityFindings = findings.filter((row: any) => /digital|service|experience|lifestyle|loyalty|travel|operational/i.test(asText(row.pillar)) || asText(row.operational_role));
+  const activityFindings = findings.filter((row: any) =>
+    !isDigitalTechnologyRecord(row) &&
+    (/digital|service|experience|lifestyle|loyalty|travel|operational/i.test(asText(row.pillar)) || asText(row.operational_role))
+  );
   activityFindings.forEach((row: any) => addItem(
     blocks.key_activities,
     "finding-activity:" + asText(row.id),
@@ -463,7 +476,7 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
       "FINANCIAL",
       row.fiscal_year
     ));
-  notifications.filter((row: any) => relationshipPattern.test([row.event_type, row.title, row.summary, row.pillar].map(asText).join(" ")))
+  notifications.filter((row: any) => row.pillar !== "digital" && !isDigitalTechnologyRecord(row) && relationshipPattern.test([row.event_type, row.title, row.summary, row.pillar].map(asText).join(" ")))
     .forEach((row: any) => addItem(
       blocks.customer_relationships,
       "notification-relationship:" + asText(row.id),

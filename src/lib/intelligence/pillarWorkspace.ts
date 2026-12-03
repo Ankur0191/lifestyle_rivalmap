@@ -430,12 +430,12 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
   const loadDevelopments = async (): Promise<DbRow[]> => {
     const { data, error } = await supabase
       .from("intelligence_items")
-      .select("id, organization_id, competitor_id, title, summary, item_type, category, severity, confidence, source_title, source_url, source_published_at, detected_at, event_date, geography, business_line, function_area, why_it_matters, metadata")
+      .select("id, organization_id, competitor_id, pillar_id, pillar:pillars(code,name), title, summary, item_type, category, severity, confidence, source_title, source_url, source_published_at, detected_at, event_date, geography, business_line, function_area, why_it_matters, metadata")
       .eq("organization_id", organizationId)
       .order("detected_at", { ascending: false })
       .limit(1000);
     if (error) throw new Error("Could not load workspace intelligence items: " + error.message);
-    return ((data || []) as DbRow[]).map((row) => ({
+    const rows = ((data || []) as DbRow[]).map((row) => ({
       ...row,
       company_id: row.competitor_id,
       company_name: "",
@@ -444,6 +444,15 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
       created_at: row.detected_at,
       source_type: row.item_type,
     }));
+    // Technology-classified records belong only in the Digital Technology pillar.
+    if (slug === "technology-intelligence") return rows;
+    return rows.filter((row) => {
+      const classifications = [row.pillar?.code, row.category, row.item_type, row.event_type]
+        .map((value) => text(value).toLowerCase().replace(/[_-]+/g, " "));
+      const technologyClassified = classifications.some((value) => value.includes("technology"));
+      const technologyHeadline = /^technology\s+(added|removed|version changed|changed|detected|updated)\b/i.test(text(row.title));
+      return !technologyClassified && !technologyHeadline;
+    });
   };
   const loadGovernance = async () => {
     const governance = await queryPillarDomain("pillar_governance_intelligence", "created_at", 1500);
@@ -491,7 +500,7 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     const [developments, articles, notifications, hiring] = await Promise.all([
       loadDevelopments(),
       loadNewsArticles(),
-      queryOrg("intelligence_notifications", "created_at"),
+      queryOrg("intelligence_notifications", "created_at").then((rows) => rows.filter((row) => row.pillar !== "digital")),
       queryOrg("career_jobs", "last_seen_at"),
     ]);
     add(developments, "developments", "Company development", "news");
@@ -548,7 +557,7 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     ]);
     add(threatRows, "pillar_threat_intelligence", "Threat assessment", "news");
     add(developments.filter((row) => /regulat|sustainab|compliance|risk|investigation|penalty|legal/i.test(text(row.category) + " " + text(row.event_type) + " " + text(row.title) + " " + text(row.summary))), "developments", "Regulatory / risk development", "news");
-    add(notifications.filter((row) => /operational|risk|threat|regulat|compliance|investigation|penalty|violation/i.test(text(row.pillar) + " " + text(row.event_type) + " " + text(row.title) + " " + text(row.summary))), "intelligence_notifications", "Operational risk notification", "news");
+    add(notifications.filter((row) => row.pillar !== "digital" && /operational|risk|threat|regulat|compliance|investigation|penalty|violation/i.test(text(row.pillar) + " " + text(row.event_type) + " " + text(row.title) + " " + text(row.summary))), "intelligence_notifications", "Operational risk notification", "news");
     coverageNote = "This is a watchlist of sourced regulatory and operational-risk candidates, including any structured assessments. It is not a validated probability-of-risk model or an automated forecast.";
   } else if (slug === "corporate-intelligence") {
     loadCompetitorProfiles();

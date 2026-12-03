@@ -1544,7 +1544,7 @@ function FloatingNotificationBubble() {
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
-        {connectionState ==onState === "live" && (
+        {connectionState === "live" && (
           <span className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full border border-violet-700 bg-emerald-300" />
         )}
       </button>

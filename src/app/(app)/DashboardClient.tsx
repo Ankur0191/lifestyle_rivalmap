@@ -18,6 +18,7 @@ import { fetchBusinessServiceMix } from "./service-mix/actions";
 import type { ServiceMixCompany, ServiceMixEntry } from "@/data/serviceMix";
 import type { CompetitorRow, DevelopmentRow } from "@/lib/supabase/types";
 import type { PillarCountMap } from "@/lib/intelligence/ticPillars";
+import { isDigitalTechnologyDevelopment } from "@/lib/intelligence/visibility";
 import {
   inferSignalFunction,
   isWithinTimeFilter,
@@ -123,7 +124,7 @@ function signalFromDevelopment(
       name: matched?.name ?? companyName,
       slug: matched?.slug ?? ("slug" in (matched ?? {}) ? (matched as { slug: string }).slug : slugifyCompany(companyName)),
     },
-    pillar: development.category || normalizeSignalType(rawType),
+    pillar: detailsString(development.details, ["pillar_code", "pillar_name"]) || development.category || normalizeSignalType(rawType),
     type: normalizeSignalType(rawType, development.category),
     category: normalizeThemeName(development.category, rawType),
     title: development.title,
@@ -273,8 +274,8 @@ export default function IntelDashboardClient({
   );
   const initialSignals = useMemo(
     () => initialData.developments
-      .map((development) => signalFromDevelopment(development, initialCompetitors))
-      .filter((signal) => !isDigitalTechnologySignal(signal)),
+      .filter((development) => !isDigitalTechnologyDevelopment(development))
+      .map((development) => signalFromDevelopment(development, initialCompetitors)),
     [initialData.developments, initialCompetitors],
   );
 
@@ -319,11 +320,11 @@ export default function IntelDashboardClient({
       }));
       setTrackedCompetitors(dashboardCompetitors);
       setAllSignals(result.developments
+        .filter((development) => !isDigitalTechnologyDevelopment(development))
         .map((development) => signalFromDevelopment(
           development,
           dashboardCompetitors.length > 0 ? dashboardCompetitors : FALLBACK_COMPETITORS
-        ))
-        .filter((signal) => !isDigitalTechnologySignal(signal)));
+        )));
       setPillarCounts(result.pillarCounts);
       setLastRefreshedAt(result.fetchedAt);
       setHasInitialData(true);

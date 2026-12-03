@@ -402,7 +402,11 @@ export async function fetchAllDevelopments(): Promise<DevelopmentRow[]> {
       confidence: Number(item.confidence ?? 0),
       importance: importanceFromSeverity(item.severity),
       why_it_matters: item.why_it_matters == null ? null : String(item.why_it_matters),
-      details: (item.metadata ?? {}) as DevelopmentRow["details"],
+      details: {
+        ...metadata,
+        pillar_code: typeof pillar?.code === "string" ? pillar.code : null,
+        pillar_name: typeof pillar?.name === "string" ? pillar.name : null,
+      } as DevelopmentRow["details"],
       created_at: detectedAt,
       source_engine: String(metadataText(metadata, "source_engine") ?? source?.source_type ?? "workspace"),
     } satisfies DevelopmentRow;

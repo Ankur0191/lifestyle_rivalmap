@@ -157,7 +157,10 @@ function signalFromDevelopment(
 function isDigitalTechnologySignal(signal: IntelligenceSignal): boolean {
   const classifications = [signal.type, signal.category, signal.pillar]
     .map((value) => normalizeSearchText(value));
-  return classifications.some((value) =>
+  const technologyChangeTitle = /^technology (added|removed|version changed|changed|detected|updated)\\b/.test(
+    normalizeSearchText(signal.title),
+  );
+  return technologyChangeTitle || classifications.some((value) =>
     value === "technology" ||
     value === "digital technology" ||
     value === "technology intelligence" ||

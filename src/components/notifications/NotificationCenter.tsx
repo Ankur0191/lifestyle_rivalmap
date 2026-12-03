@@ -505,7 +505,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       setCompetitorsById(competitorMap);
       setDataOrganizationId(activeOrganizationId);
       setUnreadCountsByPillar(unreadByPillar);
-      setUnreadCount(unreadByPillar.digital + unreadByPillar.service + unreadByPillar.operational);
+      setUnreadCount(unreadByPillar.service + unreadByPillar.operational);
       if (competitorsResult.error) {
         setConnectionMessage("Alerts are live; company labels could not be loaded: " + competitorsResult.error.message);
       }
@@ -533,12 +533,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       setLatestIncomingOrganizationId(activeOrganizationId);
       setLatestIncomingIsReminder(false);
       if (notification.is_new) {
-        setUnreadCount((current) => current + 1);
+        if (notification.pillar !== "digital") setUnreadCount((current) => current + 1);
         setUnreadCountsByPillar((current) => ({
           ...current,
           [notification.pillar]: current[notification.pillar] + 1,
         }));
       }
+      // Keep Digital Technology in the shared context for its pillar feed only.
+      if (notification.pillar === "digital") return;
+
       setLatestIncoming(notification);
       const now = Date.now();
       if (soundEnabledRef.current && now - lastSoundAtRef.current > 2200) {
@@ -681,7 +684,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const existing = notificationUserStates[id];
     if (!await persistNotificationUserState(id, { dismissed_at: new Date().toISOString() })) return false;
     if (!existing?.dismissed_at && notification?.is_new) {
-      setUnreadCount((count) => Math.max(0, count - 1));
+      if (notification.pillar !== "digital") setUnreadCount((count) => Math.max(0, count - 1));
       setUnreadCountsByPillar((current) => ({
         ...current,
         [notification.pillar]: Math.max(0, current[notification.pillar] - 1),
@@ -696,7 +699,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     if (!existing?.dismissed_at) return true;
     if (!await persistNotificationUserState(id, { dismissed_at: null })) return false;
     if (notification?.is_new) {
-      setUnreadCount((count) => count + 1);
+      if (notification.pillar !== "digital") setUnreadCount((count) => count + 1);
       setUnreadCountsByPillar((current) => ({
         ...current,
         [notification.pillar]: current[notification.pillar] + 1,
@@ -725,7 +728,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         ? { ...item, is_new: false, read_at: readAt }
         : item)
     );
-    setUnreadCount((count) => Math.max(0, count - 1));
+    if (existing.pillar !== "digital") setUnreadCount((count) => Math.max(0, count - 1));
     setUnreadCountsByPillar((current) => ({
       ...current,
       [existing.pillar]: Math.max(0, current[existing.pillar] - 1),
@@ -757,7 +760,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           ? { ...item, is_new: true, read_at: null }
           : item)
       );
-      setUnreadCount((count) => count + 1);
+      if (existing.pillar !== "digital") setUnreadCount((count) => count + 1);
       setUnreadCountsByPillar((current) => ({
         ...current,
         [existing.pillar]: current[existing.pillar] + 1,
@@ -771,12 +774,15 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     const readAt = new Date().toISOString();
     const previousUnread = unreadCount;
     const previousPillarUnread = unreadCountsByPillar;
-    const unread = notifications.filter((item) => item.is_new);
+    const unread = notifications.filter((item) => item.is_new && item.pillar !== "digital");
+    if (unread.length === 0) return;
     setNotifications((current) =>
-      current.map((item) => item.is_new ? { ...item, is_new: false, read_at: readAt } : item)
+      current.map((item) => item.is_new && item.pillar !== "digital"
+        ? { ...item, is_new: false, read_at: readAt }
+        : item)
     );
     setUnreadCount(0);
-    setUnreadCountsByPillar({ digital: 0, service: 0, operational: 0 });
+    setUnreadCountsByPillar((current) => ({ ...current, service: 0, operational: 0 }));
 
     const supabase = createDatabaseClient();
     const intelligenceUnread = unread.filter((item) => item.source_table !== "notifications");
@@ -864,6 +870,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
           setNotifications((current) => [notification!, ...current.filter((item) => item.id !== notification!.id)]
             .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()));
         }
+        // Digital Technology reminders are kept in their pillar, not the global inbox.
+        if (notification.pillar === "digital") continue;
         setLatestIncoming(notification);
         setLatestIncomingIsReminder(true);
         setLatestIncomingOrganizationId(organizationId);
@@ -1043,6 +1051,8 @@ function FloatingNotificationBubble() {
   const [reminderTargetId, setReminderTargetId] = useState<string | null>(null);
   const [reminderDateTime, setReminderDateTime] = useState("");
   const [actionFeedback, setActionFeedback] = useState<string | null>(null);
+  // The global inbox excludes Digital Technology; the pillar feed keeps the full context.
+  const inboxNotifications = notifications.filter((item) => item.pillar !== "digital");
   const dragState = useRef<DragState | null>(null);
   const didDrag = useRef(false);
 
@@ -1285,17 +1295,17 @@ function FloatingNotificationBubble() {
                   {value === "unread" && unreadCount > 0 && <span className="ml-1.5 rounded-full bg-white/20 px-1.5 py-0.5 text-[10px]">{unreadCount}</span>}
                 </button>
               ))}
-              <span className="ml-auto text-[10px] font-semibold text-gray-400">{notifications.length} loaded</span>
+              <span className="ml-auto text-[10px] font-semibold text-gray-400">{inboxNotifications.length} loaded</span>
             </div>
             {actionFeedback && <p role="status" className="mt-2 text-xs font-semibold text-violet-700">{actionFeedback}</p>}
           </header>
 
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-            {notifications.length === 0 ? (
+            {inboxNotifications.length === 0 ? (
               <div className="px-6 py-14 text-center">
                 <Bell className="mx-auto h-7 w-7 text-gray-200" />
                 <p className="mt-3 text-sm font-extrabold text-gray-700">You’re all caught up</p>
-                <p className="mt-1 text-xs text-gray-400">New digital, service and operational findings will appear here.</p>
+                <p className="mt-1 text-xs text-gray-400">New service and operational findings will appear here.</p>
               </div>
             ) : notifications.filter((notification) => {
               const personalState = notificationUserStates[notification.id];
@@ -1500,7 +1510,7 @@ function FloatingNotificationBubble() {
 
           <footer className="flex items-center justify-between rounded-b-3xl border-t border-gray-100 bg-gray-50/70 px-6 py-3">
             <span className="text-[9px] font-semibold text-gray-400">
-              {unreadCount > 0 ? unreadCount + " unread" : "All caught up"} · {notifications.length} recent
+              {unreadCount > 0 ? unreadCount + " unread" : "All caught up"} · {inboxNotifications.length} recent
             </span>
             <span className={`inline-flex items-center gap-1 text-[9px] font-bold ${
               connectionState === "live" ? "text-emerald-600" : "text-gray-400"
@@ -1534,7 +1544,7 @@ function FloatingNotificationBubble() {
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
         )}
-        {connectionState === "live" && (
+        {connectionState ==onState === "live" && (
           <span className="absolute bottom-1.5 right-1.5 h-2 w-2 rounded-full border border-violet-700 bg-emerald-300" />
         )}
       </button>
@@ -1556,8 +1566,9 @@ function eventMeaning(eventType: string) {
 }
 
 export function TechnologyNotificationFeed() {
-  const { notifications, competitorsById, unreadCountsByPillar, connectionState, unreadCount, markRead } = useNotificationContext();
+  const { notifications, competitorsById, unreadCountsByPillar, connectionState, markRead } = useNotificationContext();
   const [filter, setFilter] = useState<FeedFilter>("all");
+  const allPillarUnreadCount = unreadCountsByPillar.digital + unreadCountsByPillar.service + unreadCountsByPillar.operational;
 
   const filteredNotifications = notifications.filter((item) => {
     if (filter === "digital") return item.pillar === "digital";
@@ -1593,7 +1604,7 @@ export function TechnologyNotificationFeed() {
         </div>
         <div className="flex items-center gap-1.5 rounded-lg bg-gray-50 p-1">
           {([
-            ["all", "All", unreadCount],
+            ["all", "All", allPillarUnreadCount],
             ["digital", "Digital", unreadCountsByPillar.digital],
             ["service", "Service & Experience", unreadCountsByPillar.service],
             ["operational", "Operational", unreadCountsByPillar.operational],
@@ -1616,7 +1627,7 @@ export function TechnologyNotificationFeed() {
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-50 px-5 py-2.5">
         <div>
           <span className="block text-[10px] font-semibold text-gray-500">
-            {unreadCount > 0 ? unreadCount.toLocaleString() + " unread workspace alerts" : "No unread alerts"}
+            {allPillarUnreadCount > 0 ? allPillarUnreadCount.toLocaleString() + " unread workspace alerts" : "No unread alerts"}
           </span>
           <span className="mt-0.5 block text-[9px] text-gray-400">
             Digital = website platforms and changes · Service & Experience = concierge, travel, loyalty and member propositions · Operational = how a provider delivers its services

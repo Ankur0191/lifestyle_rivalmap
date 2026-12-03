@@ -535,7 +535,11 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
     add(profiles, "social_profiles", "Social profile", "social");
     add(posts, "social_posts", "Social post", "social");
     add(snapshots, "social_post_engagement_snapshots", "Engagement snapshot", "social");
-    add(digitalRecords, "pillar_digital_social_intelligence", "Digital / technology signal", "social");
+    // Technology stack observations are displayed only in Technology Intelligence.
+    const socialOnlyRecords = digitalRecords.filter((row) =>
+      !text(row.technology_name) && !text(row.technology_category) && !text(row.change_type)
+    );
+    add(socialOnlyRecords, "pillar_digital_social_intelligence", "Digital / social signal", "social");
     coverageNote = "Public social profiles, posts, engagement snapshots and recorded digital-platform changes are shown with their original verification state. Private or follower-only content is not inferred.";
   } else if (slug === "business-clients-intelligence") {
     const [graph, clientRows] = await Promise.all([

@@ -530,8 +530,6 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
         return pillarWindows.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
       });
       setDataOrganizationId(activeOrganizationId);
-      setLatestIncomingOrganizationId(activeOrganizationId);
-      setLatestIncomingIsReminder(false);
       if (notification.is_new) {
         if (notification.pillar !== "digital") setUnreadCount((current) => current + 1);
         setUnreadCountsByPillar((current) => ({
@@ -542,6 +540,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
       // Keep Digital Technology in the shared context for its pillar feed only.
       if (notification.pillar === "digital") return;
 
+      setLatestIncomingOrganizationId(activeOrganizationId);
+      setLatestIncomingIsReminder(false);
       setLatestIncoming(notification);
       const now = Date.now();
       if (soundEnabledRef.current && now - lastSoundAtRef.current > 2200) {

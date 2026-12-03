@@ -435,7 +435,7 @@ export async function getPillarWorkspaceData(organizationId: string, slug: strin
       .order("detected_at", { ascending: false })
       .limit(1000);
     if (error) throw new Error("Could not load workspace intelligence items: " + error.message);
-    const rows = ((data || []) as DbRow[]).map((row) => ({
+    const rows: DbRow[] = ((data || []) as DbRow[]).map((row): DbRow => ({
       ...row,
       company_id: row.competitor_id,
       company_name: "",

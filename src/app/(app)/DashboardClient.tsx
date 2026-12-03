@@ -148,6 +148,22 @@ function signalFromDevelopment(
   return signal;
 }
 
+/**
+ * Digital Technology is intentionally siloed inside its own pillar.
+ * Only inspect explicit classification fields, never the article headline/body:
+ * a commercial or service development may legitimately mention technology.
+ */
+function isDigitalTechnologySignal(signal: IntelligenceSignal): boolean {
+  const classifications = [signal.type, signal.category, signal.pillar]
+    .map((value) => normalizeSearchText(value));
+  return classifications.some((value) =>
+    value === "technology" ||
+    value === "digital technology" ||
+    value === "technology intelligence" ||
+    value === "digital technology intelligence"
+  );
+}
+
 
 type DashboardInitialData = {
   competitors: Array<Partial<CompetitorRow> & { id: string; slug: string; name: string }>;
@@ -256,9 +272,9 @@ export default function IntelDashboardClient({
     [initialData.competitors],
   );
   const initialSignals = useMemo(
-    () => initialData.developments.map((development) =>
-      signalFromDevelopment(development, initialCompetitors)
-    ),
+    () => initialData.developments
+      .map((development) => signalFromDevelopment(development, initialCompetitors))
+      .filter((signal) => !isDigitalTechnologySignal(signal)),
     [initialData.developments, initialCompetitors],
   );
 
@@ -266,7 +282,11 @@ export default function IntelDashboardClient({
     () => initialCompetitors.length > 0 ? initialCompetitors : demoMode ? FALLBACK_COMPETITORS : [],
   );
   const [allSignals, setAllSignals] = useState<IntelligenceSignal[]>(
-    () => initialSignals.length > 0 ? initialSignals : demoMode ? MOCK_INTELLIGENCE : [],
+    () => initialSignals.length > 0
+      ? initialSignals
+      : demoMode
+        ? MOCK_INTELLIGENCE.filter((signal) => !isDigitalTechnologySignal(signal))
+        : [],
   );
   const [hasInitialData, setHasInitialData] = useState(!initialLoadError);
   const [loading, setLoading] = useState(Boolean(initialLoadError));
@@ -298,12 +318,12 @@ export default function IntelDashboardClient({
         externalId: row.external_id ?? undefined,
       }));
       setTrackedCompetitors(dashboardCompetitors);
-      setAllSignals(result.developments.map((development) =>
-        signalFromDevelopment(
+      setAllSignals(result.developments
+        .map((development) => signalFromDevelopment(
           development,
           dashboardCompetitors.length > 0 ? dashboardCompetitors : FALLBACK_COMPETITORS
-        )
-      ));
+        ))
+        .filter((signal) => !isDigitalTechnologySignal(signal)));
       setPillarCounts(result.pillarCounts);
       setLastRefreshedAt(result.fetchedAt);
       setHasInitialData(true);

@@ -81,8 +81,18 @@ function createDatabaseClient() {
   return createClient() as unknown as SupabaseClient;
 }
 
+function isTechnologyChangeAlert(row: Record<string, unknown>): boolean {
+  const title = String(row.title ?? "");
+  const eventType = String(row.event_type ?? row.notification_type ?? "").toLowerCase().replace(/[_-]+/g, " ");
+  return /^technology\\s+(added|removed|version changed|changed|detected|updated)\\b/i.test(title) ||
+    eventType === "technology change" ||
+    eventType === "technology added" ||
+    eventType === "technology removed" ||
+    eventType === "technology version changed";
+}
+
 function mapIntelligenceNotification(row: Record<string, unknown>): IntelligenceNotificationRow {
-  const rawPillar = String(row.pillar ?? "operational").toLowerCase();
+  const rawPillar = isTechnologyChangeAlert(row) ? "digital" : String(row.pillar ?? "operational").toLowerCase();
   const pillar = rawPillar === "digital" || rawPillar === "service" || rawPillar === "operational"
     ? rawPillar
     : "operational";
@@ -109,7 +119,7 @@ function mapIntelligenceNotification(row: Record<string, unknown>): Intelligence
 }
 
 function mapWorkspaceNotification(row: Record<string, unknown>): IntelligenceNotificationRow {
-  const rawPillar = String(row.pillar ?? "operational").toLowerCase();
+  const rawPillar = isTechnologyChangeAlert(row) ? "digital" : String(row.pillar ?? "operational").toLowerCase();
   const pillar = rawPillar === "digital" || rawPillar === "service" || rawPillar === "operational"
     ? rawPillar
     : "operational";

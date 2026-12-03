@@ -1307,7 +1307,7 @@ function FloatingNotificationBubble() {
                 <p className="mt-3 text-sm font-extrabold text-gray-700">You’re all caught up</p>
                 <p className="mt-1 text-xs text-gray-400">New service and operational findings will appear here.</p>
               </div>
-            ) : notifications.filter((notification) => {
+            ) : inboxNotifications.filter((notification) => {
               const personalState = notificationUserStates[notification.id];
               if (feedFilter === "unread") return notification.is_new && !personalState?.dismissed_at;
               if (feedFilter === "reminders") return !!personalState?.reminder_at && !personalState?.dismissed_at;
@@ -1323,7 +1323,7 @@ function FloatingNotificationBubble() {
                   {feedFilter === "dismissed" ? "Alerts you remove from the inbox can be restored here." : feedFilter === "reminders" ? "Set a reminder on any alert to bring it back to your attention." : "New competitive signals will appear here as they arrive."}
                 </p>
               </div>
-            ) : notifications.filter((notification) => {
+            ) : inboxNotifications.filter((notification) => {
               const personalState = notificationUserStates[notification.id];
               if (feedFilter === "unread") return notification.is_new && !personalState?.dismissed_at;
               if (feedFilter === "reminders") return !!personalState?.reminder_at && !personalState?.dismissed_at;

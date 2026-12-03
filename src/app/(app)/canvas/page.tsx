@@ -304,8 +304,8 @@ function buildCanvasBlocks(company: Competitor, bundle: EvidenceBundle): Record<
       .toLowerCase();
     const title = asText(row.title);
     return row.pillar === "digital" ||
-      /\\btechnology\\b|digital technology/.test(classifications) ||
-      /^technology\\s+(added|removed|version changed|changed|detected|updated)\\b/i.test(title);
+      /\btechnology\b|digital technology/.test(classifications) ||
+      /^technology\s+(added|removed|version changed|changed|detected|updated)\b/i.test(title);
   };
   const events = [...eventsById.values()].filter((row: any) => !isDigitalTechnologyRecord(row));
   const findings = getRows(bundle, "findings");

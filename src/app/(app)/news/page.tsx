@@ -9,6 +9,7 @@ import { useState, useMemo, useEffect } from "react";
 import { fetchAllDevelopments } from "../actions";
 import { fetchAllCompetitors } from "../competitors/actions";
 import type { DevelopmentRow } from "@/lib/supabase/types";
+import { isDigitalTechnologyDevelopment } from "@/lib/intelligence/visibility";
 import {
   Newspaper, ChevronDown, ChevronUp, Search, RefreshCw,
   ExternalLink, Calendar, Globe, Tag, TrendingUp, Zap, BarChart2, AlertCircle, Filter, Activity, Target, Building2
@@ -274,7 +275,7 @@ export default function NewsPage() {
       // 2. Fetch developments (primary source)
       const devs = await fetchAllDevelopments();
       if (devs && devs.length > 0) {
-        setAllDevs(devs);
+        setAllDevs(devs.filter((development) => !isDigitalTechnologyDevelopment(development)));
         setIsMockFallback(false);
       } else {
         // Fallback: convert MOCK_INTEL to DevelopmentRow shape
@@ -300,7 +301,7 @@ export default function NewsPage() {
           created_at: s.source?.publishedAt ?? new Date().toISOString(),
           source_engine: "mock",
         }));
-        setAllDevs(mockDevs);
+        setAllDevs(mockDevs.filter((development) => !isDigitalTechnologyDevelopment(development)));
         setIsMockFallback(true);
       }
     } catch (err: any) {
@@ -328,7 +329,7 @@ export default function NewsPage() {
         created_at: s.source?.publishedAt ?? new Date().toISOString(),
         source_engine: "mock",
       }));
-      setAllDevs(mockDevs);
+      setAllDevs(mockDevs.filter((development) => !isDigitalTechnologyDevelopment(development)));
       setIsMockFallback(true);
     }
     setLoading(false);

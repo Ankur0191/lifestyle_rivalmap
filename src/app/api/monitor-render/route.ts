@@ -1,4 +1,3 @@
-import robotsParser from 'robots-parser';
 import {extractText} from 'unpdf';
 import {render} from './browser';
 import {documentFor,reason,validate} from '../../../../supabase/functions/aspire-monitor/reader';
@@ -22,7 +21,7 @@ export async function POST(req:Request) {
   const url=await grant.json();
   if(!allowed.has(url))return new Response(null,{status:403});
   try{
-    const doc=await documentFor(url,robotsParser,fetch,18000);
+    const doc=await documentFor(url,fetch,20000,9000000);
     const pages=doc.pdf?(await extractText(doc.bytes,{mergePages:false})).text:[await render(doc)];
     validate(pages.join(' '),url);
     if(JSON.stringify(pages).length>800000)throw Error('size');

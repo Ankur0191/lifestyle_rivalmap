@@ -1,5 +1,4 @@
 import { parse } from "npm:node-html-parser@7.0.1";
-import robotsParser from "npm:robots-parser@3.0.1";
 import { extractText } from "npm:unpdf@1.4.0";
 import { channelFindings, changes, bounded } from "./core.js";
 
@@ -20,7 +19,7 @@ async function rpc(name,body) {
 
 async function read(source) {
   if(!allowed.has(source.url))throw Error('scope');
-  const {bytes,pdf}=await documentFor(source.url,robotsParser);
+  const {bytes,pdf}=await documentFor(source.url);
   let pages;
   if(pdf) {
     try {pages=(await extractText(bytes,{mergePages:false})).text;}
@@ -42,7 +41,7 @@ async function fallback(source) {
   });
   if(!res.ok && res.status!==422)throw Error('render HTTP '+res.status);
   const data=JSON.parse(new TextDecoder().decode(await bounded(res,3500000)));
-  if(data.failure) throw Error('render '+data.failure);
+  if(data.failure) throw Error(data.failure.startsWith('render ')?data.failure:'render '+data.failure);
   if(!Array.isArray(data.pages)||!data.pages.every(p=>typeof p==='string')) throw Error('render format');
   validate(data.pages.join(' '),source.url);
   return data;

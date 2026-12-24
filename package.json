@@ -29,7 +29,6 @@
     "react-dom": "19.2.8",
     "react-simple-maps": "^3.0.0",
     "recharts": "^3.10.1",
-    "robots-parser": "3.0.1",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.6.0",
     "unpdf": "1.4.0"

@@ -3,7 +3,6 @@ import { chromium as playwright } from 'playwright-core';
 import { agent,validate } from '../../../../supabase/functions/aspire-monitor/reader.js';
 
 export async function render(doc) {
-  if(doc.delay) throw Error('crawl delay');
   const browser = await playwright.launch({
     executablePath:await chromium.executablePath(),headless:true,timeout:10000,
     args:['--disable-dev-shm-usage','--disable-gpu','--no-zygote']
@@ -23,7 +22,7 @@ export async function render(doc) {
         }
         const target=new URL(req.url());
         if(--remaining<0 || req.method()!=='GET' || target.origin!==origin ||
-          target.username || target.password || !doc.permits(target.href) ||
+          target.username || target.password || /\/(login|logout|sign-in|auth|register|apply)(\/|$)/i.test(target.pathname) ||
           !['script','stylesheet','xhr','fetch'].includes(req.resourceType()))
           return await route.abort();
         const response=await route.fetch({maxRedirects:0,timeout:6000});

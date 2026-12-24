@@ -1,10 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import {useState} from "react";
 import {ArrowUpRight, ChevronRight, Globe2, Search} from "lucide-react";
 
 type Account = {
-  market:string;bank:string;product:string;focus:string;url:string;disclosure?:string;
+  slug?:string;market:string;bank:string;product:string;focus:string;url:string;disclosure?:string;
   checked:string|null; failed:boolean;
   versions:{observed_at:string;pdf:boolean;baseline:boolean;advice:string|null;
     findings:{name:string|null;quote:string;page:number}[]}[];
@@ -13,8 +14,8 @@ function date(value:string){
   return new Date(value).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric",timeZone:"UTC"});
 }
 function action(a:Account){
-  if(a.disclosure) return a.bank==="American Express"
-    ? "Compare the India programme with other Platinum markets before proposing an extension."
+  if(a.disclosure) return a.bank==="American Express" || a.bank==="Citi"
+    ? "Compare this programme with other Platinum markets before proposing an extension."
     : "Benchmark dining access and response times against the published programme. Check for revised terms before outreach.";
   if(/concierge/i.test(a.focus)) return "Identify the operator in the current service terms. Compare local language support and fulfilment coverage.";
   if(/private|wealth|affluent|investor/i.test(a.focus)) return "Explore a dedicated lifestyle desk for wealth clients. Check which services relationship managers already provide.";
@@ -56,6 +57,7 @@ export default function MarketDirectory({accounts,historyError}:{accounts:Accoun
       <article key={current.url} className="space-y-5 rounded-2xl border border-border bg-surface p-5 sm:p-7">
         <div><p className="text-sm font-bold text-brand-primary">{current.market} · {current.bank}</p>
           <h2 className="mt-1 text-2xl font-extrabold">{current.product}</h2><p className="mt-1 text-sm">{current.focus}</p></div>
+        {current.slug && <Link className="inline-flex items-center gap-1 font-bold text-brand-primary" href={"/competitors/"+current.slug}>Open company intelligence <ChevronRight size={16}/></Link>}
         <div className="border-y border-border py-4">
           <h3 className="mb-2 text-sm font-extrabold">Provider evidence</h3>
           <p>{current.disclosure??"No operator confirmed in this demo."}</p>

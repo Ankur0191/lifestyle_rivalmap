@@ -59,3 +59,29 @@ export async function bounded(response, maxBytes) {
   for (const chunk of chunks) {result.set(chunk,offset);offset+=chunk.length;}
   return result;
 }
+
+// A changed corporate page is a research signal, not evidence of a new vacancy or a deal.
+export function channelFindings(pages,channel) {
+  const category = {
+    News:/partnership|premium|affluent|launch|cardholder|concierge|loyalty|expansion|acquisition|announc|appoint/i,
+    Hiring:/vacanc|open roles|job openings|product manager|relationship manager|director|analyst|concierge|loyalty|partnerships|customer experience/i,
+    Financials:/earnings|quarterly|financial results|annual report|revenue|net (?:profit|income)|fiscal year/i,
+    Governance:/board of directors|appointed|chairperson|chairman|executive officer|independent director|management team/i,
+    Benefits:/concierge|provided by|provider|thriwe|dragonpass|assurant|fulfilled by|in partnership with/i,
+  }[channel];
+  if (!category) return inspect(pages);
+  const seen=new Set();
+  const out=[];
+  for (const [i,page] of pages.entries()) {
+    for (const line of page.split(/\n+|(?<=[.!?])\s+/)) {
+      const hit=line.search(category);
+      if(hit<0||line.length<18) continue;
+      const quote=normalize(line.slice(Math.max(0,hit-95),hit+220));
+      if(seen.has(quote)) continue;
+      seen.add(quote);
+      out.push({page:i+1,key:channel,quote,name:null,roleCue:false});
+      if (out.length>=8) return out;
+    }
+  }
+  return out;
+}

@@ -1,12 +1,13 @@
 import { parse } from "npm:node-html-parser@7.0.1";
 import robotsParser from "npm:robots-parser@3.0.1";
 import { extractText } from "npm:unpdf@1.4.0";
-import { inspect, changes, bounded } from "./core.js";
+import { channelFindings, changes, bounded } from "./core.js";
 
 const origin=Deno.env.get('SUPABASE_URL');
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
 import markets from "./markets.json" with { type: "json" };
-const allowed=new Set(markets.map(item=>item.url));
+import sources from "./sources.json" with { type: "json" };
+const allowed=new Set([...markets,...sources].map(item=>item.url));
 async function rpc(name,body) {
   const res=await fetch(origin+'/rest/v1/rpc/rm_monitor_'+name,{
     method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'content-type':'application/json'},
@@ -44,7 +45,7 @@ async function read(source) {
   }
   const text=pages.join(' ').replace(/\s+/g,' ').trim();
   if(text.length<150||/captcha challenge|access denied|just a moment\.\.\.|verify you are human/i.test(text.slice(0,300))) throw Error('no readable text');
-  const findings=inspect(pages);
+  const findings=channelFindings(pages,source.channel);
   const fingerprint=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(findings))))).map(b=>b.toString(16).padStart(2,'0')).join('');
   return {pdf,links,findings,fingerprint,delta:changes(source.findings,findings)};
 }
@@ -73,7 +74,7 @@ Deno.serve(async req=>{
   let result;
   try {
     result=await read(source);
-    if(result.fingerprint!==source.fingerprint && result.findings.length) {
+    if(source.channel==="Programme" && result.fingerprint!==source.fingerprint && result.findings.length) {
       try {result.advice=await advise(result);} catch {result.ai_failed=true;}
     }
   } catch(error) {

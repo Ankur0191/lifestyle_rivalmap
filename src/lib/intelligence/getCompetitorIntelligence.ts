@@ -4,7 +4,8 @@ import { dbRowToCompetitor } from "@/lib/competitors/mapper";
 import { getMockGovernance } from "@/data/mockGovernance";
 import { REAL_GOVERNANCE, hasRealGovernance } from "@/data/realGovernance";
 import { MOCK_INTELLIGENCE } from "@/data/mockIntelligence";
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { resolveTenant } from "@/lib/tenant/resolveTenant";
+import { createServerSupabaseClient, SUPABASE_CONFIGURED } from "@/lib/supabase/server";
 import type {
   CompetitorIntelligence,
   GovernanceIntelligence,
@@ -181,20 +182,16 @@ export async function getCompetitorIntelligence(competitorIdOrSlug: string, reso
   let competitor = resolvedCompetitor ?? competitorRepository.getById(competitorIdOrSlug) ?? competitorRepository.getBySlug(competitorIdOrSlug);
   let supabase: any = null;
 
-  try {
-    supabase = await createServiceRoleClient();
-    let competitorQuery = supabase.from("competitors").select("*");
-    competitorQuery = UUID_RE.test(competitorIdOrSlug)
-      ? competitorQuery.eq("id", competitorIdOrSlug)
-      : competitorQuery.eq("slug", competitorIdOrSlug);
-    const { data, error } = await competitorQuery.limit(1).maybeSingle();
-    if (error) throw error;
-    if (data) {
-      dbCompetitor = data as CompetitorRow;
-      competitor = dbRowToCompetitor(dbCompetitor);
-    }
-  } catch (error) {
-    console.error("[CompetitorIntelligence] Could not resolve database competitor.", error);
+  if (SUPABASE_CONFIGURED) {
+    const tenant = await resolveTenant();
+    if (!tenant) throw new Error("Workspace required");
+    supabase = await createServerSupabaseClient();
+    const lookup = supabase.from("competitors").select("*").eq("organization_id",tenant.id)
+      .eq(UUID_RE.test(competitorIdOrSlug) ? "id" : "slug",competitorIdOrSlug);
+    const {data,error}=await lookup.maybeSingle();
+    if (error || !data) throw new Error("Company unavailable in this workspace");
+    dbCompetitor=data as CompetitorRow;
+    competitor=dbRowToCompetitor(dbCompetitor);
   }
 
   if (!competitor) throw new Error(`Competitor not found: ${competitorIdOrSlug}`);
@@ -202,11 +199,11 @@ export async function getCompetitorIntelligence(competitorIdOrSlug: string, reso
   const slug = competitor.slug;
   const organizationId = dbCompetitor?.organization_id;
   const liveCompetitorId = dbCompetitor?.id ?? (UUID_RE.test(competitor.id) ? competitor.id : null);
-  const companyKeys = [...new Set([slug, competitor.externalId].filter((value): value is string => !!value))];
 
-  let signals = getMockSignalsForCompetitor(slug);
+
+  let signals = dbCompetitor ? [] : getMockSignalsForCompetitor(slug);
   let governance: GovernanceIntelligence | undefined =
-    hasRealGovernance(slug) ? REAL_GOVERNANCE[slug] : getMockGovernance(slug);
+    dbCompetitor ? undefined : hasRealGovernance(slug) ? REAL_GOVERNANCE[slug] : getMockGovernance(slug);
   let news: CompetitorIntelligence["news"];
   let linkedin: CompetitorIntelligence["linkedin"];
   let liveGovernanceCount = 0;
@@ -220,31 +217,24 @@ export async function getCompetitorIntelligence(competitorIdOrSlug: string, reso
       .eq("company_id", liveCompetitorId)
       .eq("organization_id", organizationId)
       .order("last_seen_at", { ascending: false }).limit(300);
-    const [boardResult, executiveResult, shareholdersResult, developmentsResult, newsEventsResult, jobsResult] = await Promise.all([
-      supabase.from("governance_board_members").select("*").eq("competitor_id", liveCompetitorId).order("name"),
-      supabase.from("governance_executives").select("*").eq("competitor_id", liveCompetitorId).order("name"),
-      supabase.from("governance_shareholders").select("*").eq("competitor_id", liveCompetitorId).order("percentage", { ascending: false }),
-      supabase.from("developments").select("*").in("company_id", companyKeys).order("published_at", { ascending: false }).limit(500),
-      supabase.from("news_events").select("*").in("company_id", companyKeys).order("created_at", { ascending: false }).limit(300),
-      organizationId ? jobsQuery.eq("organization_id", organizationId) : jobsQuery,
+    const [items, jobsResult] = await Promise.all([
+      supabase.from("intelligence_items").select("*,pillar_governance_intelligence(*)")
+        .eq("organization_id",organizationId).eq("competitor_id",liveCompetitorId)
+        .not("verification_status","in","(rejected,disputed,preview)").order("detected_at",{ascending:false}).limit(500),
+      jobsQuery
     ]);
-
-    for (const [label, result] of [
-      ["governance_board_members", boardResult],
-      ["governance_executives", executiveResult],
-      ["governance_shareholders", shareholdersResult],
-      ["developments", developmentsResult],
-      ["news_events", newsEventsResult],
-      ["career_jobs", jobsResult],
-    ] as const) {
-      if (result.error) console.error(`[CompetitorIntelligence] ${label} query failed:`, result.error.message);
-    }
-
-    const boardRows = (boardResult.data ?? []) as AnyRow[];
-    const executiveRows = (executiveResult.data ?? []) as AnyRow[];
-    const shareholderRows = (shareholdersResult.data ?? []) as AnyRow[];
-    const developmentRows = (developmentsResult.data ?? []) as DevelopmentRow[];
-    const newsEvents = (newsEventsResult.data ?? []) as AnyRow[];
+    if (items.error || jobsResult.error) console.error("Profile evidence unavailable",items.error?.message,jobsResult.error?.message);
+    const records: AnyRow[]=items.data??[];
+    const people:AnyRow[]=records.flatMap(row=>[row.pillar_governance_intelligence].flat().filter(Boolean)
+      .filter(p=>!p.departed_on).map(p=>({...p,name:p.subject_name,role:p.role_title,source_id:row.id,since:p.appointed_on})));
+    const boardRows=people.filter(p=>/board|director/i.test(p.subject_type));
+    const executiveRows=people.filter(p=>/executive|management/i.test(p.subject_type));
+    const shareholderRows=people.filter(p=>/shareholder/i.test(p.subject_type)&&p.ownership_percent!=null)
+      .map(p=>({...p,percentage:Number(p.ownership_percent)}));
+    const developmentRows=records.map(row=>({...row,company_id:slug,company_name:competitor!.name,
+      category:row.category||row.item_type||"News",event_type:row.item_type||"News",published_at:row.source_published_at,
+      summary:row.summary||"",details:{date_source:row.source_published_at?"api_supplied":"unknown"}})) as unknown as DevelopmentRow[];
+    const newsEvents=records.filter(r=>!r.pillar_governance_intelligence?.length && r.source_url);
     const jobs = (jobsResult.data ?? []) as AnyRow[];
 
     liveGovernanceCount = boardRows.length + executiveRows.length + shareholderRows.length;
@@ -266,31 +256,14 @@ export async function getCompetitorIntelligence(competitorIdOrSlug: string, reso
       .sort();
     latestLiveTimestamp = latestTimestamps.at(-1);
 
-    const sourceIds = [...new Set([
-      ...boardRows, ...executiveRows, ...shareholderRows,
-    ].map(row => row.source_id).filter((value): value is string => typeof value === "string" && !!value))];
-    let sourceRows: AnyRow[] = [];
-    if (sourceIds.length > 0) {
-      const { data, error } = await supabase.from("intelligence_sources").select("*").in("id", sourceIds);
-      if (error) console.error("[CompetitorIntelligence] Source lookup failed:", error.message);
-      sourceRows = (data ?? []) as AnyRow[];
-    }
-
-    const databaseGovernance = mapDatabaseGovernance(competitor.name, boardRows, executiveRows, shareholderRows, sourceRows);
-    if (databaseGovernance) governance = databaseGovernance;
-
-    if (developmentRows.length > 0) signals = developmentRows.map(mapSignal);
-
+    const sourceRows=records.map(r=>({id:r.id,title:r.source_title||r.title,url:r.source_url,published_at:r.source_published_at}));
+    governance=mapDatabaseGovernance(competitor.name,boardRows,executiveRows,shareholderRows,sourceRows);
+    signals=developmentRows.map(mapSignal);
     if (newsEvents.length > 0) {
-      const articleIds = [...new Set(newsEvents.map(event => event.article_id).filter((value): value is string => typeof value === "string" && !!value))];
-      let articles: AnyRow[] = [];
-      if (articleIds.length > 0) {
-        const { data, error } = await supabase.from("news_articles").select("*").in("id", articleIds);
-        if (error) console.error("[CompetitorIntelligence] News article lookup failed:", error.message);
-        articles = (data ?? []) as AnyRow[];
-      }
-      const articleMap = new Map<string, AnyRow>(articles.map(article => [article.id, article]));
-      const items = newsEvents.map(event => mapNewsItem(event, event.article_id ? articleMap.get(event.article_id) : undefined));
+      const items=newsEvents.map(event=>mapNewsItem(event,{
+        article_url:event.source_url,source_name:event.source_title,published_at:event.source_published_at,
+        date_source:event.source_published_at?"api_supplied":"unknown"
+      }));
       const acquisitions = items.filter(item => /acquisition|merger|buyout|divest|m&a/i.test(`${item.category} ${item.title}`));
       const announcements = items.filter(item => /announcement|press release|announces|announced/i.test(`${item.category} ${item.title}`));
       news = {
@@ -346,7 +319,7 @@ export async function getCompetitorIntelligence(competitorIdOrSlug: string, reso
     available ? "available" : configured ? "pending" : "not_configured";
 
   const hasLiveData = liveGovernanceCount + liveNewsCount + liveLinkedInCount + liveDevelopmentsCount > 0;
-  const isMock = !hasLiveData;
+  const isMock = !dbCompetitor;
 
   return {
     competitorId: competitor.id,

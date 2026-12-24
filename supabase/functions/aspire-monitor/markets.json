@@ -1,0 +1,354 @@
+[
+  {
+    "market": "India",
+    "bank": "HDFC Bank",
+    "product": "Infinia",
+    "url": "https://www.hdfc.bank.in/credit-cards/infinia-credit-card",
+    "focus": "Hotel membership and premium stays"
+  },
+  {
+    "market": "India",
+    "bank": "ICICI Bank",
+    "product": "Emeralde Private Metal",
+    "url": "https://www.icici.bank.in/personal-banking/cards/credit-card/emeralde-private-metal-credit-card",
+    "focus": "High-tier cardholder experiences"
+  },
+  {
+    "market": "India",
+    "bank": "Axis Bank",
+    "product": "Burgundy Private",
+    "url": "https://www.axis.bank.in/burgundy-private",
+    "focus": "Private banking privileges"
+  },
+  {
+    "market": "India",
+    "bank": "SBI Card",
+    "product": "AURUM",
+    "url": "https://www.sbicard.com/en/personal/credit-cards/aurum-sbi-card.html",
+    "focus": "Premium travel experiences"
+  },
+  {
+    "market": "India",
+    "bank": "American Express",
+    "product": "Platinum Card",
+    "url": "https://www.americanexpress.com/in/benefits/the-platinum-card/",
+    "focus": "Travel and lifestyle concierge",
+    "disclosure": "American Express India names Aspire Lifestyles India for Platinum Travel & Lifestyle services."
+  },
+  {
+    "market": "India",
+    "bank": "IndusInd Bank",
+    "product": "Pinnacle",
+    "url": "https://www.indusind.com/content/dam/indusind-corporate/Other/IBL_Pinnacle-Benefit-Guide.pdf",
+    "focus": "Concierge services"
+  },
+  {
+    "market": "India",
+    "bank": "Kotak Mahindra Bank",
+    "product": "White Reserve",
+    "url": "https://www.kotak.bank.in/en/personal-banking/cards/credit-cards/white-reserve-credit-card.html",
+    "focus": "Concierge services"
+  },
+  {
+    "market": "India",
+    "bank": "YES BANK",
+    "product": "Marquee",
+    "url": "https://www.yes.bank.in/personal-banking/yes-individual/cards/credit-cards",
+    "focus": "Premium rewards redemption"
+  },
+  {
+    "market": "India",
+    "bank": "IDFC FIRST Bank",
+    "product": "Mayura",
+    "url": "https://www.idfcfirstbank.com/content/dam/idfcfirstbank/pdf/news-media/press-release/IDFC-FIRST-Bank-unveils-the-Mayura-credit-card-the-ultimate-metal-card-for-the-discerning-traveller.pdf",
+    "focus": "Travel benefits"
+  },
+  {
+    "market": "India",
+    "bank": "HSBC",
+    "product": "Premier Global Concierge",
+    "url": "https://www.hsbc.bank.in/premier/offers/special-offers/global-concierge-service-enjoy-24-7-global-concierge-services-that-brings-exceptional-experiences-to-life-30-09-2027/",
+    "focus": "Global concierge"
+  },
+  {
+    "market": "United States",
+    "bank": "American Express",
+    "product": "Platinum Card",
+    "url": "https://www.americanexpress.com/us/credit-cards/card/platinum/",
+    "focus": "Premium flights and hotels"
+  },
+  {
+    "market": "United States",
+    "bank": "Chase",
+    "product": "Sapphire Reserve",
+    "url": "https://www.chase.com/sapphire-cards/personal/reserve",
+    "focus": "Travel and dining experiences"
+  },
+  {
+    "market": "United States",
+    "bank": "Capital One",
+    "product": "Venture X",
+    "url": "https://www.capitalone.com/learn-grow/more-than-money/all-about-venture-x/",
+    "focus": "Travel booking and rewards"
+  },
+  {
+    "market": "United States",
+    "bank": "Citi",
+    "product": "Strata Elite",
+    "url": "https://www.citi.com/credit-cards/citi-strata-elite-credit-card",
+    "focus": "Premium travel rewards"
+  },
+  {
+    "market": "United States",
+    "bank": "Bank of America",
+    "product": "Premium Rewards Elite",
+    "url": "https://www.bankofamerica.com/credit-cards/products/premium-rewards-elite-credit-card/",
+    "focus": "Lifestyle and travel rewards"
+  },
+  {
+    "market": "United States",
+    "bank": "U.S. Bank",
+    "product": "Altitude Reserve",
+    "url": "https://rewards.usbank.com/benefits/card/AltitudeReserveBenefits/program-rules",
+    "focus": "Existing cardholder rewards"
+  },
+  {
+    "market": "United States",
+    "bank": "Navy Federal Credit Union",
+    "product": "Flagship Rewards",
+    "url": "https://www.navyfederal.org/content/dam/nfculibs/pdfs/credit-debit-cards/flagship_brochure.pdf",
+    "focus": "Travel redemption"
+  },
+  {
+    "market": "United States",
+    "bank": "Bilt Rewards",
+    "product": "Palladium Card",
+    "url": "https://newsroom.biltrewards.com/meetbiltcard2.0",
+    "focus": "Premium member credits"
+  },
+  {
+    "market": "United States",
+    "bank": "Morgan Stanley",
+    "product": "Platinum Card",
+    "url": "https://global.americanexpress.com/card-benefits/view-all/morgan-stanley-platinum-card",
+    "focus": "Wealth client benefits"
+  },
+  {
+    "market": "United States",
+    "bank": "Charles Schwab",
+    "product": "Platinum Card",
+    "url": "https://www.schwab.com/credit-cards/platinum-card",
+    "focus": "Investor benefits"
+  },
+  {
+    "market": "Singapore",
+    "bank": "DBS",
+    "product": "Vantage",
+    "url": "https://www.dbs.com.sg/personal/cards/credit-cards/dbs-vantage-visa-infinite-card",
+    "focus": "Miles and rewards"
+  },
+  {
+    "market": "Singapore",
+    "bank": "OCBC",
+    "product": "VOYAGE",
+    "url": "https://www.ocbc.com/personal-banking/cards/voyage-credit-card-rewards.page",
+    "focus": "Dedicated concierge"
+  },
+  {
+    "market": "Singapore",
+    "bank": "UOB",
+    "product": "Visa Infinite Metal",
+    "url": "https://www.uob.com.sg/personal/cards/privilege/visa-infinite-metal-card.page",
+    "focus": "Fine dining and luxury"
+  },
+  {
+    "market": "Singapore",
+    "bank": "Standard Chartered",
+    "product": "Priority Private Global Experiences",
+    "url": "https://www.sc.com/content/dam/sc/sg/en/promotions/docs/sg-priority-private-final-tncs.pdf",
+    "focus": "Global Experiences concierge",
+    "disclosure": "Page 3 names Ten Lifestyle Management for Standard Chartered Global Experiences."
+  },
+  {
+    "market": "Singapore",
+    "bank": "HSBC",
+    "product": "Visa Infinite",
+    "url": "https://www.hsbc.com.sg/credit-cards/products/visa-infinite/",
+    "focus": "Round-the-clock concierge"
+  },
+  {
+    "market": "Singapore",
+    "bank": "Citi",
+    "product": "Prestige",
+    "url": "https://www.citibank.com.sg/credit-cards/rewards/prestige-credit-card/",
+    "focus": "Airport lounge access"
+  },
+  {
+    "market": "Singapore",
+    "bank": "American Express",
+    "product": "Platinum Credit Card",
+    "url": "https://www.americanexpress.com/sg/benefits/platinum-credit-card/index.html",
+    "focus": "Lifestyle concierge"
+  },
+  {
+    "market": "Singapore",
+    "bank": "Maybank",
+    "product": "Visa Infinite",
+    "url": "https://www.maybank2u.com.sg/en/personal/cards/credit/maybank-visa-infinite-card.page",
+    "focus": "Premium travel privileges"
+  },
+  {
+    "market": "Singapore",
+    "bank": "Bank of Singapore",
+    "product": "private banking",
+    "url": "https://www.bankofsingapore.com/Homepage.html",
+    "focus": "Private wealth services"
+  },
+  {
+    "market": "Singapore",
+    "bank": "Trust Bank",
+    "product": "Freedom Credit Card",
+    "url": "https://trustbank.sg/legal/trust-freedom-credit-card-key-facts-sheet/",
+    "focus": "Rewards engagement"
+  },
+  {
+    "market": "UK",
+    "bank": "HSBC",
+    "product": "Premier World Elite",
+    "url": "https://www.hsbc.co.uk/credit-cards/compare/premier-world-elite-mastercard/",
+    "focus": "Travel and lifestyle benefits"
+  },
+  {
+    "market": "UK",
+    "bank": "Barclays",
+    "product": "Premier Banking",
+    "url": "https://www.barclays.co.uk/premier-banking/",
+    "focus": "Affluent banking"
+  },
+  {
+    "market": "UK",
+    "bank": "NatWest",
+    "product": "Premier Reward Black",
+    "url": "https://www.natwest.com/premier-banking/current-accounts/premier-reward-black-account.html",
+    "focus": "Lifestyle concierge"
+  },
+  {
+    "market": "UK",
+    "bank": "Lloyds Bank",
+    "product": "World Elite",
+    "url": "https://www.lloydsbank.com/credit-cards/mastercard-world-elite.html",
+    "focus": "Travel rewards"
+  },
+  {
+    "market": "UK",
+    "bank": "Santander",
+    "product": "World Elite",
+    "url": "https://www.santander.co.uk/personal/credit-cards/santander-world-elite-mastercard",
+    "focus": "Private banking benefits"
+  },
+  {
+    "market": "UK",
+    "bank": "American Express",
+    "product": "Platinum Card",
+    "url": "https://www.americanexpress.com/en-gb/credit-cards/platinum-card/",
+    "focus": "Premium member experiences"
+  },
+  {
+    "market": "UK",
+    "bank": "Coutts",
+    "product": "Silk Card",
+    "url": "https://www.coutts.com/private-banking/cards/silk-card.html",
+    "focus": "Private client travel"
+  },
+  {
+    "market": "UK",
+    "bank": "Halifax",
+    "product": "Ultimate Reward",
+    "url": "https://www.halifax.co.uk/bankaccounts/current-accounts/ultimate-reward-current-account.html",
+    "focus": "Packaged account benefits"
+  },
+  {
+    "market": "UK",
+    "bank": "Royal Bank of Scotland",
+    "product": "Premier Reward Black",
+    "url": "https://www.rbs.co.uk/premier-banking/products/current-accounts/reward-black-account.html",
+    "focus": "Lifestyle and travel benefits"
+  },
+  {
+    "market": "UK",
+    "bank": "Virgin Money",
+    "product": "Virgin Atlantic Reward Plus",
+    "url": "https://uk.virginmoney.com/cards/vaa-cards/reward-plus-terms/",
+    "focus": "Airline loyalty"
+  },
+  {
+    "market": "UAE",
+    "bank": "Emirates NBD",
+    "product": "Concierge services",
+    "url": "https://www.emiratesnbd.com/en/help-and-support/concierge-services",
+    "focus": "Airport transfers and concierge"
+  },
+  {
+    "market": "UAE",
+    "bank": "First Abu Dhabi Bank",
+    "product": "Elite Credit Card",
+    "url": "https://www.bankfab.com/en-ae/personal/credit-cards/fab-elite-credit-card",
+    "focus": "Travel support and concierge"
+  },
+  {
+    "market": "UAE",
+    "bank": "ADCB",
+    "product": "Traveller",
+    "url": "https://www.adcb.com/en/personal/cards/credit-cards/traveller-credit-card",
+    "focus": "Flight and hotel cashback"
+  },
+  {
+    "market": "UAE",
+    "bank": "Mashreq",
+    "product": "Solitaire",
+    "url": "https://www.mashreq.com/uae/solitaire-welcome/solitaire-benefits/",
+    "focus": "Wellness and leisure"
+  },
+  {
+    "market": "UAE",
+    "bank": "Dubai Islamic Bank",
+    "product": "Prime Infinite",
+    "url": "https://www.dib.ae/personal/cards/prime-infinite-card",
+    "focus": "Personal concierge"
+  },
+  {
+    "market": "UAE",
+    "bank": "Emirates Islamic",
+    "product": "Skywards Black",
+    "url": "https://www.emiratesislamic.ae/en/cards/credit-cards/skywards-black-credit-card",
+    "focus": "Travel protection and miles"
+  },
+  {
+    "market": "UAE",
+    "bank": "HSBC",
+    "product": "Premier Credit Card",
+    "url": "https://www.hsbc.ae/credit-cards/products/premier/",
+    "focus": "Dining and hotel privileges"
+  },
+  {
+    "market": "UAE",
+    "bank": "Citi",
+    "product": "Ultima",
+    "url": "https://www.citibank.ae/credit-cards/travel/citi-ultima-credit-card",
+    "focus": "Premium cardholder benefits"
+  },
+  {
+    "market": "UAE",
+    "bank": "Standard Chartered",
+    "product": "Journey Credit Card",
+    "url": "https://www.sc.com/ae/credit-cards/journey/",
+    "focus": "Travel rewards"
+  },
+  {
+    "market": "UAE",
+    "bank": "ADIB",
+    "product": "Emirates Skywards",
+    "url": "https://www.adib.ae/en/personal/cards/emirates-skywards-cards/emirates-skywards-visa-infinite-card",
+    "focus": "Airline loyalty"
+  }
+]

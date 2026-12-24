@@ -1,3 +1,4 @@
+import MarketDemo from "./MarketDemo";
 import Monitor from "./Monitor";
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
@@ -18,6 +19,7 @@ export default async function Opportunities({searchParams}: {searchParams: Promi
   const {tenant, serverUser} = await getTenantContext();
   if (!tenant || serverUser?.member?.organizationId !== tenant.id)
     return <p className="p-8">Select an active workspace to review opportunities.</p>;
+  if (tenant.id === "a16128cf-ec00-41b6-a3cb-d6c1600ea356") return <MarketDemo organizationId={tenant.id} />;
   const {queue} = await searchParams;
   const selected = filters.find(f => f === queue) ?? "All";
   const db = await createServerSupabaseClient();

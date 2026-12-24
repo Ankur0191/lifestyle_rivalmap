@@ -1,6 +1,6 @@
 const service = /concierge|lifestyle (?:management|services?|privileges)|global experiences|cardholder benefits|travel (?:assistance|agent)|24.7 assistance/i;
 const provider = /aspire lifestyles?|ten lifestyle(?: management| group)?|ten technologies group|international sos|velocity black|quintessentially|circles concierge|john paul concierge/i;
-const role = /provided by|managed by|operated by|administered by|delivered by|fulfilled by|designated travel agent|in partnership with|appointed|replaced by/i;
+const role = /provided by|managed by|operated by|administered by|delivered by|serviced by|fulfilled by|designated travel agent|in partnership with|appointed|replaced by/i;
 const normalize = s => s.replace(/\s+/g,' ').trim();
 
 export function inspect(pages) {

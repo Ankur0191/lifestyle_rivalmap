@@ -1,11 +1,12 @@
 import { parse } from "npm:node-html-parser@7.0.1";
 import robotsParser from "npm:robots-parser@3.0.1";
 import { extractText } from "npm:unpdf@1.4.0";
-import { inspect, changes, discover, bounded } from "./core.js";
+import { inspect, changes, bounded } from "./core.js";
 
 const origin=Deno.env.get('SUPABASE_URL');
 const key=Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-const allowed=new Set(['concierge.mastercard.com','www.sc.com','dtbk.dtbafrica.com','www.hsbc.co.uk','www.americanexpress.com']);
+import markets from "./markets.json" with { type: "json" };
+const allowed=new Set(markets.map(item=>item.url));
 async function rpc(name,body) {
   const res=await fetch(origin+'/rest/v1/rpc/rm_monitor_'+name,{
     method:'POST',headers:{apikey:key,Authorization:'Bearer '+key,'content-type':'application/json'},
@@ -17,7 +18,7 @@ async function rpc(name,body) {
 
 async function read(source) {
   const u=new URL(source.url);
-  if(!allowed.has(u.host)||u.protocol!=='https:'||u.username||u.password) throw Error('scope');
+  if(!allowed.has(source.url)||u.protocol!=='https:'||u.username||u.password) throw Error('scope');
   const request=url=>fetch(url,{redirect:'manual',headers:{'User-Agent':'RivalMapBot/1.0'},signal:AbortSignal.timeout(10000)});
   const decode=b=>new TextDecoder().decode(b);
   const rules=await request(u.origin+'/robots.txt');
@@ -39,7 +40,6 @@ async function read(source) {
     if(!res.headers.get('content-type')?.includes('text/html')) throw Error('content type');
     const html=parse(decode(bytes));
     html.querySelectorAll('script,style,noscript,svg').forEach(n=>n.remove());
-    if(source.depth<2) links=discover(source.url,html.querySelectorAll('a[href]').map(a=>[a.getAttribute('href'),a.text]));
     pages=[html.structuredText];
   }
   const text=pages.join(' ').replace(/\s+/g,' ').trim();

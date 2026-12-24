@@ -13,8 +13,10 @@ import { useOrgContext } from "@/lib/context/OrgContext";
 import { createClient, SUPABASE_CONFIGURED } from "@/lib/supabase/client";
 
 const QUICK_LINKS = [
-  { label: "Command Center", href: "/", keywords: "signals intelligence overview brief command center" },
-  { label: "Competitors & market landscape", href: "/competitors", keywords: "companies competition market map" },
+  { label: "Overview", href: "/", keywords: "signals intelligence overview brief command center" },
+  { label: "Opportunities", href: "/opportunities", keywords:"cards providers" },
+  { label: "Analytics", href: "/analytics", keywords:"charts" },
+  { label: "Companies", href: "/competitors", keywords: "companies competition market map" },
   { label: "Market developments", href: "/news", keywords: "news contracts acquisitions partnerships launches" },
   { label: "Leadership & governance", href: "/governance", keywords: "board executives shareholders" },
   { label: "Financial intelligence", href: "/financials", keywords: "revenue finance results disclosures" },
@@ -159,7 +161,7 @@ export default function Topbar({ toggleSidebar, serverUser }: TopbarProps) {
           >
             {initials}
           </button>
-          <div className={[
+          <div inert={!profileOpen} className={[
             "absolute right-0 top-10 z-50 w-48 rounded-xl border border-slate-200 bg-white py-1 text-slate-800 shadow-lg transition-all duration-150",
             profileOpen ? "pointer-events-auto translate-y-0 opacity-100" : "pointer-events-none translate-y-1 opacity-0",
           ].join(" ")}>

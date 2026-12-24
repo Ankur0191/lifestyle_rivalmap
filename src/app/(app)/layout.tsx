@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
-import { resolveTenant } from "@/lib/tenant/resolveTenant";
-import { getServerUser } from "@/lib/auth/getServerUser";
+import { getTenantContext } from "@/lib/tenant/getTenantContext";
+
 import { SUPABASE_CONFIGURED } from "@/lib/supabase/server";
 import AppShell from "@/components/layout/AppShell";
 import { OrgProvider } from "@/lib/context/OrgContext";
@@ -17,11 +17,7 @@ export default async function AppLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const tenant = SUPABASE_CONFIGURED ? await resolveTenant() : null;
-  const serverUser = SUPABASE_CONFIGURED
-    ? await getServerUser(tenant?.id ?? null)
-    : null;
-
+  const {tenant,serverUser}=SUPABASE_CONFIGURED ? await getTenantContext() : {tenant:null,serverUser:null};
   if (SUPABASE_CONFIGURED) {
     if (!serverUser) redirect("/login");
     if (!tenant || !serverUser.member) redirect("/onboarding/claim");

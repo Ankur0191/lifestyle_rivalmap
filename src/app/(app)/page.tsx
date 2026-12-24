@@ -79,7 +79,7 @@ export default async function Overview({searchParams}:{searchParams:Promise<{sea
           {!known.length&&<p className="py-5 text-sm">No named providers in the current catalogue.</p>}
           </div>
         </section>
-        <Link href="/discovery" className={panel+" flex items-center gap-4 p-5 hover:border-brand-primary"}>
+        <Link prefetch={false} href="/discovery" className={panel+" flex items-center gap-4 p-5 hover:border-brand-primary"}>
           <span className="rounded-xl bg-[var(--accent-soft)] p-3 text-brand-primary"><Compass size={23}/></span>
           <div className="flex-1"><h2 className="font-extrabold">Potential competitors</h2><p className="rm-note">Investigate providers mentioned across multiple sources.</p></div><ArrowRight size={18}/>
         </Link>
@@ -98,7 +98,7 @@ export default async function Overview({searchParams}:{searchParams:Promise<{sea
           })}</div>
         </section>
         <section className={panel+" px-5 py-5 sm:px-6"}>
-          <div className="flex items-center justify-between gap-3"><h2 className={title}>Recent news</h2><Link href="/news" className={link}>View all <ArrowRight size={15}/></Link></div>
+          <div className="flex items-center justify-between gap-3"><h2 className={title}>Recent news</h2><Link prefetch={false} href="/news" className={link}>View all <ArrowRight size={15}/></Link></div>
           {!news.length&&<p className="rm-note py-3">{newsIssue?'News could not be loaded.':'No recent articles available.'}</p>}
           <div className="divide-y divide-border">{news.map(s=>{
             const external=/^https?:\/\//i.test(s.source_url||'');

@@ -31,16 +31,58 @@ export type HiringJobDisplay = {
   lastSeenAt: string;
 };
 
-export type HiringSummary = {
-  competitorId: string;
+export type HiringAnalyticsJob = {
+  id?: string;
+  title: string;
+  location: string | null;
+  firstSeenAt: string;
+  canonicalUrl?: string | null;
+  companyName?: string | null;
+  isActive?: boolean;
+};
+export type HiringLocationCount = { location: string; count: number };
+export type HiringSeniorityCount = { level: string; count: number; sharePercent: number };
+
+export type HiringAnalytics = {
   totalActive: number;
   newLast7Days: number;
+  previous7Days: number;
+  weeklyChangePercent: number | null;
   newLast30Days: number;
+  previous30Days: number;
+  monthlyChangePercent: number | null;
   topLocations: string[];
+  topLocationCounts: HiringLocationCount[];
+  seniorityBreakdown: HiringSeniorityCount[];
+  dominantSeniority: string | null;
+  leadershipRoleCount: number;
+  leadershipRoles: HiringAnalyticsJob[];
+  comparisonNote: string;
+};
+
+export type HiringSummary = HiringAnalytics & {
+  competitorId: string;
   topRoles: string[];
   lastCrawledAt: string | null;
   jobs: HiringJobDisplay[];
 };
+
+export function classifyHiringSeniority(title: string): string {
+  const value = title.normalize("NFKC").toLocaleLowerCase();
+  if (/\b(chief|ceo|cfo|cto|coo|cmo|cio|chro|president|vice president|vp|director|head of|managing director|general manager|country manager|global capability center)\b/.test(value)) {
+    return "Director / Executive";
+  }
+  if (/\b(manager|supervisor)\b/.test(value)) return "Manager";
+  if (/\b(senior|sr\.?|lead|principal|staff)\b/.test(value)) return "Senior / Lead";
+  if (/\b(junior|jr\.?|intern|internship|trainee|graduate|entry[\s-]?level|apprentice)\b/.test(value)) {
+    return "Early Career";
+  }
+  return "Mid-level / Specialist";
+}
+
+export function isHiringLeadershipRole(title: string): boolean {
+  return /\b(chief|ceo|cfo|cto|coo|cmo|cio|chro|president|vice president|vp|director|head of|managing director|general manager|country manager|global capability center)\b/i.test(title);
+}
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value !== null && typeof value === "object" && !Array.isArray(value)
@@ -213,55 +255,88 @@ export async function getAllHiringJobs(
 /**
  * Build a summary of hiring activity for a competitor.
  */
+export function buildHiringAnalytics(jobs: readonly HiringAnalyticsJob[], now = Date.now()): HiringAnalytics {
+  const activeJobs = jobs.filter(job => job.isActive !== false);
+  const day = 24 * 60 * 60 * 1000;
+  const current7Start = now - 7 * day;
+  const previous7Start = now - 14 * day;
+  const current30Start = now - 30 * day;
+  const previous30Start = now - 60 * day;
+  const firstSeen = (job: HiringAnalyticsJob) => {
+    const timestamp = new Date(job.firstSeenAt).getTime();
+    return Number.isFinite(timestamp) ? timestamp : 0;
+  };
+  const newLast7Days = activeJobs.filter(job => firstSeen(job) >= current7Start && firstSeen(job) <= now).length;
+  const previous7Days = activeJobs.filter(job => firstSeen(job) >= previous7Start && firstSeen(job) < current7Start).length;
+  const newLast30Days = activeJobs.filter(job => firstSeen(job) >= current30Start && firstSeen(job) <= now).length;
+  const previous30Days = activeJobs.filter(job => firstSeen(job) >= previous30Start && firstSeen(job) < current30Start).length;
+
+  const locationCounts = new Map<string, number>();
+  const seniorityCounts = new Map<string, number>();
+  for (const job of activeJobs) {
+    const location = cleanText(job.location);
+    if (location) locationCounts.set(location, (locationCounts.get(location) ?? 0) + 1);
+    const level = classifyHiringSeniority(job.title ?? "");
+    seniorityCounts.set(level, (seniorityCounts.get(level) ?? 0) + 1);
+  }
+
+  const topLocationCounts = [...locationCounts.entries()]
+    .map(([location, count]) => ({ location, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+  const seniorityBreakdown = [...seniorityCounts.entries()]
+    .map(([level, count]) => ({
+      level,
+      count,
+      sharePercent: activeJobs.length ? Math.round((count / activeJobs.length) * 1000) / 10 : 0,
+    }))
+    .sort((a, b) => b.count - a.count);
+  const leadershipRoles = activeJobs
+    .filter(job => isHiringLeadershipRole(job.title))
+    .sort((a, b) => firstSeen(b) - firstSeen(a))
+    .slice(0, 6);
+
+  return {
+    totalActive: activeJobs.length,
+    newLast7Days,
+    previous7Days,
+    weeklyChangePercent: previous7Days > 0
+      ? Math.round(((newLast7Days - previous7Days) / previous7Days) * 1000) / 10
+      : null,
+    newLast30Days,
+    previous30Days,
+    monthlyChangePercent: previous30Days > 0
+      ? Math.round(((newLast30Days - previous30Days) / previous30Days) * 1000) / 10
+      : null,
+    topLocations: topLocationCounts.map(item => item.location),
+    topLocationCounts,
+    seniorityBreakdown,
+    dominantSeniority: seniorityBreakdown[0]?.level ?? null,
+    leadershipRoleCount: activeJobs.filter(job => isHiringLeadershipRole(job.title)).length,
+    leadershipRoles,
+    comparisonNote: "Period movement is based on first_seen_at (when RivalMap first detected a listing), not the employer's original posting date. Historical backfills can skew week-on-week and month-on-month percentages.",
+  };
+}
+
 export function buildHiringSummary(
   competitorId: string,
   jobs: HiringJobDisplay[],
   targets: HiringTargetRow[]
 ): HiringSummary {
-  const now = Date.now();
-  const day7 = now - 7 * 24 * 60 * 60 * 1000;
-  const day30 = now - 30 * 24 * 60 * 60 * 1000;
-
-  const newLast7Days = jobs.filter(j => j.firstSeenAt && new Date(j.firstSeenAt).getTime() > day7).length;
-  const newLast30Days = jobs.filter(j => j.firstSeenAt && new Date(j.firstSeenAt).getTime() > day30).length;
-
-  // Top locations
-  const locationCounts = new Map<string, number>();
-  jobs.forEach(j => {
-    if (j.location) {
-      locationCounts.set(j.location, (locationCounts.get(j.location) ?? 0) + 1);
-    }
-  });
-  const topLocations = [...locationCounts.entries()]
-    .sort((a, b) => b[1] - a[1])
-    .slice(0, 5)
-    .map(([loc]) => loc);
-
-  // Top role keywords
+  const analytics = buildHiringAnalytics(jobs);
   const roleCounts = new Map<string, number>();
-  jobs.forEach(j => {
-    const words = j.title.split(/[\s,/&-]+/).filter(w => w.length > 3);
-    words.forEach(w => roleCounts.set(w, (roleCounts.get(w) ?? 0) + 1));
+  jobs.forEach(job => {
+    const words = job.title.split(/[\s,/&-]+/).filter(word => word.length > 3);
+    words.forEach(word => roleCounts.set(word, (roleCounts.get(word) ?? 0) + 1));
   });
   const topRoles = [...roleCounts.entries()]
     .sort((a, b) => b[1] - a[1])
     .slice(0, 6)
     .map(([role]) => role);
-
   const lastCrawledAt = targets
-    .filter(t => t.competitor_id === competitorId && t.last_successful_crawl_at)
-    .map(t => t.last_successful_crawl_at!)
+    .filter(target => target.competitor_id === competitorId && target.last_successful_crawl_at)
+    .map(target => target.last_successful_crawl_at!)
     .sort()
     .pop() ?? null;
-
-  return {
-    competitorId,
-    totalActive: jobs.filter(j => j.isActive).length,
-    newLast7Days,
-    newLast30Days,
-    topLocations,
-    topRoles,
-    lastCrawledAt,
-    jobs,
-  };
+  return { ...analytics, competitorId, topRoles, lastCrawledAt, jobs };
 }

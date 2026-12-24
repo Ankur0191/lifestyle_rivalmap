@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useSyncExternalStore } from "react";
 import type { Competitor } from "@/lib/competitors/types";
 import type { CompetitorIntelligence } from "@/lib/intelligence/types";
 import { refreshCompetitorIntelligence } from "@/app/(app)/competitors/actions";
@@ -9,7 +9,10 @@ import { exportCompetitorReportAsPDF, exportSectionAsPDF } from "@/lib/export/ex
 import CompetitorDetailHeader from "./CompetitorDetailHeader";
 import CompetitorDetailSectionBoundary from "./CompetitorDetailSectionBoundary";
 import DataSourceStatus from "./DataSourceStatus";
-import SectionNavbar from "./SectionNavbar";
+import SectionNavbar, { SECTION_IDS, type SectionId } from "./SectionNavbar";
+import Link from "next/link";
+import { companyWorkspaceHref } from "@/lib/competitors/workspace-links";
+import { Download, FileText } from "lucide-react";
 import SectionWrapper from "./SectionWrapper";
 import OverviewSection from "./sections/OverviewSection";
 import GovernanceSection from "./sections/GovernanceSection";
@@ -26,7 +29,22 @@ import DelegateDialog from "./collaboration/DelegateDialog";
 import ChatDrawer from "./collaboration/ChatDrawer";
 import CommentsDrawer from "./collaboration/CommentsDrawer";
 
-const SECTION_IDS = ["overview", "governance", "news", "ma", "linkedin", "social", "hiring", "technology", "expansion", "financials", "reports"];
+const locationEvent = "rivalmap:profile-section";
+function subscribeLocation(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  window.addEventListener("popstate", callback);
+  window.addEventListener(locationEvent, callback);
+  return () => {
+    window.removeEventListener("hashchange", callback);
+    window.removeEventListener("popstate", callback);
+    window.removeEventListener(locationEvent, callback);
+  };
+}
+function isSection(id: string | null): id is SectionId {
+  return SECTION_IDS.some(section => section === id);
+}
+function getProfileLocation() { return window.location.search + window.location.hash; }
+function getServerLocation() { return ""; }
 
 type DialogState = { open: boolean; section: string };
 type DrawerState = { open: boolean; section: string; itemId?: string };
@@ -35,18 +53,27 @@ type Props = {
   competitor: Competitor;
   initialIntelligence: CompetitorIntelligence;
   organizationId: string | null;
+  seeded?: boolean;
 };
 
-export default function CompetitorDetailClient({ competitor, initialIntelligence, organizationId }: Props) {
+export default function CompetitorDetailClient({ competitor, initialIntelligence, organizationId, seeded }: Props) {
   const [intelligence, setIntelligence] = useState<CompetitorIntelligence>(initialIntelligence);
-  const [activeSection, setActiveSection] = useState("overview");
-  const [requestedSection, setRequestedSection] = useState<string | null>(null);
-  const [selectedDevelopmentId, setSelectedDevelopmentId] = useState<string | null>(null);
-  const [selectedRecordId, setSelectedRecordId] = useState<string | null>(null);
+  const location = useSyncExternalStore(subscribeLocation, getProfileLocation, getServerLocation);
+  const currentUrl = new URL("https://profile.invalid/" + location);
+  const requested = currentUrl.searchParams.get("section") || currentUrl.searchParams.get("pillar") || currentUrl.hash.slice(1);
+  const activeSection: SectionId = isSection(requested) ? requested : "overview";
+  const requestedSection = activeSection;
+  const selectedDevelopmentId = currentUrl.searchParams.get("development");
+  const selectedRecordId = currentUrl.searchParams.get("record");
 
-  const [openSections, setOpenSections] = useState<Record<string, boolean>>(() =>
-    Object.fromEntries(SECTION_IDS.map(id => [id, true]))
-  );
+  const navigate = useCallback((id: SectionId) => {
+    const url = new URL(window.location.href);
+    ["section", "pillar", "development", "record"].forEach(key => url.searchParams.delete(key));
+    url.hash = id;
+    if (url.href !== window.location.href) window.history.pushState(null, "", url);
+    window.dispatchEvent(new Event(locationEvent));
+    requestAnimationFrame(() => document.getElementById(id === "overview" ? "company-profile-top" : id)?.scrollIntoView({ block: "start" }));
+  }, []);
 
   const [delegateDialog, setDelegateDialog] = useState<DialogState>({ open: false, section: "" });
   const [chatDrawer, setChatDrawer] = useState<DrawerState>({ open: false, section: "" });
@@ -57,8 +84,6 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
   const safeSignals: IntelligenceSignal[] = Array.isArray(intelligence.signals) ? intelligence.signals : [];
   const safeNewsArticles = Array.isArray(intelligence.news?.articles) ? intelligence.news.articles : null;
 
-  const toggleSection = (id: string) =>
-    setOpenSections(prev => ({ ...prev, [id]: !prev[id] }));
 
   const handleRefreshSuccess = useCallback(async () => {
     try {
@@ -69,58 +94,23 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
     }
   }, [competitor.id]);
 
-  // Deep links from a pillar workspace can open the exact company section and record.
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const section = params.get("section") || params.get("pillar");
-    const developmentId = params.get("development");
-    const recordId = params.get("record");
-    if (section && SECTION_IDS.includes(section)) {
-      setRequestedSection(section);
-      setActiveSection(section);
-      setOpenSections((previous) => ({ ...previous, [section]: true }));
-      requestAnimationFrame(() => requestAnimationFrame(() => {
-        document.getElementById(section)?.scrollIntoView({ behavior: "smooth", block: "start" });
-      }));
-    }
-    if (developmentId) setSelectedDevelopmentId(developmentId);
-    if (recordId) setSelectedRecordId(recordId);
-  }, []);
+    if (!location || (!requested && !selectedDevelopmentId && !selectedRecordId)) return;
+    const frame = requestAnimationFrame(() => document.getElementById(activeSection === "overview" ? "company-profile-top" : activeSection)?.scrollIntoView({ block: "start" }));
+    return () => cancelAnimationFrame(frame);
+  }, [activeSection, location, requested, selectedDevelopmentId, selectedRecordId]);
 
-  // Scroll-spy
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      entries => {
-        entries.forEach(entry => {
-          if (entry.isIntersecting) {
-            setActiveSection(entry.target.id);
-            if (typeof window !== "undefined") {
-              window.history.replaceState(null, "", "#" + entry.target.id);
-            }
-          }
-        });
-      },
-      { rootMargin: "-20% 0px -70% 0px" }
-    );
-    SECTION_IDS.forEach(id => {
-      const el = document.getElementById(id);
-      if (el) observer.observe(el);
-    });
-    return () => observer.disconnect();
-  }, []);
-
-  const sectionProps = (id: string, label: string) => ({
-    id,
-    label,
-    isOpen: openSections[id] ?? true,
-    onToggle: () => toggleSection(id),
+  const sectionProps = (id: SectionId, label: string, data?: unknown) => ({
+    id, label,
     onDelegate: () => setDelegateDialog({ open: true, section: id }),
     onChat: () => setChatDrawer({ open: true, section: id }),
     onComments: (itemId?: string) => setCommentsDrawer({ open: true, section: id, itemId }),
-    onExport: () => exportSectionAsPDF(id, label, undefined, competitor, intelligence.isMock),
-    competitorId: competitor.id,
-    sectionType: id,
+    onExport: data === undefined ? undefined : () => exportSectionAsPDF(id, label, data, competitor, intelligence.isMock),
   });
+  const signalExport = (signals: IntelligenceSignal[]) => signals.map(s => ({
+    date: s.date, type: s.type, title: s.title, source: s.source?.url ?? "—",
+  }));
+  const exportReport = () => exportCompetitorReportAsPDF(competitor, { ...intelligence, signals: safeSignals });
 
   // Prefer the normalized news_events feed over mixing every competitive signal into News.
   const newsSignals: IntelligenceSignal[] = safeNewsArticles
@@ -173,14 +163,16 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
   );
 
   return (
-    <>
+    <div id="company-profile-top" className="space-y-4">
       {/* Header */}
       <CompetitorDetailSectionBoundary section="Competitor header">
         <CompetitorDetailHeader
           competitor={competitor}
           intelligence={intelligence}
           onRefreshSuccess={handleRefreshSuccess}
-          onExportReport={() => exportCompetitorReportAsPDF(competitor, intelligence)}
+          onExportReport={exportReport}
+          onFinancials={() => navigate("financials")}
+          seeded={seeded}
         />
       </CompetitorDetailSectionBoundary>
 
@@ -188,25 +180,21 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
         <DataSourceStatus competitor={competitor} intelligence={intelligence} />
       </CompetitorDetailSectionBoundary>
 
-      {/* Section navigation */}
-      <CompetitorDetailSectionBoundary section="Section navigation">
-        <SectionNavbar activeSection={activeSection} />
-      </CompetitorDetailSectionBoundary>
-
-      {/* Content */}
-      <div className="flex-1 px-6 lg:px-10 py-6 space-y-4">
-        <SectionWrapper {...sectionProps("overview", "Overview")}>
+      <div className="grid min-w-0 gap-4 2xl:grid-cols-[210px_minmax(0,1fr)]">
+        <SectionNavbar slug={competitor.slug} activeSection={activeSection} onNavigate={navigate}/>
+        <div className="min-w-0" key={activeSection}>
+        {activeSection === "overview" && <SectionWrapper {...sectionProps("overview", "Overview", signalExport(safeSignals))}>
           <CompetitorDetailSectionBoundary section="Overview">
-            <OverviewSection intelligence={{ ...intelligence, signals: safeSignals }} competitor={competitor} />
+            <OverviewSection intelligence={{ ...intelligence, signals: safeSignals }} competitor={competitor} onNavigate={navigate} />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
-        <SectionWrapper
+        {activeSection === "governance" && <SectionWrapper
           {...sectionProps("governance", "Governance")}
           badge={intelligence.governance
-            ? intelligence.governance.boardMembers.length + intelligence.governance.executives.length + intelligence.governance.shareholders.length
+            ? (intelligence.governance.boardMembers?.length ?? 0) + (intelligence.governance.executives?.length ?? 0) + (intelligence.governance.shareholders?.length ?? 0)
             : undefined}
-          onExport={() => exportSectionAsPDF("governance", "Governance", intelligence.governance, competitor, intelligence.isMock)}
+          onExport={intelligence.governance ? () => exportSectionAsPDF("governance", "Governance", intelligence.governance, competitor, intelligence.isMock) : undefined}
         >
           {intelligence.governance ? (
             <CompetitorDetailSectionBoundary section="Governance">
@@ -225,13 +213,13 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
               pillarFilter="governance"
               configured={!!competitor.scrapingUrls?.governance}
               isMock={false}
-              onConfigureSources={() => {}}
             />
           )}
-        </SectionWrapper>
+        </SectionWrapper>}
 
         {/* News — live events joined with article titles, sources and URLs */}
-        <SectionWrapper {...sectionProps("news", "News & Intelligence")}>
+        {activeSection === "news" && <SectionWrapper {...sectionProps("news", "News & Intelligence", signalExport(resolvedNewsSignals))}>
+          <div className="mb-3 flex justify-end"><Link href={companyWorkspaceHref("news", competitor)} className="inline-flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-brand-primary hover:bg-surface-muted">Show all news →</Link></div>
           <CompetitorDetailSectionBoundary section="News & Intelligence">
             <GenericSection
               id="news"
@@ -241,12 +229,11 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
               pillarFilter="news"
               configured={intelligence.sectionStatus.news !== "not_configured"}
               isMock={intelligence.isMock && newsSignals.length > 0}
-              onConfigureSources={() => {}}
             />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
-        <SectionWrapper {...sectionProps("ma", "M&A")}>
+        {activeSection === "ma" && <SectionWrapper {...sectionProps("ma", "M&A", signalExport(resolvedMaSignals))}>
           <CompetitorDetailSectionBoundary section="M&A">
             <GenericSection
               id="ma"
@@ -256,12 +243,11 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
               pillarFilter="m&a"
               configured={safeSignals.length > 0}
               isMock={intelligence.isMock}
-              onConfigureSources={() => {}}
             />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
-        <SectionWrapper {...sectionProps("linkedin", "LinkedIn Intelligence")}>
+        {activeSection === "linkedin" && <SectionWrapper {...sectionProps("linkedin", "LinkedIn Intelligence")}>
           <CompetitorDetailSectionBoundary section="LinkedIn intelligence">
             <LinkedInSection
               competitorId={competitor.id}
@@ -270,31 +256,33 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
               sourceUrl={competitor.scrapingUrls?.linkedin?.jobsUrl ?? competitor.scrapingUrls?.linkedin?.companyUrl}
             />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
-        <SectionWrapper {...sectionProps("social", "Digital & Social Intelligence")}>
+        {activeSection === "social" && <SectionWrapper {...sectionProps("social", "Digital & Social Intelligence")}>
           <CompetitorDetailSectionBoundary section="Digital and social intelligence">
             <SocialIntelligenceSection
               competitorId={competitor.id}
               competitorName={competitor.name}
-              selectedRecordId={selectedRecordId}
+              selectedRecordId={requestedSection === "social" ? selectedRecordId : null}
             />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
         {/* Hiring — LIVE from hiring_jobs table */}
-        <SectionWrapper {...sectionProps("hiring", "Hiring Intelligence")}>
+        {activeSection === "hiring" && <SectionWrapper {...sectionProps("hiring", "Hiring Intelligence")}>
+          <div className="mb-3 flex justify-end"><Link href={companyWorkspaceHref("hiring", competitor)} className="inline-flex min-h-9 items-center rounded-lg border border-border bg-surface px-3 text-sm font-semibold text-brand-primary hover:bg-surface-muted">Show all hiring →</Link></div>
           <CompetitorDetailSectionBoundary section="Hiring intelligence">
             <HiringSection
+              workspaceHref={companyWorkspaceHref("hiring", competitor)}
               competitorId={competitor.id}
               competitorName={competitor.name}
               organizationId={organizationId}
             />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
         {/* Technology — LIVE from technology_assets/detections */}
-        <SectionWrapper {...sectionProps("technology", "Technology Stack")}>
+        {activeSection === "technology" && <SectionWrapper {...sectionProps("technology", "Technology Stack")}>
           <CompetitorDetailSectionBoundary section="Technology stack">
             <TechnologySection
               competitorId={competitor.id}
@@ -302,9 +290,9 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
               organizationId={organizationId}
             />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
-        <SectionWrapper {...sectionProps("expansion", "Expansion")}>
+        {activeSection === "expansion" && <SectionWrapper {...sectionProps("expansion", "Expansion", signalExport(expansionSignals))}>
           <CompetitorDetailSectionBoundary section="Expansion">
             <GenericSection
               id="expansion"
@@ -313,33 +301,29 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
               pillarFilter="expansion"
               configured={safeSignals.length > 0}
               isMock={intelligence.isMock}
-              onConfigureSources={() => {}}
             />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
-        <SectionWrapper {...sectionProps("financials", "Financials")}>
+        {activeSection === "financials" && <SectionWrapper {...sectionProps("financials", "Financials")}>
           <CompetitorDetailSectionBoundary section="Financials">
             <FinancialsSection
               competitorSlug={competitor.slug}
               competitorName={competitor.name}
             />
           </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        </SectionWrapper>}
 
-        <SectionWrapper {...sectionProps("reports", "Reports")}>
-          <CompetitorDetailSectionBoundary section="Reports">
-            <GenericSection
-              id="reports"
-              label="Reports"
-              signals={[]}
-              pillarFilter="reports"
-              configured={false}
-              isMock={false}
-              onConfigureSources={() => {}}
-            />
-          </CompetitorDetailSectionBoundary>
-        </SectionWrapper>
+        {activeSection === "reports" && <SectionWrapper {...sectionProps("reports", "Reports")}>
+          <div className="rounded-xl border border-border bg-surface p-5 sm:p-6">
+            <FileText size={28} className="mb-4 text-brand-primary"/>
+            <h3 className="text-lg font-bold text-foreground">Company intelligence report</h3>
+            <p className="mt-2 max-w-xl text-sm leading-relaxed text-slate-500">Export the company profile, available governance records and recorded development signals as a PDF. Sample intelligence is labelled in the report.</p>
+            <button onClick={exportReport} className="mt-5 inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-primary px-4 text-sm font-semibold text-white"><Download size={16}/> Download PDF</button>
+            <Link href="/financials" className="ml-4 inline-block py-3 text-sm font-semibold text-brand-primary">Financial intelligence hub</Link>
+          </div>
+        </SectionWrapper>}
+        </div>
       </div>
 
       {/* Collaboration overlays */}
@@ -368,6 +352,6 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
           onClose={() => setCommentsDrawer({ open: false, section: "" })}
         />
       )}
-    </>
+    </div>
   );
 }

@@ -5,7 +5,7 @@ import Link from "next/link";
 import IntelHeader from "@/components/intel/IntelHeader";
 import IntelFilters from "@/components/intel/IntelFilters";
 import { FilterState } from "@/lib/types";
-import { formatMetric } from "@/data/mockFinancials";
+import { useFinancialCurrency } from "@/lib/financial-currency/FinancialCurrencyContext";
 import { useFinancialIntelligence } from "@/lib/financials/useFinancialIntelligence";
 import {
   TrendingUp, Users, Building2, ChevronRight, BarChart3, RefreshCw,
@@ -20,6 +20,7 @@ function WorkforceValue({ employees, range }: { employees: number | null; range:
 
 export default function FinancialsPage() {
   const { providers, loading, error, updatedAt, sourceCounts, refresh } = useFinancialIntelligence();
+  const { formatMetric } = useFinancialCurrency();
   const [filters, setFilters] = useState<FilterState>({
     competitor: [],
     signal: [],

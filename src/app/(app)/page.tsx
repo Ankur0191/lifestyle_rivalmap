@@ -68,6 +68,7 @@ async function DashboardPageContent() {
         initialData={EMPTY_DASHBOARD_DATA}
         initialLoadError={null}
         demoMode
+        userName={null}
         serverPerformance={{ serverRenderMs, serializationMs: 0, payloadBytes: 0 }}
       />
     );
@@ -111,6 +112,7 @@ async function DashboardPageContent() {
     <IntelDashboardClient
       initialData={initialData}
       initialLoadError={initialLoadError}
+      userName={serverUser.member?.profile.fullName?.trim() || serverUser.email?.split("@")[0] || null}
       serverPerformance={serverPerformance}
     />
   );

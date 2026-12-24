@@ -43,6 +43,7 @@ function PrimaryRow({ competitor, signal }: CompetitorWithSignal) {
         <div className="flex items-center gap-3 flex-1 min-w-[200px]">
           <CompanyLogo
             name={competitor.name}
+            companyId={competitor.id}
             domain={competitor.domain}
             logoUrl={competitor.logo_url}
             size={40}
@@ -50,7 +51,6 @@ function PrimaryRow({ competitor, signal }: CompetitorWithSignal) {
           />
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[14px] font-extrabold text-[#A05AFF] tracking-tight">{competitor.name}</span>
               <span className="text-[9px] font-black text-[#A05AFF] bg-[#A05AFF]/10 px-1.5 py-0.5 rounded uppercase tracking-widest">You</span>
             </div>
             <p className="text-[11px] font-medium text-gray-500">{competitor.description}</p>
@@ -116,13 +116,7 @@ function CompetitorRow({
             />
             <div>
               <div className="flex items-center gap-2">
-                <Link
-                  href={`/competitors/${competitor.slug}`}
-                  onClick={e => e.stopPropagation()}
-                  className="text-[13px] font-extrabold text-gray-900 hover:text-[#A05AFF] transition-colors tracking-tight"
-                >
-                  {competitor.name}
-                </Link>
+                <Link href={`/competitors/${competitor.slug}`} onClick={e => e.stopPropagation()} aria-label={`Open ${competitor.name} profile`} className="sr-only">{competitor.name}</Link>
                 <span className={cn("text-[9px] font-black uppercase tracking-widest px-1.5 py-0.5 rounded", badge.class)}>
                   {badge.label}
                 </span>

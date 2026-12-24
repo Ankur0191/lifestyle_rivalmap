@@ -114,7 +114,6 @@ export default function SocialIntelligenceSection({
           <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {data.profiles.map((profile) => {
               const url = usableUrl(profile.profile_url);
-              const verificationNotes = String(profile.verification_notes || "");
               return (
                 <div key={String(profile.id)} data-social-record-id={String(profile.id)} className={"rounded-xl border p-3 " + (String(profile.id) === selectedRecordId ? "border-blue-300 bg-blue-50/70 ring-2 ring-blue-100" : "border-slate-200 bg-slate-50/60")}>
                   <div className="flex items-center justify-between gap-2">
@@ -122,8 +121,7 @@ export default function SocialIntelligenceSection({
                     <span className="text-[8px] font-bold text-slate-400">{String(profile.verification_status || "unverified")}</span>
                   </div>
                   <p className="mt-2 text-[12px] font-extrabold text-slate-900">{String(profile.handle || "Unknown handle")}</p>
-                  <p className="mt-1 text-[9px] text-slate-500">{String(profile.account_scope || "Scope not specified")} · Updated {formatDate(profile.updated_at || profile.created_at)}</p>
-                  {verificationNotes && <p className="mt-2 text-[10px] leading-relaxed text-slate-500">{verificationNotes}</p>}
+                  <p className="mt-1 text-[9px] text-slate-500">{String(profile.account_scope || "Scope not specified")} · Verified {formatDate(profile.last_verified_at)}</p>
                   {url && <a href={url} target="_blank" rel="noopener noreferrer" className="mt-3 inline-flex items-center gap-1 text-[9px] font-bold text-blue-700">Open profile <ExternalLink className="h-3 w-3" /></a>}
                 </div>
               );

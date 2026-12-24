@@ -16,7 +16,7 @@ export default function RefreshButton({ competitorId, initialUpdatedAt, onSucces
 
   if (status.state === "success") {
     return (
-      <div className="flex items-center gap-2 text-[12px] font-bold text-[#1BCFB4]">
+      <div className="flex items-center gap-2 text-[12px] font-bold text-status-positive">
         <CheckCircle className="w-4 h-4" />
         Updated just now
       </div>
@@ -27,11 +27,11 @@ export default function RefreshButton({ competitorId, initialUpdatedAt, onSucces
     return (
       <div className="flex flex-col items-end gap-1">
         <div className="flex items-center gap-2">
-          <XCircle className="w-4 h-4 text-[#FE9496]" />
-          <span className="text-[12px] font-bold text-[#FE9496]">Refresh failed</span>
+          <XCircle className="w-4 h-4 text-status-critical" />
+          <span className="text-[12px] font-bold text-status-critical">Refresh failed</span>
           <button
             onClick={() => trigger()}
-            className="px-3 py-1.5 text-[11px] font-bold text-[#A05AFF] border border-[#A05AFF]/30 rounded-lg hover:bg-[#A05AFF]/5 transition-colors"
+            className="px-3 py-1.5 text-[11px] font-bold text-brand-primary border border-border rounded-lg hover:bg-surface-muted transition-colors"
           >
             Retry
           </button>
@@ -49,7 +49,7 @@ export default function RefreshButton({ competitorId, initialUpdatedAt, onSucces
 
   if (status.state === "loading") {
     return (
-      <button disabled className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-bold text-gray-400 bg-white border border-gray-200 rounded-lg shadow-sm cursor-not-allowed">
+      <button disabled className="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 text-sm font-semibold text-gray-400 bg-surface border border-border rounded-lg  cursor-not-allowed">
         <RivalMapLoader variant="inline" title="Refreshing intelligence" />
         Refreshing...
       </button>
@@ -61,10 +61,10 @@ export default function RefreshButton({ competitorId, initialUpdatedAt, onSucces
     <div className="flex flex-col items-end gap-1">
       <button
         onClick={() => trigger()}
-        className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-bold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
+        className="inline-flex items-center gap-1.5 min-h-10 px-3 py-2 text-sm font-semibold text-gray-600 bg-surface border border-border rounded-lg hover:bg-surface-muted transition-colors "
       >
         <RefreshCw className="w-3.5 h-3.5 text-gray-400" />
-        Refresh Intelligence
+        Refresh
       </button>
       <span className="text-[10px] text-gray-400">
         {status.lastSuccessfulAt

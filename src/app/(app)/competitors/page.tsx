@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import CompetitorsHeader from "@/components/competitors/CompetitorsHeader";
-import CompetitorMetrics from "@/components/competitors/CompetitorMetrics";
-import CompetitorFilters, { CompetitorFilterState } from "@/components/competitors/CompetitorFilters";
-import CompetitorTable from "@/components/competitors/CompetitorTable";
+import CompetitorDirectory from "@/components/competitors/CompetitorDirectory";
+import type { CompetitorFilterState } from "@/components/competitors/CompetitorFilters";
 import AddCompetitorDialog from "@/components/competitors/AddCompetitorDialog";
 import EditCompetitorDialog from "@/components/competitors/EditCompetitorDialog";
 import type { Competitor, CreateCompetitorInput, UntrackableCompetitor, UpdateCompetitorInput } from "@/lib/competitors/types";
@@ -208,7 +206,7 @@ export default function CompetitorsPage() {
       return a.name.localeCompare(b.name);
     });
 
-    const primaryCompany = sorted.find((competitor) => competitor.isPrimary);
+    const primaryCompany = competitors.find((competitor) => competitor.isPrimary);
     const trackedRows = sorted.filter((competitor) => !competitor.isPrimary);
     return {
       primary: primaryCompany ? { competitor: primaryCompany, signal: getSignal(primaryCompany) } : null,
@@ -218,7 +216,6 @@ export default function CompetitorsPage() {
 
   return (
     <div className="flex flex-col min-h-full bg-[#F0FAFB]">
-      <CompetitorsHeader onAddCompetitor={() => setShowAddDialog(true)} />
 
       <div className="flex-1 px-6 py-6 lg:px-10 flex flex-col gap-4">
         {actionFeedback && (
@@ -233,21 +230,14 @@ export default function CompetitorsPage() {
           </div>
         )}
 
-        <CompetitorMetrics competitors={competitors} signals={[]} />
-
-        <CompetitorFilters
-          filters={filters}
-          setFilters={setFilters}
-          sortBy={sortBy}
-          setSortBy={setSortBy}
-        />
-
         {loading ? (
           <div className="rounded-xl border border-gray-200 bg-white px-6 py-16 text-center text-[13px] font-semibold text-gray-500">
             Loading workspace competitors…
           </div>
         ) : primary ? (
-          <CompetitorTable
+          <CompetitorDirectory
+            universe={competitors.filter(c=>c.isTracked || c.isPrimary).map(competitor=>({competitor,signal:getSignal(competitor)}))}
+            filters={filters} setFilters={setFilters} sortBy={sortBy} setSortBy={setSortBy} onAdd={()=>setShowAddDialog(true)}
             primary={primary}
             rows={rows}
             followedIds={followedIds}

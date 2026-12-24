@@ -1,5 +1,6 @@
 "use client";
 
+import { BrainCircuit, ScanSearch } from "lucide-react";
 import {
   createContext,
   useCallback,
@@ -1715,4 +1716,51 @@ export function TechnologyNotificationFeed() {
       )}
     </section>
   );
+}
+export function useNotificationFeed() {
+  const { notifications, competitorsById, connectionState } = useNotificationContext();
+  return { notifications, competitorsById, connectionState };
+}
+function getVisibleScreenContext() {
+  const main = document.querySelector("main") || document.body;
+  const headings = Array.from(main.querySelectorAll("h1, h2, h3"))
+    .map((node) => (node.textContent || "").replace(/\s+/g, " ").trim().slice(0, 150))
+    .filter(Boolean)
+    .slice(0, 8);
+  const selectedText = window.getSelection()?.toString().trim().slice(0, 2000) || "";
+  const visibleText = (main.innerText || "").replace(/\n{3,}/g, "\n\n").trim().slice(0, 7000);
+  return {
+    url: window.location.href.slice(0, 2048),
+    pathname: window.location.pathname.slice(0, 512),
+    title: document.title.slice(0, 300),
+    headings,
+    selected_text: selectedText,
+    visible_text: visibleText,
+    captured_at: new Date().toISOString(),
+  };
+}
+
+function openGlobalCopilot(mode: "chat" | "investigate") {
+  window.dispatchEvent(new CustomEvent("rivalmap:open-copilot", { detail: { mode } }));
+}
+
+function openScreenAnalysis() {
+  const screenContext = getVisibleScreenContext();
+  window.dispatchEvent(new CustomEvent("rivalmap:open-copilot", {
+    detail: {
+      mode: "investigate",
+      auto_send: true,
+      screen_context: screenContext,
+      prompt: "Explain the information visible on my screen. Start with what this page, announcement or development is about. Identify the key changes and facts, explain how it could affect our primary company and tracked competitors, highlight opportunities and risks, and recommend what we should do next. Separate what the page explicitly states from your analysis and cite RivalMap workspace evidence where available.",
+    },
+  }));
+}
+
+export function IntelligenceTools() {
+  return <div className="flex items-center gap-1">
+    <button type="button" title="Explain this screen" aria-label="Explain this screen" onClick={openScreenAnalysis}
+      className="rounded-lg p-2 text-slate-300 hover:bg-white/10 hover:text-white"><ScanSearch size={17}/></button>
+    <button type="button" title="Ask RivalMap" aria-label="Ask RivalMap" onClick={() => openGlobalCopilot("chat")}
+      className="flex items-center gap-2 rounded-lg border border-white/15 bg-white/5 p-2 text-xs font-semibold text-white hover:bg-white/10"><BrainCircuit size={16}/><span className="hidden sm:inline">Ask RivalMap</span></button>
+  </div>;
 }

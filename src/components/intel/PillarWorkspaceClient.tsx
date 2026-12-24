@@ -162,7 +162,7 @@ function AnalysisPanel({ records, coverageNote, pillarName }: { records: PillarR
             <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200/20 bg-emerald-200/10 px-2.5 py-1 text-[8px] font-extrabold uppercase tracking-[.13em] text-emerald-200"><Sparkles className="h-3 w-3" /> Evidence mode</span>
             <h2 className="mt-3 text-[18px] font-black tracking-tight sm:text-[21px]">AI analysis · {pillarName}</h2>
             <p className="mt-2 text-[11px] leading-[1.8] text-violet-100/75">
-              This workspace synthesizes observable concentrations, recency and source coverage from the connected workspace records. It does not invent missing evidence or forecast outcomes.
+              This workspace synthesizes observable concentrations, recency and source coverage from the connected Lifestyle records. It does not invent missing evidence or forecast outcomes.
             </p>
           </div>
           <div className="rounded-xl border border-white/10 bg-white/[.06] px-4 py-3">
@@ -253,7 +253,7 @@ export default function PillarWorkspaceClient({ pillar, initialData }: Props) {
       <div className="mx-auto max-w-[1500px] space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link href="/" className="inline-flex items-center gap-2 rounded-lg px-1 py-1.5 text-[10px] font-extrabold text-slate-500 transition hover:text-slate-900"><ArrowLeft className="h-3.5 w-3.5" /> Command Center</Link>
-          <div className="flex items-center gap-2 text-[9px] font-semibold text-slate-400"><span>Workspace intelligence</span><span>/</span><span>{pillar.name}</span></div>
+          <div className="flex items-center gap-2 text-[9px] font-semibold text-slate-400"><span>Lifestyle intelligence</span><span>/</span><span>{pillar.name}</span></div>
         </div>
 
         <header className={"relative overflow-hidden rounded-[22px] border border-slate-200 bg-gradient-to-br " + accent.glow + " via-white to-white p-5 shadow-[0_8px_30px_rgba(15,23,42,.035)] sm:p-7"}>
@@ -262,7 +262,7 @@ export default function PillarWorkspaceClient({ pillar, initialData }: Props) {
             <div className="max-w-3xl">
               <div className="flex flex-wrap items-center gap-2">
                 <span className={"flex h-12 w-12 items-center justify-center rounded-2xl border " + accent.icon}><Icon className="h-6 w-6" /></span>
-                <span className="rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[8px] font-black uppercase tracking-[.15em] text-slate-500">Pillar {pillarNumber} / 12</span>
+                <span className="rounded-full border border-slate-200 bg-white/80 px-2.5 py-1 text-[8px] font-black uppercase tracking-[.15em] text-slate-500">Lifestyle pillar {pillarNumber} / 12</span>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[8px] font-extrabold text-emerald-700">Workspace connected</span>
               </div>
               <h1 className="mt-4 text-[25px] font-black tracking-[-.045em] text-slate-950 sm:text-[31px]">{pillar.name}</h1>
@@ -357,7 +357,7 @@ export default function PillarWorkspaceClient({ pillar, initialData }: Props) {
 
         <footer className="flex flex-wrap items-start justify-between gap-3 px-1 pb-2 text-[8px] leading-relaxed text-slate-400">
           <p className="max-w-4xl">{initialData.coverageNote}</p>
-          <p className="shrink-0">Source-linked Workspace intelligence · {formatDate(initialData.generatedAt)}</p>
+          <p className="shrink-0">Source-linked Lifestyle intelligence · {formatDate(initialData.generatedAt)}</p>
         </footer>
       </div>
     </div>

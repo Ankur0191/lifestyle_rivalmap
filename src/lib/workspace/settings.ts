@@ -22,6 +22,7 @@ export const WORKSPACE_THEMES = [
 ] as const;
 
 export type WorkspaceThemeId = (typeof WORKSPACE_THEMES)[number]["id"];
+export const WORKSPACE_THEME_IDS = WORKSPACE_THEMES.map((theme) => theme.id);
 export type PriorityLevel = "critical" | "high" | "normal" | "low";
 
 export const SERVICE_LINES = [

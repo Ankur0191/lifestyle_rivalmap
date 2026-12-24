@@ -40,7 +40,7 @@ export default function IntelHeader({
   timeFilter,
   setTimeFilter,
   title = "Executive Intelligence",
-  subtitle = "The latest developments across Bureau Veritas and its competitive landscape.",
+  subtitle = "The latest developments across Aspire Lifestyles and its competitive landscape.",
   intelligence = MOCK_INTELLIGENCE,
   competitors = DEFAULT_HEADER_COMPETITORS,
   trackedCompetitorCount,

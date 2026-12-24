@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import Link from "next/link";
 import type { IntelligenceSignal } from "@/lib/types";
 import { Settings, InboxIcon } from "lucide-react";
 import IntelligenceItem from "@/components/intel/IntelligenceItem";
@@ -15,7 +16,7 @@ type Props = {
   pillarFilter: string;
   configured: boolean;
   isMock: boolean;
-  onConfigureSources: () => void;
+  onConfigureSources?: () => void;
 };
 
 /**
@@ -24,7 +25,7 @@ type Props = {
  * or "no signals" state with a Configure Sources CTA.
  */
 export default function GenericSection({
-  id, label, signals, configured, isMock, onConfigureSources, selectedItemId = null,
+  label, signals, configured, isMock, onConfigureSources, selectedItemId = null,
 }: Props) {
   useEffect(() => {
     if (!selectedItemId) return;
@@ -39,19 +40,14 @@ export default function GenericSection({
   if (!configured && signals.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-10 text-center px-6">
-        <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center mb-3">
-          <Settings className="w-5 h-5 text-gray-300" />
+        <div className="w-12 h-12 bg-surface-muted border border-border rounded-xl flex items-center justify-center mb-3">
+          <Settings className="w-5 h-5 text-slate-500" />
         </div>
-        <p className="text-[13px] font-extrabold text-gray-700 mb-1">{label} sources not configured</p>
-        <p className="text-[12px] font-medium text-gray-400 max-w-xs leading-relaxed mb-4">
+        <p className="text-[13px] font-extrabold text-foreground mb-1">{label} sources not configured</p>
+        <p className="text-[12px] font-medium text-slate-500 max-w-xs leading-relaxed mb-4">
           Add scraping sources in the competitor settings to start collecting {label.toLowerCase()} intelligence.
         </p>
-        <button
-          onClick={onConfigureSources}
-          className="px-4 py-2 text-[12px] font-bold text-[#A05AFF] border border-[#A05AFF]/30 rounded-lg hover:bg-[#A05AFF]/5 transition-colors"
-        >
-          Configure Sources
-        </button>
+        {onConfigureSources ? <button onClick={onConfigureSources} className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-brand-primary">Configure sources</button> : <Link href="/competitors" className="rounded-lg border border-border px-4 py-2 text-sm font-semibold text-brand-primary">Manage companies in directory</Link>}
       </div>
     );
   }
@@ -60,11 +56,11 @@ export default function GenericSection({
   if (signals.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-10 text-center px-6">
-        <div className="w-12 h-12 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-center mb-3">
-          <InboxIcon className="w-5 h-5 text-gray-300" />
+        <div className="w-12 h-12 bg-surface-muted border border-border rounded-xl flex items-center justify-center mb-3">
+          <InboxIcon className="w-5 h-5 text-slate-500" />
         </div>
-        <p className="text-[13px] font-extrabold text-gray-700 mb-1">No {label.toLowerCase()} signals yet</p>
-        <p className="text-[12px] font-medium text-gray-400 max-w-xs leading-relaxed">
+        <p className="text-[13px] font-extrabold text-foreground mb-1">No {label.toLowerCase()} signals yet</p>
+        <p className="text-[12px] font-medium text-slate-500 max-w-xs leading-relaxed">
           Sources are configured. Intelligence will appear here after the next crawl.
         </p>
       </div>
@@ -75,7 +71,7 @@ export default function GenericSection({
   return (
     <div className="space-y-3">
       {isMock && <MockDataBanner />}
-      <div className="border border-gray-200 rounded-xl overflow-hidden">
+      <div className="border border-border rounded-xl overflow-hidden">
         {signals.map(item => <IntelligenceItem key={item.id} item={item} isSelected={item.id === selectedItemId} />)}
       </div>
     </div>

@@ -394,6 +394,7 @@ export default function Sidebar({
         {label("Today")}
         {nav({name:"Executive briefing",href:"/briefing",icon:BookOpen})}
         {nav({name:"Daily picks",href:"/daily-picks",icon:Sunrise})}
+        {nav({name:"Opportunities",href:"/opportunities",icon:Target})}
         {nav(home)}
         {nav({name:"Market updates",href:"/news",icon:Newspaper})}
         {label("Research")}

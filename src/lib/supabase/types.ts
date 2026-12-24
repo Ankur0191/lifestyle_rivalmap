@@ -775,7 +775,7 @@ export type Database = {
       messages:              { Row: Row<MessageRow>;              Insert: Insert<MessageRow>;              Update: Update<MessageRow>; Relationships: [] };
       api_keys:              { Row: Row<ApiKeyRow>;               Insert: Insert<ApiKeyRow>;               Update: Update<ApiKeyRow>; Relationships: [] };
     };
-    Views: Record<string, never>;
+    Views: Record<string, never> & { rm_opportunity_signals: { Row: { organization_id: string; signal_id: string; kind: string; title: string; excerpt: string | null; url: string; observed_at: string; date_label: string; priority: string }; Relationships: [] } };
     Functions: Record<string, never>;
     Enums: Record<string, never>;
   };

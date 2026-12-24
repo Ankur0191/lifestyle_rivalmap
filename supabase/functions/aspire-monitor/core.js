@@ -1,4 +1,4 @@
-const service = /concierge|lifestyle (?:management|services?|privileges)|global experiences|cardholder benefits|travel (?:assistance|agent)|24.7 assistance/i;
+const service = /concierge|lifestyle (?:management|services?|privileges)|global experiences|cardholder benefits|travel (?:assistance|agent)|24.7 assistance|priority pass|airport (?:lounge|limousine|transfer|meet)|lounge access|golf (?:privileges|benefits|access)|dining (?:privileges|deals|benefits)|travel (?:privileges|benefits)|platinum card benefits|marquee credit card|travel (?:&|and) lifestyle|aspire lifestyles?|ten lifestyle group|international sos|dragonpass|thriwe/i;
 const provider = /aspire lifestyles?|ten lifestyle(?: management| group)?|ten technologies group|international sos|velocity black|quintessentially|circles concierge|john paul concierge/i;
 const role = /provided by|managed by|operated by|administered by|delivered by|serviced by|fulfilled by|designated travel agent|in partnership with|appointed|replaced by/i;
 const normalize = s => s.replace(/\s+/g,' ').trim();
@@ -63,8 +63,8 @@ export async function bounded(response, maxBytes) {
 // A changed corporate page is a research signal, not evidence of a new vacancy or a deal.
 export function channelFindings(pages,channel) {
   const category = {
-    News:/partnership|premium|affluent|launch|cardholder|concierge|loyalty|expansion|acquisition|announc|appoint/i,
-    Hiring:/vacanc|open roles|job openings|product manager|relationship manager|director|analyst|concierge|loyalty|partnerships|customer experience/i,
+    News:/partnership|premium|affluent|launch|cardholder|credit card|press release|dividend|reports? results|concierge|loyalty|expansion|acquisition|announc|appoint/i,
+    Hiring:/vacanc|search jobs|job search|view jobs|open positions|open roles|job openings|product manager|relationship manager|director|analyst|concierge|loyalty|partnerships|customer experience/i,
     Financials:/earnings|quarterly|financial results|annual report|revenue|net (?:profit|income)|fiscal year/i,
     Governance:/board of directors|appointed|chairperson|chairman|executive officer|independent director|management team/i,
     Benefits:/concierge|provided by|provider|thriwe|dragonpass|assurant|fulfilled by|in partnership with/i,

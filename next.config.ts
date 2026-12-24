@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  serverExternalPackages: ["playwright-core", "@sparticuz/chromium", "unpdf"],
+  outputFileTracingIncludes: { "/api/monitor-render": ["./node_modules/@sparticuz/chromium/bin/**"] },
 };
 
 export default nextConfig;

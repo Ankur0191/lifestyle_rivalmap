@@ -37,6 +37,7 @@ function withRefreshedCookies(
  * queries in the server layout; no service-role key is used here.
  */
 export async function proxy(request: NextRequest) {
+  if (request.nextUrl.pathname === "/api/monitor-render") return NextResponse.next();
   if (!SUPABASE_CONFIGURED || !SUPABASE_PUBLIC_KEY) {
     // Keep local preview mode available before environment configuration.
     return NextResponse.next();

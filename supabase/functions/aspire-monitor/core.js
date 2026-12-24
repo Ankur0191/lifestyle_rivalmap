@@ -1,0 +1,61 @@
+const service = /concierge|lifestyle (?:management|services?|privileges)|global experiences|cardholder benefits|travel (?:assistance|agent)|24.7 assistance/i;
+const provider = /aspire lifestyles?|ten lifestyle(?: management| group)?|ten technologies group|international sos|velocity black|quintessentially|circles concierge|john paul concierge/i;
+const role = /provided by|managed by|operated by|administered by|delivered by|fulfilled by|designated travel agent|in partnership with|appointed|replaced by/i;
+const normalize = s => s.replace(/\s+/g,' ').trim();
+
+export function inspect(pages) {
+  const findings = [];
+  for (const [i, page] of pages.entries()) {
+    const text = normalize(page);
+    for (const m of text.matchAll(new RegExp(service,'ig'))) {
+      const start = Math.max(0, m.index-140);
+      const quote = text.slice(start,m.index+260);
+      const name = quote.match(provider)?.[0] || null;
+      const key = name || m[0];
+      if (findings.some(f => f.key.toLowerCase()===key.toLowerCase())) continue;
+      findings.push({key, page:i+1, quote, name, roleCue:!!name && role.test(quote)});
+      if (findings.length >= 24) break;
+    }
+    if (findings.length >= 24) break;
+  }
+  return findings.sort((a,b)=>Number(b.roleCue)-Number(a.roleCue)).slice(0,8);
+}
+
+export function changes(before, after) {
+  const names = rows => [...new Set(rows.map(f=>f.name?.toLowerCase()).filter(Boolean))];
+  const old = names(before), next = names(after);
+  return {added:next.filter(n=>!old.includes(n)), removed:old.filter(n=>!next.includes(n))};
+}
+
+export function discover(base, links) {
+  const root = new URL(base);
+  const result = new Map();
+  for (const [href,label] of links) {
+    try {
+      const u = new URL(href,root);
+      if (u.origin !== root.origin || u.username || u.password || u.search || u.protocol!=='https:') continue;
+      u.hash='';
+      if (u.href===root.href || u.href.length>450 || /login|sign-in|apply|register|logout|privacy|cookie|contact-us/i.test(u.pathname)) continue;
+      const title = normalize(label).slice(0,130);
+      const s = u.pathname+' '+title;
+      if (!/concierge|world[- ]elite|platinum|infinite|premium[- ]bank|credit[- ]card|cardholder|benefits|lifestyle|terms.and.conditions/i.test(s)) continue;
+      result.set(u.href,{url:u.href, label:title||u.pathname.slice(-100),rank:/concierge|\.pdf|world[- ]elite|infinite/i.test(s)?1:2});
+    } catch { /* malformed source link */ }
+  }
+  return [...result.values()].sort((a,b)=>a.rank-b.rank).slice(0,6);
+}
+
+export async function bounded(response, maxBytes) {
+  if (!response.body || Number(response.headers.get('content-length'))>maxBytes) throw Error('size');
+  let size=0;
+  const chunks=[];
+  for await (const chunk of response.body) {
+    size+=chunk.length;
+    if (size>maxBytes) throw Error('size');
+    chunks.push(chunk);
+  }
+  const result=new Uint8Array(size);
+  let offset=0;
+  for (const chunk of chunks) {result.set(chunk,offset);offset+=chunk.length;}
+  return result;
+}

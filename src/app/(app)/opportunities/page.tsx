@@ -1,3 +1,4 @@
+import Monitor from "./Monitor";
 import Link from "next/link";
 import { ArrowUpRight, ChevronDown } from "lucide-react";
 import { getTenantContext } from "@/lib/tenant/getTenantContext";
@@ -32,6 +33,7 @@ export default async function Opportunities({searchParams}: {searchParams: Promi
         <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Opportunities</h1>
         <p className="mt-2 max-w-3xl text-sm text-[var(--text-secondary)]">Review card launches, providers and procurement leads. Each entry is a research lead. Multiple reports may cover one event. Recheck evidence older than 30 days.</p>
       </header>
+      <Monitor organizationId={tenant.id} />
       <nav aria-label="Review queues" className="flex flex-wrap gap-2">
         {filters.map(f => <Link key={f} href={{pathname:"/opportunities",query:{queue:f}}}
           aria-current={selected === f ? "page" : undefined}

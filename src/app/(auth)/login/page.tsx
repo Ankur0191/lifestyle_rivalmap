@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { createClient, SUPABASE_CONFIGURED } from "@/lib/supabase/client";
+import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { KeyRound, ShieldCheck } from "lucide-react";
@@ -40,7 +40,6 @@ export default function LoginPage() {
     const prefilledEmail = params.get("email");
     if (prefilledEmail) setEmail(prefilledEmail);
 
-    if(!SUPABASE_CONFIGURED){setError("Sign-in requires a connected workspace.");return;}
     let active = true;
     const supabase = createClient();
     void supabase.auth.getUser().then(({ data }) => {
@@ -178,7 +177,7 @@ export default function LoginPage() {
   const hasAuthenticatedSession = Boolean(sessionEmail);
 
   return (
-    <div className="min-h-dvh bg-[radial-gradient(ellipse_at_top,#e3edfc,transparent_65%)] flex items-center justify-center px-4 py-8">
+    <div className="min-h-screen bg-[var(--color-background)] flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
           <div className="inline-flex items-center gap-2.5 mb-3">
@@ -191,13 +190,13 @@ export default function LoginPage() {
         </div>
 
         <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
-          <h1 className="text-2xl font-extrabold tracking-tight text-gray-900 mb-2">
+          <h1 className="text-lg font-bold text-gray-900 mb-2">
             {inviteMode ? "Accept your team invitation" : "Welcome back"}
           </h1>
-          <p className="mb-6 text-sm leading-5 text-gray-600">
+          <p className="mb-6 text-xs leading-5 text-gray-500">
             {inviteMode
               ? "Use the invited email address and enter the 8-digit code shared by your inviter."
-              : "Use your work email and password."}
+              : "Sign in with your account. If you have a pending team invitation, enter its code below."}
           </p>
 
           <form onSubmit={handleSubmit} className="space-y-4">
@@ -208,14 +207,14 @@ export default function LoginPage() {
             ) : (
               <>
                 <div>
-                  <label htmlFor="login-email" className="block text-sm font-bold text-gray-700 mb-1.5">Email</label>
+                  <label htmlFor="login-email" className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Email</label>
                   <input id="login-email" type="email" autoComplete="email" required value={email}
                     onChange={(event) => setEmail(event.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-[var(--color-brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-primary)]/20 transition-all font-medium text-gray-900 placeholder:text-gray-400"
                     placeholder="you@company.com" disabled={loading || checkingSession} />
                 </div>
                 <div>
-                  <label htmlFor="login-password" className="block text-sm font-bold text-gray-700 mb-1.5">Password</label>
+                  <label htmlFor="login-password" className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">Password</label>
                   <input id="login-password" type="password" autoComplete="current-password" required value={password}
                     onChange={(event) => setPassword(event.target.value)}
                     className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-200 bg-gray-50 focus:bg-white focus:border-[var(--color-brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--color-brand-primary)]/20 transition-all font-medium text-gray-900 placeholder:text-gray-400"
@@ -224,9 +223,8 @@ export default function LoginPage() {
               </>
             )}
 
-            <details open={inviteMode||!!inviteToken||hasAuthenticatedSession} className="text-sm">
-              <summary className="cursor-pointer font-bold text-brand-primary">Have a team invitation code?</summary>
-              <label htmlFor="invite-token" className="mt-3 block text-sm font-bold text-gray-700 mb-1.5">
+            <div>
+              <label htmlFor="invite-token" className="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1.5">
                 Team invitation code
               </label>
               <div className="relative">
@@ -238,9 +236,9 @@ export default function LoginPage() {
                   placeholder="8-digit code" disabled={loading} />
               </div>
               <p className="mt-1.5 text-[11px] leading-5 text-gray-400">
-                Use the code sent by your team and the email address they invited.
+                Enter the code displayed to the person who invited you. The code is checked against the email of the account you are signing into.
               </p>
-            </details>
+            </div>
 
             {error && <div role="alert" className="p-3 rounded-lg bg-red-50 border border-red-100 text-sm text-red-700 font-medium">{error}</div>}
 

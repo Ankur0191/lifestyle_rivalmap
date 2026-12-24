@@ -5,7 +5,6 @@
  * and primary workspace role from the current multi-tenant schema.
  */
 import "server-only";
-import {requestIdentity} from "@/lib/auth/requestIdentity";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { ServerUser } from "./types";
@@ -42,7 +41,7 @@ export async function getServerUser(
     const {
       data: { user },
       error: userError,
-    } = await requestIdentity();
+    } = await supabase.auth.getUser();
 
     if (userError || !user) return null;
 

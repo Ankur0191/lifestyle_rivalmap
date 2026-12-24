@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useRouter, usePathname } from "next/navigation";
+import { useRouter } from "next/navigation";
 import { ResearchProvider } from "./Research";
 import Sidebar from "./Sidebar";
 import Topbar from "./Topbar";
@@ -20,26 +20,8 @@ interface AppShellProps {
 
 export default function AppShell({ children, serverUser }: AppShellProps) {
   const router = useRouter();
-  const path=usePathname();
-  const [isSidebarCollapsed, setCollapsed] = useState(true);
-  function setIsSidebarCollapsed(value:boolean){
-    setCollapsed(value);
-    if(window.innerWidth>=1024)try{localStorage.setItem("rm:compact-nav",String(value));}catch{}
-  }
-  useEffect(()=>{document.getElementById("workspace-content")?.scrollTo(0,0)},[path]);
-  useEffect(()=>{
-    const resize=()=>{
-      let compact=window.innerWidth<1024;
-      if(!compact)try{compact=localStorage.getItem("rm:compact-nav")==="true"}catch{}
-      setCollapsed(compact);
-    };
-    const media=window.matchMedia("(min-width: 1024px)");
-    const mobile=window.matchMedia("(max-width: 767px)");
-    resize();
-    media.addEventListener("change",resize);
-    mobile.addEventListener("change",resize);
-    return ()=>{media.removeEventListener("change",resize);mobile.removeEventListener("change",resize)};
-  },[]);
+  // Only an explicit user action opens the sidebar, at every viewport size.
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [mounted, setMounted] = useState(false);
   const { organizationId } = useOrgContext();
 
@@ -72,7 +54,7 @@ export default function AppShell({ children, serverUser }: AppShellProps) {
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <Topbar toggleSidebar={() => setIsSidebarCollapsed(!isSidebarCollapsed)} serverUser={serverUser} />
-          <main id="workspace-content" className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-[var(--background)]">
+          <main className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain bg-[var(--background)]">
             {children}
           </main>
         </div>
@@ -86,7 +68,7 @@ export default function AppShell({ children, serverUser }: AppShellProps) {
         competitorRows={[]}
         geographyCounts={[]}
         onSelectCompetitor={() => router.push("/competitors")}
-        onOpenExplorer={() => router.push("/analytics")}
+        onOpenExplorer={() => router.push("/")}
       />
     </ResearchProvider>
     </NotificationProvider>

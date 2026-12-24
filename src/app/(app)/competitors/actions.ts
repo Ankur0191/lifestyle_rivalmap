@@ -2,7 +2,6 @@
 
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getTenantContext } from "@/lib/tenant/getTenantContext";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import type { ScrapingUrls, UpdateCompetitorInput } from "@/lib/competitors/types";
 import { getCompetitorIntelligence } from "@/lib/intelligence/getCompetitorIntelligence";
@@ -385,7 +384,7 @@ export async function archiveCompetitorInSupabase(id: string) {
 
 /** Return only competitors belonging to the signed-in user's active workspace. */
 export async function fetchAllCompetitors(organizationId: string | null) {
-  const {tenant} = await getTenantContext();
+  const tenant = await resolveTenant();
   if (!tenant) return [];
   if (organizationId && organizationId !== tenant.id) return [];
 

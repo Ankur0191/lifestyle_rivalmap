@@ -2,7 +2,6 @@
 
 import {useResearch} from "./Research";
 import {useNotificationControls} from "@/components/notifications/NotificationCenter";
-import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { motion } from "framer-motion";
 import { usePathname, useRouter } from "next/navigation";
@@ -50,8 +49,8 @@ type NavItem = {
 };
 
 const WORKSPACE_ITEMS = [
-  { id: "intel", name: "Overview", icon: Activity, href: "/" },
-  { id: "competitors", name: "Companies", icon: Users, href: "/competitors" },
+  { id: "intel", name: "Command Center", icon: Activity, href: "/" },
+  { id: "competitors", name: "Competitors", icon: Users, href: "/competitors" },
   { id: "add", name: "Add Competitor", icon: Plus, href: "/onboarding/competitor/new" },
   { id: "team", name: "Team", icon: Users2, href: "/team" },
   { id: "settings", name: "Workspace Settings", icon: Settings, href: "/settings" },
@@ -126,6 +125,39 @@ function NavItem({
     if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
 
     onNavigate?.(event);
+    if(item.href.includes("#")) return;
+    event.preventDefault();
+    if (typeof window === "undefined") return;
+    if (pathname === item.href) { if(window.location.hash) {history.replaceState(history.state,"",pathname); document.querySelector("main")?.scrollTo({top:0});} return; }
+
+    const startedAt = performance.now();
+    const startingPath = window.location.pathname;
+    emitNavigationDebug("ROUTER_PUSH_ATTEMPT", {
+      label: item.name, href: item.href, pathname, startingPath, mode: "client-router",
+    });
+
+    try {
+      router.push(item.href);
+    } catch (error) {
+      emitNavigationDebug("ROUTER_PUSH_THROW", {
+        label: item.name, href: item.href,
+        error: error instanceof Error ? error.message : String(error),
+      });
+      window.location.assign(item.href);
+      return;
+    }
+
+    // If the client router does not update the URL, use the browser's native
+    // navigation. This keeps a broken soft-navigation from becoming a dead click.
+    window.setTimeout(() => {
+      if (window.location.pathname === startingPath) {
+        emitNavigationDebug("ROUTER_PUSH_STALLED_FALLBACK", {
+          label: item.name, href: item.href, currentPath: window.location.pathname,
+          elapsedMs: Math.round(performance.now() - startedAt), action: "window.location.assign",
+        });
+        window.location.assign(item.href);
+      }
+    }, 900);
   };
 
   const prefetchRoute = () => {
@@ -142,7 +174,7 @@ function NavItem({
   };
 
   return (
-    <Link prefetch={false}
+    <a
       aria-label={item.name}
       href={isEditing ? "#" : item.href}
       data-rm-nav-item={item.name}
@@ -183,9 +215,9 @@ function NavItem({
       />
 
       {!isCollapsed && (
-        <span className="truncate text-sm font-semibold leading-none">{item.name}</span>
+        <span className="truncate text-[13px] font-medium leading-none">{item.name}</span>
       )}
-    </Link>
+    </a>
   );
 }
 
@@ -289,7 +321,7 @@ export default function Sidebar({
   const [expanded,setExpanded]=useState<{pathname:string;name:string}|null>(null);
   const tracked=companies.filter(c=>pins.includes(c.id)||pathname==="/competitors/"+c.slug).sort((a,b)=>Number(pathname==="/competitors/"+b.slug)-Number(pathname==="/competitors/"+a.slug)).slice(0,3);
   const inCompanies=pathname.startsWith("/competitors")||["/compare","/pinned",add.href].includes(pathname);
-  const inResearch=pathname==="/marketing"||pathname.startsWith("/pillars")||orderedItems.some(item=>getActive(pathname,item.href));
+  const inResearch=pathname.startsWith("/pillars")||orderedItems.some(item=>getActive(pathname,item.href));
   return (
     <>
       {/* Mobile overlay — cinematic fade-in, only client-side */}
@@ -315,11 +347,11 @@ export default function Sidebar({
           ease: "easeOut",
         }}
         className={cn(
-          "rivalmap-chrome h-dvh md:h-full min-h-0 bg-[var(--sidebar)] text-[var(--sidebar-fg)] flex flex-col shrink-0 z-50",
+          "rivalmap-chrome h-screen md:h-full min-h-0 bg-[var(--sidebar)] text-[var(--sidebar-fg)] flex flex-col shrink-0 z-50 relative",
           "fixed md:relative top-0 left-0",
           "border-r border-[var(--sidebar-border)] shadow-sm md:shadow-none",
           "max-md:!w-[min(290px,88vw)]",
-          isCollapsed ? "max-md:-translate-x-full max-md:invisible" : "max-md:translate-x-0"
+          isCollapsed ? "max-md:-translate-x-full" : "max-md:translate-x-0"
         )}
         style={{
           transitionProperty: 'transform',
@@ -358,26 +390,23 @@ export default function Sidebar({
         )}
       </div>
 
-      <nav aria-label="Workspace navigation" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] pb-2",isCollapsed?"flex flex-col gap-0.5 [&>*]:shrink-0 px-2":"px-3")}>
-        {label("Workspace")}
-        {nav(home)}
+      <nav aria-label="Workspace navigation" className={cn("min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:none] pb-2",isCollapsed?"flex flex-col justify-evenly [&>*]:shrink-0 px-2":"px-3")}>
+        {label("Today")}
+        {nav({name:"Executive briefing",href:"/briefing",icon:BookOpen})}
+        {nav({name:"Daily picks",href:"/daily-picks",icon:Sunrise})}
         {nav({name:"Opportunities",href:"/opportunities",icon:Target})}
-        {nav(all)}
-        {nav({name:"Potential competitors",icon:Compass,href:"/discovery"})}
-        {nav({name:"Market news",href:"/news",icon:Newspaper})}
-        {nav({name:"Watchlist & actions",icon:Bookmark,href:"/saved"})}
-        {label("Analysis")}
-        {nav({name:"Analytics",icon:ChartColumn,href:"/analytics"})}
-        {group("Briefings",BookOpen,["/briefing","/daily-picks"].includes(pathname),<>
-          {nav({name:"Executive briefing",href:"/briefing",icon:BookOpen})}
-          {nav({name:"Daily picks",href:"/daily-picks",icon:Sunrise})}
-        </>)}
-        {group("Company tools",Columns2,inCompanies && pathname!=="/competitors",<>
+        {nav(home)}
+        {nav({name:"Market updates",href:"/news",icon:Newspaper})}
+        {label("Research")}
+        {group("Competitors",Users,inCompanies,<>
+          {nav({...all,name:"All competitors"})}
           {nav({name:"Compare companies",icon:Columns2,href:"/compare"})}
+          {nav({name:"Potential competitors",icon:Target,href:"/discovery"})}
           {nav({name:"Pinned companies",icon:Pin,href:"/pinned"})}
           {tracked.map(c=>nav({name:c.name,href:"/competitors/"+c.slug,icon:Briefcase}))}
           {nav(add)}
         </>)}
+        {nav({name:"Marketing",href:"/marketing",icon:Megaphone})}
         {group("Intelligence",Layers,inResearch,<>
             {orderedItems.map((item) => (
               <div key={item.id} className="relative group">
@@ -420,16 +449,14 @@ export default function Sidebar({
                 )}
               </div>
             ))}
-          {nav({name:"Marketing",href:"/marketing",icon:Megaphone})}
           {nav({name:"All 12 pillars",icon:BookOpen,href:"/pillars"})}
         </>)}
 
-        {group("Strategy",Layers,["/canvas","/service-mix"].includes(pathname),<>
-          {nav({name:"Business Model Canvas",icon:Compass,href:"/canvas"})}
-          {nav({name:"Service mix",icon:ChartColumn,href:"/service-mix"})}
-        </>)}
+        {nav({name:"Business Model Canvas",icon:Compass,href:"/canvas"})}
+        {nav({name:"Service mix",icon:ChartColumn,href:"/service-mix"})}
         {nav({name:"Reports",icon:FileText,href:"/reports"})}
-        {group("Settings",Settings,["/team","/settings"].includes(pathname),<>
+        {nav({name:"Watchlist & actions",icon:Bookmark,href:"/saved"})}
+        {group("Workspace",Settings,["/team","/settings"].includes(pathname),<>
         <button title="Alerts" aria-label="Alerts" onClick={()=>{handleNavigate();setIsOpen(true)}} className={cn("flex items-center gap-3 h-9 w-full rounded-xl text-sm font-semibold text-[var(--sidebar-muted)] hover:bg-[var(--sidebar-hover-bg)]",isCollapsed?"justify-center":"px-3")}><Bell size={18}/>{!isCollapsed&&<>Alerts{unreadCount>0&&<span className="ml-auto text-xs">{unreadCount>99?"99+":unreadCount}</span>}</>}</button>
         {nav(team)}
         {nav(settings)}</>)}

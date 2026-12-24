@@ -8,17 +8,17 @@ import WhatChanged from "@/components/intel/WhatChanged";
 import ExecutiveBrief from "@/components/intel/ExecutiveBrief";
 import { CollapsibleSection } from "@/components/ui/CollapsibleSection";
 import CompetitiveLandscape from "@/components/intel/CompetitiveLandscape";
-import BusinessServiceMix from "@/components/intel/BusinessServiceMix";
+import WorkspaceServiceMix from "./service-mix/WorkspaceServiceMix";
 import CompetitiveExpansion from "@/components/intel/CompetitiveExpansion";
 import { MOCK_COMPETITORS } from "@/data/mockCompetitors";
 import { FilterState, IntelligenceSignal } from "@/lib/types";
 import { MOCK_INTELLIGENCE } from "@/data/mockIntelligence";
 import { refreshDashboardData } from "./actions";
-import { fetchBusinessServiceMix } from "./service-mix/actions";
-import type { ServiceMixCompany, ServiceMixEntry } from "@/data/serviceMix";
+import { useNotificationFeed } from "@/components/notifications/NotificationCenter";
+import type { IntelligenceNotificationRow } from "@/lib/supabase/types";
 import type { CompetitorRow, DevelopmentRow } from "@/lib/supabase/types";
 import type { PillarCountMap } from "@/lib/intelligence/ticPillars";
-import { isDigitalTechnologyDevelopment } from "@/lib/intelligence/visibility";
+import { isDigitalTechnologyRecord } from "@/lib/intelligence/visibility";
 import {
   inferSignalFunction,
   isWithinTimeFilter,
@@ -149,25 +149,55 @@ function signalFromDevelopment(
   return signal;
 }
 
-/**
- * Digital Technology is intentionally siloed inside its own pillar.
- * Only inspect explicit classification fields, never the article headline/body:
- * a commercial or service development may legitimately mention technology.
- */
-function isDigitalTechnologySignal(signal: IntelligenceSignal): boolean {
-  const classifications = [signal.type, signal.category, signal.pillar]
-    .map((value) => normalizeSearchText(value));
-  const technologyChangeTitle = /^technology (added|removed|version changed|changed|detected|updated)\\b/.test(
-    normalizeSearchText(signal.title),
-  );
-  return technologyChangeTitle || classifications.some((value) =>
-    value === "technology" ||
-    value === "digital technology" ||
-    value === "technology intelligence" ||
-    value === "digital technology intelligence"
-  );
-}
 
+
+type NotificationCompetitor = { name: string; slug?: string };
+
+function notificationToSignal(
+  notification: IntelligenceNotificationRow,
+  competitorsById: Record<string, NotificationCompetitor>,
+): IntelligenceSignal {
+  const payload = notification.payload && typeof notification.payload === "object" && !Array.isArray(notification.payload)
+    ? notification.payload as Record<string, unknown>
+    : {};
+  const competitor = competitorsById[notification.competitor_id];
+  const companyName = String(payload.company_name ?? competitor?.name ?? "Unknown competitor");
+  const companySlug = String(payload.company_slug ?? competitor?.slug ?? slugifyCompany(companyName));
+  const rawEvent = notification.event_type.toLowerCase();
+  const category = typeof payload.category === "string" && payload.category.trim() ? payload.category : undefined;
+  const type = rawEvent.includes("social") ? "Social"
+    : rawEvent.includes("hiring") ? "Hiring"
+      : rawEvent.includes("governance") ? "Leadership"
+        : rawEvent.includes("financial") ? "Financial"
+          : rawEvent.includes("industrial") ? "Industrial"
+            : rawEvent.includes("technology") ? "Technology"
+              : category ?? normalizeSignalType(notification.event_type);
+  const publishedValue = payload.published_at ?? payload.source_published_at ?? payload.posted_at;
+  const publishedAt = typeof publishedValue === "string" && publishedValue.trim() ? publishedValue : undefined;
+  const activityDate = parseSignalDate(publishedAt) ?? parseSignalDate(notification.created_at);
+  const sourceName = String(payload.source_title ?? payload.platform ?? payload.source_domain ?? "RivalMap intelligence");
+  return {
+    id: notification.entity_type === "development" && notification.entity_id ? notification.entity_id : notification.id,
+    company: { name: companyName, slug: companySlug },
+    pillar: notification.pillar,
+    type,
+    category: category ?? type,
+    title: notification.title,
+    summary: notification.summary ?? "",
+    whyItMatters: typeof payload.strategic_implication === "string"
+      ? payload.strategic_implication
+      : typeof payload.recommended_action === "string" ? payload.recommended_action : undefined,
+    date: activityDate?.toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }) ?? "",
+    detectedAt: notification.created_at,
+    geography: typeof payload.geography === "string" ? payload.geography : typeof payload.location === "string" ? payload.location : undefined,
+    businessLine: typeof payload.business_line === "string" ? payload.business_line : typeof payload.service_line === "string" ? payload.service_line : undefined,
+    source: {
+      name: sourceName,
+      url: notification.source_url || undefined,
+      ...(publishedAt ? { publishedAt } : {}),
+    },
+  };
+}
 
 type DashboardInitialData = {
   competitors: Array<Partial<CompetitorRow> & { id: string; slug: string; name: string }>;
@@ -185,6 +215,7 @@ type DashboardInitialData = {
 type DashboardClientProps = {
   initialData: DashboardInitialData;
   initialLoadError?: string | null;
+  userName?: string | null;
   demoMode?: boolean;
   serverPerformance: {
     serverRenderMs: number;
@@ -244,9 +275,12 @@ function InitialDashboardState({
 export default function IntelDashboardClient({
   initialData,
   initialLoadError = null,
+  userName = null,
   demoMode = false,
   serverPerformance,
 }: DashboardClientProps) {
+  const { notifications: liveNotifications, competitorsById } = useNotificationFeed();
+
   const [filters, setFilters] = useState<FilterState>({
     competitor: [],
     signal: [],
@@ -276,32 +310,41 @@ export default function IntelDashboardClient({
     [initialData.competitors],
   );
   const initialSignals = useMemo(
-    () => initialData.developments
-      .filter((development) => !isDigitalTechnologyDevelopment(development))
-      .map((development) => signalFromDevelopment(development, initialCompetitors)),
+    () => initialData.developments.map((development) =>
+      signalFromDevelopment(development, initialCompetitors)
+    ),
     [initialData.developments, initialCompetitors],
   );
 
   const [trackedCompetitors, setTrackedCompetitors] = useState<DashboardCompetitor[]>(
     () => initialCompetitors.length > 0 ? initialCompetitors : demoMode ? FALLBACK_COMPETITORS : [],
   );
-  const [allSignals, setAllSignals] = useState<IntelligenceSignal[]>(
-    () => initialSignals.length > 0
-      ? initialSignals
-      : demoMode
-        ? MOCK_INTELLIGENCE.filter((signal) => !isDigitalTechnologySignal(signal))
-        : [],
+  const [developmentSignals, setDevelopmentSignals] = useState<IntelligenceSignal[]>(
+    () => initialSignals.length > 0 ? initialSignals : demoMode ? MOCK_INTELLIGENCE : [],
   );
+  const allSignals = useMemo(() => {
+    const byId = new Map<string, IntelligenceSignal>();
+    for (const signal of developmentSignals) {
+      if (isDigitalTechnologyRecord(signal as unknown as Record<string, unknown>)) continue;
+      byId.set(signal.id, signal);
+    }
+    for (const notification of liveNotifications) {
+      const signal = notificationToSignal(notification, competitorsById);
+      if (isDigitalTechnologyRecord(signal as unknown as Record<string, unknown>)) continue;
+      const existing = byId.get(signal.id);
+      byId.set(signal.id, existing ? { ...signal, ...existing, detectedAt: existing.detectedAt ?? signal.detectedAt } : signal);
+    }
+    return [...byId.values()].sort((a, b) => {
+      const aAt = parseSignalDate(a.detectedAt) ?? parseSignalDate(a.source?.publishedAt) ?? new Date(0);
+      const bAt = parseSignalDate(b.detectedAt) ?? parseSignalDate(b.source?.publishedAt) ?? new Date(0);
+      return bAt.getTime() - aAt.getTime();
+    });
+  }, [developmentSignals, liveNotifications, competitorsById]);
   const [hasInitialData, setHasInitialData] = useState(!initialLoadError);
   const [loading, setLoading] = useState(Boolean(initialLoadError));
   const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(initialData.fetchedAt);
   const [pillarCounts, setPillarCounts] = useState<PillarCountMap>(initialData.pillarCounts);
   const [refreshError, setRefreshError] = useState<string | null>(initialLoadError);
-  const [serviceMixCompanies, setServiceMixCompanies] = useState<ServiceMixCompany[]>([]);
-  const [serviceMixEntries, setServiceMixEntries] = useState<ServiceMixEntry[]>([]);
-  const [serviceMixCheckedAt, setServiceMixCheckedAt] = useState<string | null>(null);
-  const [serviceMixLoading, setServiceMixLoading] = useState(true);
-  const [serviceMixError, setServiceMixError] = useState<string | null>(null);
   const activeRef = useRef(false);
   const inFlightRef = useRef(false);
   const lastAttemptAtRef = useRef(0);
@@ -322,12 +365,12 @@ export default function IntelDashboardClient({
         externalId: row.external_id ?? undefined,
       }));
       setTrackedCompetitors(dashboardCompetitors);
-      setAllSignals(result.developments
-        .filter((development) => !isDigitalTechnologyDevelopment(development))
-        .map((development) => signalFromDevelopment(
+      setDevelopmentSignals(result.developments.map((development) =>
+        signalFromDevelopment(
           development,
           dashboardCompetitors.length > 0 ? dashboardCompetitors : FALLBACK_COMPETITORS
-        )));
+        )
+      ));
       setPillarCounts(result.pillarCounts);
       setLastRefreshedAt(result.fetchedAt);
       setHasInitialData(true);
@@ -421,28 +464,6 @@ export default function IntelDashboardClient({
   };
 
   useEffect(() => {
-    let active = true;
-    async function loadLifestyleServiceMix() {
-      setServiceMixLoading(true);
-      setServiceMixError(null);
-      try {
-        const result = await fetchBusinessServiceMix();
-        if (!active) return;
-        setServiceMixCompanies(result.companies);
-        setServiceMixEntries(result.entries);
-        setServiceMixCheckedAt(result.checkedAt);
-      } catch (error) {
-        console.error("Failed to load Lifestyle service mix.", error);
-        if (active) setServiceMixError("Could not load evidence-backed service positioning from the workspace.");
-      } finally {
-        if (active) setServiceMixLoading(false);
-      }
-    }
-    void loadLifestyleServiceMix();
-    return () => { active = false; };
-  }, []);
-
-  useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     setGlobalSearchQuery(params.get("search") ?? "");
     const handleGlobalSearch = (event: Event) => {
@@ -514,8 +535,8 @@ export default function IntelDashboardClient({
     const query = normalizeSearchText(globalSearchQuery);
 
     return allSignals.filter((item) => {
-      const publishedAt = parseSignalDate(item.source?.publishedAt);
-      if (!publishedAt || publishedAt.getTime() < cutoff || publishedAt.getTime() > now) return false;
+      const activityAt = parseSignalDate(item.detectedAt) ?? parseSignalDate(item.source?.publishedAt) ?? parseSignalDate(item.date);
+      if (!activityAt || activityAt.getTime() < cutoff || activityAt.getTime() > now) return false;
 
       if (query) {
         const searchable = normalizeSearchText([
@@ -544,18 +565,18 @@ export default function IntelDashboardClient({
 
       return true;
     }).map((item) => {
-      const publishedAt = parseSignalDate(item.source?.publishedAt) as Date;
+      const activityAt = (parseSignalDate(item.detectedAt) ?? parseSignalDate(item.source?.publishedAt) ?? parseSignalDate(item.date)) as Date;
       return {
         ...item,
-        date: publishedAt.toLocaleDateString("en-GB", {
+        date: activityAt.toLocaleDateString("en-GB", {
           day: "2-digit",
           month: "short",
           year: "numeric",
         }),
       };
     }).sort((a, b) =>
-      (parseSignalDate(b.source?.publishedAt)?.getTime() ?? 0) -
-      (parseSignalDate(a.source?.publishedAt)?.getTime() ?? 0)
+      ((parseSignalDate(b.detectedAt) ?? parseSignalDate(b.source?.publishedAt) ?? parseSignalDate(b.date))?.getTime() ?? 0) -
+      ((parseSignalDate(a.detectedAt) ?? parseSignalDate(a.source?.publishedAt) ?? parseSignalDate(a.date))?.getTime() ?? 0)
     );
   }, [
     allSignals,
@@ -656,6 +677,7 @@ export default function IntelDashboardClient({
   if (dashboardMode === "command-centre") {
     return (
       <CommandCentreDashboard
+        userName={userName}
         intelligence={filteredIntelligence}
         allIntelligence={allSignals}
         dateBasis={dateBasis}
@@ -759,19 +781,19 @@ export default function IntelDashboardClient({
           <CollapsibleSection
             id="feed"
             title="What Changed"
-            subtitle="Source-published developments from the last 7 days, ordered by publication date."
+            subtitle="Recent intelligence across every connected pillar, ordered by latest activity."
             isOpen={sectionVisibility.feed}
             onToggle={() => toggleSection("feed")}
             headerRight={
               <div className="hidden sm:flex items-center gap-1.5 rounded-md bg-sky-50 px-2.5 py-1.5 text-[9px] font-black uppercase tracking-[0.12em] text-sky-700 ring-1 ring-inset ring-sky-100">
                 <span>{feedIntelligence.length}</span>
                 <span className="w-1 h-1 bg-[#4BCBEB] rounded-full mx-0.5" />
-                <span>{loading ? "Syncing" : "Published · 7 days"}</span>
+                <span>{loading ? "Syncing" : "Live intelligence · 7 days"}</span>
               </div>
             }
             themeClass="bg-white border-slate-200"
           >
-            <WhatChanged initialData={feedIntelligence} />
+            <WhatChanged initialData={feedIntelligence} competitors={trackedCompetitors} />
           </CollapsibleSection>
 
           <CollapsibleSection
@@ -792,16 +814,7 @@ export default function IntelDashboardClient({
             <CompetitiveLandscape intelligence={filteredIntelligence} filters={filters} />
           </CollapsibleSection>
 
-          <BusinessServiceMix
-            filters={filters}
-            companies={serviceMixCompanies}
-            entries={serviceMixEntries}
-            checkedAt={serviceMixCheckedAt}
-            isLoading={serviceMixLoading}
-            loadError={serviceMixError}
-            isCollapsed={!sectionVisibility.mix}
-            onToggle={() => toggleSection("mix")}
-          />
+          <WorkspaceServiceMix filters={filters} isCollapsed={!sectionVisibility.mix} onToggle={() => toggleSection("mix")} />
 
           <CompetitiveExpansion
             filters={filters}

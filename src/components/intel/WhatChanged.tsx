@@ -18,6 +18,10 @@ const SIGNAL_PILLS = [
   "Expansion",
   "Sustainability",
   "Regulation",
+  "Technology",
+  "Social",
+  "Industrial",
+  "Strategic",
 ];
 
 const PILL_COLORS: Record<string, string> = {
@@ -30,32 +34,38 @@ const PILL_COLORS: Record<string, string> = {
   Expansion: "bg-blue-500",
   Sustainability: "bg-lime-600",
   Regulation: "bg-amber-500",
+  Technology: "bg-violet-500",
+  Social: "bg-sky-500",
+  Industrial: "bg-orange-500",
+  Strategic: "bg-emerald-500",
 };
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-function publicationTime(item: IntelligenceSignal): number | null {
-  const publishedAt = parseSignalDate(item.source?.publishedAt);
-  return publishedAt && Number.isFinite(publishedAt.getTime()) ? publishedAt.getTime() : null;
+function activityTime(item: IntelligenceSignal): number | null {
+  const activityAt = parseSignalDate(item.detectedAt) ?? parseSignalDate(item.source?.publishedAt) ?? parseSignalDate(item.date);
+  return activityAt && Number.isFinite(activityAt.getTime()) ? activityAt.getTime() : null;
 }
 
-export default function WhatChanged({ initialData }: { initialData: IntelligenceSignal[] }) {
+type CompanyLogoRecord = { name: string; slug: string; domain?: string | null; logoUrl?: string | null };
+
+export default function WhatChanged({ initialData, competitors = [] }: { initialData: IntelligenceSignal[]; competitors?: CompanyLogoRecord[] }) {
   const [secondarySignal, setSecondarySignal] = useState("All");
   const [showAll, setShowAll] = useState(false);
   const visibleLimit = 6;
+  const competitorsBySlug = useMemo(() => new Map(competitors.map((competitor) => [competitor.slug, competitor])), [competitors]);
 
-  // This feed intentionally uses source publication timestamps only. A record
-  // without a valid publishedAt is not allowed to borrow its ingestion date.
+  // Prefer source publication time; use detection time for non-news intelligence.
   const publishedData = useMemo(() => {
     const now = Date.now();
     const cutoff = now - SEVEN_DAYS_MS;
 
     return initialData
-      .map((item) => ({ item, publishedAt: publicationTime(item) }))
-      .filter(({ publishedAt }) => publishedAt !== null && publishedAt >= cutoff && publishedAt <= now)
-      .sort((a, b) => (b.publishedAt ?? 0) - (a.publishedAt ?? 0))
-      .map(({ item, publishedAt }) => {
-        const date = new Date(publishedAt as number);
+      .map((item) => ({ item, activityAt: activityTime(item) }))
+      .filter(({ activityAt }) => activityAt !== null && activityAt >= cutoff && activityAt <= now)
+      .sort((a, b) => (b.activityAt ?? 0) - (a.activityAt ?? 0))
+      .map(({ item, activityAt }) => {
+        const date = new Date(activityAt as number);
         return {
           ...item,
           date: date.toLocaleDateString("en-GB", {
@@ -97,16 +107,16 @@ export default function WhatChanged({ initialData }: { initialData: Intelligence
             </span>
             <div className="min-w-0">
               <p className="text-[12px] font-extrabold tracking-tight text-slate-900">
-                {filteredData.length.toLocaleString()} published update{filteredData.length === 1 ? "" : "s"}
+                {filteredData.length.toLocaleString()} intelligence update{filteredData.length === 1 ? "" : "s"}
               </p>
               <p className="mt-0.5 text-[10px] font-medium text-slate-500">
-                Rolling 7-day window · newest publication first
+                Rolling 7-day window · all pillars · newest activity first
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-100 bg-emerald-50 px-2.5 py-1 text-[9px] font-extrabold uppercase tracking-[0.1em] text-emerald-700">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Publication date
+            Activity date
           </span>
         </div>
 
@@ -142,7 +152,7 @@ export default function WhatChanged({ initialData }: { initialData: Intelligence
         <>
           <div className="space-y-3">
             {visibleItems.map((item) => (
-              <IntelligenceItem key={item.id} item={item} />
+              <IntelligenceItem key={item.id} item={item} company={competitorsBySlug.get(item.company.slug)} />
             ))}
           </div>
 
@@ -165,9 +175,9 @@ export default function WhatChanged({ initialData }: { initialData: Intelligence
           <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-white text-slate-400 shadow-sm ring-1 ring-slate-200">
             <SearchX className="h-5 w-5" />
           </div>
-          <h3 className="text-[14px] font-extrabold text-slate-900">No published updates in the last 7 days</h3>
+          <h3 className="text-[14px] font-extrabold text-slate-900">No recent intelligence in the last 7 days</h3>
           <p className="mt-1.5 max-w-sm text-[11px] leading-5 text-slate-500">
-            This digest only includes records with a source publication date. Undated records and older developments stay out of the recent feed.
+            New source publications and newly detected records across all connected pillars will appear here.
           </p>
         </div>
       )}

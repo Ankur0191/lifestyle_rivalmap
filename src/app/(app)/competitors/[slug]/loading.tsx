@@ -4,8 +4,8 @@ export default function CompetitorLoading() {
   return (
     <IntelligenceLoadingPanel
       layout="page"
-      title="Building the competitor picture"
-      subtitle="Connecting source evidence, hiring activity, leadership changes and the technology footprint."
+      title="See the whole picture."
+      subtitle="Preparing company evidence, workforce signals and competitive developments."
       accent="blue"
     />
   );

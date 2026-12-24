@@ -17,6 +17,7 @@ import {
   Trophy, Lightbulb, Info,
 } from "lucide-react";
 import { formatMetric, formatMillions, formatFinancialFact, type CompetitorFinancials } from "@/data/mockFinancials";
+import { useFinancialCurrency } from "@/lib/financial-currency/FinancialCurrencyContext";
 import { useFinancialIntelligence } from "@/lib/financials/useFinancialIntelligence";
 import { cn } from "@/lib/utils";
 
@@ -429,6 +430,7 @@ export default function CompetitorFinancialPage() {
   const params = useParams();
   const slug = params?.slug as string;
   const { providers, loading, error, updatedAt, refresh } = useFinancialIntelligence();
+  const { formatMetric, formatMillions } = useFinancialCurrency();
   const comp = providers.find((provider) => provider.slug === slug);
 
   // ── Chart type state (initialized from localStorage) ─────────────────────

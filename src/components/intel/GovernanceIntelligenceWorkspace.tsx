@@ -133,7 +133,7 @@ function PersonDetail({ person, onClose }: { person: GovernancePerson; onClose: 
             </div>
             <div className="rounded-xl border border-slate-200 p-3">
               <p className="text-[11px] font-black uppercase tracking-wider text-slate-400">Reporting relationship</p>
-              <p className="mt-1 text-[14px] leading-relaxed text-slate-600">Not present in the current TIC governance source. No direct reporting line is asserted.</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-slate-600">Not present in the current Lifestyle governance source. No direct reporting line is asserted.</p>
             </div>
             {person.highlightReason && <div className="rounded-xl border border-violet-100 bg-violet-50/70 p-3"><p className="text-[11px] font-black uppercase tracking-wider text-violet-500">Source note</p><p className="mt-1 text-[14px] leading-relaxed text-violet-950">{person.highlightReason}</p></div>}
           </div>
@@ -222,7 +222,7 @@ function CoverageAnalysis({ companies, selectedCompany }: { companies: Governanc
       <p className="mt-3 text-[14px] leading-[1.65] text-slate-700">
         {selectedCompany
           ? selectedCompany.boardMembers.length + " board / oversight profiles, " + selectedCompany.executives.length + " executive profiles and " + selectedCompany.shareholders.length + " shareholder records are linked to " + selectedCompany.name + "."
-          : "Governance profiles are currently linked to " + covered + " of " + companies.length + " tracked TIC companies."}
+          : "Governance profiles are currently linked to " + covered + " of " + companies.length + " tracked Lifestyle companies."}
       </p>
       <div className="mt-3 rounded-xl border border-violet-100 bg-white/80 p-3">
         <p className="text-[11px] font-black uppercase tracking-wider text-violet-600">Coverage gap</p>
@@ -291,19 +291,19 @@ export default function GovernanceIntelligenceWorkspace({ initialData }: Props) 
 
   const tabContent = () => {
     if (globalTab === "developments" || companyTab === "events") {
-      return <EmptyPanel title="No verified governance-change events are connected" detail="TIC currently stores board, executive and shareholder profiles, but it does not have a dedicated governance-events dataset. General company news is intentionally not relabelled as a board appointment or resignation." />;
+      return <EmptyPanel title="No verified governance-change events are connected" detail="Lifestyle currently stores board, executive and shareholder profiles, but it does not have a dedicated governance-events dataset. General company news is intentionally not relabelled as a board appointment or resignation." />;
     }
 
     if (globalTab === "board" || companyTab === "board") {
       const people = globalTab === "board" ? allBoard : (selectedCompany?.boardMembers || []).map((person) => ({ ...person, companyName: selectedCompany?.name }));
       return (
-        <PersonCollection title={globalTab === "board" ? "Board and oversight directory · all TIC companies" : (selectedCompany?.name || "Company") + " · Board and oversight"} people={people} selectedId={selectedPerson?.id} onSelect={setSelectedPerson}/>
+        <PersonCollection title={globalTab === "board" ? "Board and oversight directory · all Lifestyle companies" : (selectedCompany?.name || "Company") + " · Board and oversight"} people={people} selectedId={selectedPerson?.id} onSelect={setSelectedPerson}/>
       );
     }
 
     if (globalTab === "executives" || companyTab === "executives") {
       const people = globalTab === "executives" ? allExecutives : (selectedCompany?.executives || []).map((person) => ({ ...person, companyName: selectedCompany?.name }));
-      return <PersonCollection title={globalTab === "executives" ? "Executive directory · all TIC companies" : (selectedCompany?.name || "Company") + " · Executive leadership"} people={people as GovernancePerson[]} selectedId={selectedPerson?.id} onSelect={setSelectedPerson}/>;
+      return <PersonCollection title={globalTab === "executives" ? "Executive directory · all Lifestyle companies" : (selectedCompany?.name || "Company") + " · Executive leadership"} people={people as GovernancePerson[]} selectedId={selectedPerson?.id} onSelect={setSelectedPerson}/>;
     }
 
     if (globalTab === "shareholders" || companyTab === "ownership") {
@@ -357,7 +357,7 @@ export default function GovernanceIntelligenceWorkspace({ initialData }: Props) 
     const board = selectedCompany?.boardMembers || [];
     const executives = selectedCompany?.executives || [];
     if (!selectedCompany || (!board.length && !executives.length)) {
-      return <EmptyPanel title="No governance profiles for this company yet" detail="This company is in the TIC competitor directory, but no board or executive records are currently linked to it. The company remains visible so coverage gaps are explicit." />;
+      return <EmptyPanel title="No governance profiles for this company yet" detail="This company is in the Lifestyle competitor directory, but no board or executive records are currently linked to it. The company remains visible so coverage gaps are explicit." />;
     }
 
     const showExecutives = showAllExecutives ? remainingExecutives : remainingExecutives.slice(0, 8);
@@ -542,27 +542,27 @@ export default function GovernanceIntelligenceWorkspace({ initialData }: Props) 
 
                       <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-[0_2px_10px_rgba(15,23,42,.025)]">
                         <div className="flex items-center justify-between gap-2"><h3 className="text-[14px] font-extrabold text-slate-900">Recent governance changes</h3><span className="rounded-full bg-slate-100 px-2 py-1 text-[10px] font-bold text-slate-500">Verified only</span></div>
-                        <div className="mt-3"><EmptyPanel title="No verified changes connected" detail="The TIC database does not yet contain a dedicated governance-change event feed for this company." /></div>
+                        <div className="mt-3"><EmptyPanel title="No verified changes connected" detail="The Lifestyle database does not yet contain a dedicated governance-change event feed for this company." /></div>
                       </section>
 
                       <CoverageAnalysis companies={initialData.companies} selectedCompany={company}/>
                     </aside>
                   </div>
                 </>
-              ) : <EmptyPanel title="No tracked companies" detail="Add a TIC competitor to begin building company-wise governance profiles."/>}
+              ) : <EmptyPanel title="No tracked companies" detail="Add a Lifestyle competitor to begin building company-wise governance profiles."/>}
             </main>
           </div>
         ) : (
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
             <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
-              <div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-[11px] font-black uppercase tracking-[.16em] text-blue-700">TIC company universe</p><h2 className="mt-1 text-[15px] font-extrabold text-slate-900">{GLOBAL_TABS.find((tab) => tab.id === globalTab)?.label}</h2></div><button type="button" onClick={() => setGlobalTab("company")} className="inline-flex items-center gap-1 text-[12px] font-bold text-blue-700"><ArrowLeft className="h-3 w-3"/> Company view</button></div>
+              <div className="mb-4 flex items-center justify-between gap-3"><div><p className="text-[11px] font-black uppercase tracking-[.16em] text-blue-700">Lifestyle company universe</p><h2 className="mt-1 text-[15px] font-extrabold text-slate-900">{GLOBAL_TABS.find((tab) => tab.id === globalTab)?.label}</h2></div><button type="button" onClick={() => setGlobalTab("company")} className="inline-flex items-center gap-1 text-[12px] font-bold text-blue-700"><ArrowLeft className="h-3 w-3"/> Company view</button></div>
               {tabContent()}
             </section>
             <aside className="space-y-3"><CoverageAnalysis companies={initialData.companies}/><div className="rounded-2xl border border-slate-200 bg-white p-4"><h3 className="text-[14px] font-extrabold text-slate-900">Governance data coverage</h3><p className="mt-2 text-[12px] leading-relaxed text-slate-600">{initialData.coverageNote}</p></div></aside>
           </div>
         )}
         {boardDataWarning && <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[12px] leading-relaxed text-amber-900"><CircleHelp className="mt-0.5 h-3.5 w-3.5 shrink-0"/> Some records stored in the board-member table are explicitly tagged as Executive. They are classified by designation in this view rather than displayed as independent board directors.</div>}
-        <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2 text-[11px] text-slate-400"><span>{initialData.companies.length} tracked TIC companies · {totalUniquePeople} unique board / executive profiles · {initialData.totalShareholders} shareholder records</span><span>Source-linked governance · Refreshed {new Date(initialData.generatedAt).toLocaleString()}</span></footer>
+        <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2 text-[11px] text-slate-400"><span>{initialData.companies.length} tracked Lifestyle companies · {totalUniquePeople} unique board / executive profiles · {initialData.totalShareholders} shareholder records</span><span>Source-linked governance · Refreshed {new Date(initialData.generatedAt).toLocaleString()}</span></footer>
       </div>
       {selectedPerson && <PersonDetail person={selectedPerson} onClose={() => setSelectedPerson(null)}/>}
     </div>

@@ -69,7 +69,7 @@ function usableExternalUrl(value?: string): string | undefined {
   }
 }
 
-export default function IntelligenceItem({ item, isSelected = false }: { item: IntelligenceSignal; isSelected?: boolean }) {
+export default function IntelligenceItem({ item, isSelected = false, company }: { item: IntelligenceSignal; isSelected?: boolean; company?: { domain?: string | null; logoUrl?: string | null } }) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [isDiscussionOpen, setIsDiscussionOpen] = useState(false);
   const [discussionNote, setDiscussionNote] = useState("");
@@ -79,8 +79,8 @@ export default function IntelligenceItem({ item, isSelected = false }: { item: I
   const displayType = formatLabel(item.type);
   const pillarSlug = item.pillar.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
   const compData = COMPETITOR_SLUG_MAP.get(item.company.slug);
-  const domain = "domain" in (compData ?? {}) ? (compData as { domain?: string }).domain : undefined;
-  const logoUrl = "logo_url" in (compData ?? {}) ? (compData as { logo_url?: string }).logo_url : undefined;
+  const domain = company?.domain ?? ("domain" in (compData ?? {}) ? (compData as { domain?: string }).domain : undefined);
+  const logoUrl = company?.logoUrl ?? ("logo_url" in (compData ?? {}) ? (compData as { logo_url?: string }).logo_url : undefined);
 
   const buildShareText = () => {
     const profileUrl = typeof window !== "undefined"
@@ -151,7 +151,6 @@ export default function IntelligenceItem({ item, isSelected = false }: { item: I
         <div className="min-w-0">
           <div className="mb-2.5 flex flex-wrap items-center gap-2">
             <CompanyLogo name={item.company.name} domain={domain} logoUrl={logoUrl} size={25} compact className="shrink-0" />
-            <span className="text-[12px] font-bold tracking-tight text-slate-800">{item.company.name}</span>
             <span className={cn("inline-flex items-center rounded-md border px-2 py-1 text-[9px] font-extrabold uppercase tracking-[0.08em]", theme.badge)}>
               {displayType}
             </span>

@@ -132,10 +132,10 @@ export default function CompetitivePulse({
   }, []);
 
   const primaryCompetitor = allCompetitors.find((competitor) => competitor.isPrimary) ?? {
-    id: "bureau-veritas",
-    slug: "bureau-veritas",
-    name: "Bureau Veritas",
-    domain: "bureauveritas.com",
+    id: "aspire-lifestyles",
+    slug: "aspire-lifestyles",
+    name: "Aspire Lifestyles",
+    domain: "aspirelifestyles.com",
     logoUrl: null,
     isPrimary: true,
     isTracked: true,
@@ -218,7 +218,7 @@ export default function CompetitivePulse({
 
   useEffect(() => {
     if (selectedNodeId || nodes.length <= 1) return;
-    const preferred = nodes.find((node) => node.slug.toLowerCase() === "sgs") ??
+    const preferred = nodes.find((node) => node.slug.toLowerCase() === "ten-technologies-group") ??
       nodes.find((node) => !node.isPrimary && node.signalCount > 0) ??
       nodes.find((node) => !node.isPrimary) ??
       nodes[0];

@@ -59,6 +59,7 @@ function buildLogoDevUrl(domain: string, size: number): string {
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 export type CompanyLogoProps = {
+  companyId?: string | null;
   /** Company display name (used for initials fallback + alt text) */
   name: string;
   /** Primary domain — drives the Logo.dev CDN lookup */

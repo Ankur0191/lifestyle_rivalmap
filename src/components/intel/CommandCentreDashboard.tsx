@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   Activity,
@@ -13,13 +14,11 @@ import {
   CircleDollarSign,
   Cpu,
   FileSearch,
-  Globe2,
   Handshake,
   Landmark,
   Lightbulb,
   Network,
   Search,
-  Layers3,
   ShieldAlert,
   Target,
   TrendingDown,
@@ -34,7 +33,7 @@ import { inferSignalFunction, matchesNormalizedOption, normalizeSearchText, norm
 import IntelFilters from "@/components/intel/IntelFilters";
 import CompanyLogo from "@/components/ui/CompanyLogo";
 import CommandCentreVisuals from "@/components/intel/CommandCentreVisuals";
-import ExecutiveCopilot from "@/components/intel/ExecutiveCopilot";
+import SnapshotDetailWorkspace, { type SnapshotView } from "@/components/intel/SnapshotDetailWorkspace";
 
 type DashboardCompetitor = {
   id: string;
@@ -49,6 +48,7 @@ type DashboardCompetitor = {
 };
 
 type CommandCentreProps = {
+  userName: string | null;
   intelligence: IntelligenceSignal[];
   allIntelligence: IntelligenceSignal[];
   dateBasis: "detected" | "event";
@@ -111,29 +111,6 @@ function formatRefreshTime(value: string | null) {
   return new Date(value).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
 }
 
-function PanelTitle({ eyebrow, title, detail, action }: {
-  eyebrow?: string;
-  title: string;
-  detail?: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-3 border-b border-[var(--border)]/80 px-5 py-4 sm:px-6">
-      <div className="min-w-0">
-        {eyebrow && (
-          <p className="mb-1 inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.18em] text-[var(--accent)]">
-            <span className="h-1 w-4 rounded-full bg-[var(--accent)]" />
-            {eyebrow}
-          </p>
-        )}
-        <h2 className="text-[16px] font-extrabold tracking-[-0.025em] text-[var(--text-primary)]">{title}</h2>
-        {detail && <p className="mt-1 max-w-2xl text-[11px] leading-relaxed text-[var(--text-secondary)]">{detail}</p>}
-      </div>
-      {action}
-    </div>
-  );
-}
-
 function MiniSparkline({ values, color, label }: { values: number[]; color: string; label: string }) {
   const max = Math.max(1, ...values);
   const points = values.map((value, index) => ({
@@ -163,97 +140,39 @@ function MetricCard({ label, value, detail, icon: Icon, onClick, accent, trendLa
   sparklineValues: number[];
 }) {
   const content = (
-    <div className="relative flex min-h-[88px] flex-col justify-between gap-1.5 overflow-hidden">
+    <div className="relative flex h-full min-h-[110px] text-left flex-col justify-between gap-1.5 overflow-hidden">
       <div aria-hidden="true" className="pointer-events-none absolute -right-7 -top-8 h-20 w-20 rounded-full blur-2xl opacity-30" style={{ background: accent }} />
       <div className="relative flex min-w-0 items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2">
           <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[10px] border" style={{ color: accent, borderColor: `color-mix(in srgb, ${accent} 26%, var(--border))`, background: `color-mix(in srgb, ${accent} 11%, var(--surface))` }}>
             <Icon className="h-3.5 w-3.5" strokeWidth={2.2} />
           </span>
-          <p className="truncate text-[10px] font-extrabold tracking-tight text-[var(--text-secondary)]">{label}</p>
+          <p className="text-[14px] font-bold leading-tight text-[var(--text-primary)]">{label}</p>
         </div>
         {trendLabel && (
-          <span title={meaning || "Compared with the immediately preceding equal-length period"} className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[8px] font-black tabular-nums ${trendNeutral ? "bg-[var(--status-info-soft)] text-[var(--status-info)]" : trendPositive === false ? "bg-[var(--status-critical-soft)] text-[var(--status-critical)]" : "bg-[var(--status-positive-soft)] text-[var(--status-positive)]"}`}>
-            {trendPositive === false ? <TrendingDown className="h-2.5 w-2.5" /> : <TrendingUp className="h-2.5 w-2.5" />}
+          <span title={meaning || "Compared with the immediately preceding equal-length period"} className={`inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[12px] font-black tabular-nums ${trendNeutral || trendLabel === "0%" ? "bg-[var(--status-info-soft)] text-[var(--status-info)]" : trendPositive === false ? "bg-[var(--status-critical-soft)] text-[var(--status-critical)]" : "bg-[var(--status-positive-soft)] text-[var(--status-positive)]"}`}>
+            {trendLabel === "NEW" || trendLabel === "0%" ? null : trendLabel.startsWith("-") ? <TrendingDown className="h-2.5 w-2.5" /> : <TrendingUp className="h-2.5 w-2.5" />}
             {trendLabel}
           </span>
         )}
       </div>
-      <div className="relative grid grid-cols-[minmax(72px,.72fr)_minmax(0,1.28fr)] items-center gap-3">
-        <p className="font-display text-[26px] font-black leading-none tracking-[-0.045em] tabular-nums text-[var(--text-primary)]">{value}</p>
+      <div className="relative grid grid-cols-[auto_minmax(0,1.28fr)] items-center gap-3">
+        <p className="font-display text-[32px] font-black leading-none tracking-[-0.045em] tabular-nums text-[var(--text-primary)]">{value}</p>
         <div className="min-w-0">
           <MiniSparkline values={sparklineValues} color={accent} label={`${label} daily activity over the last 30 days`} />
         </div>
       </div>
-      <div className="relative flex min-w-0 items-center justify-between gap-2 text-[8px] leading-relaxed text-[var(--text-muted)]">\n        <p title={detail} className="min-w-0 truncate">{detail}</p>\n        <span className="shrink-0 font-semibold uppercase tracking-[0.1em]">Daily · 30D</span>\n      </div>
+      <p className="relative text-[12px] leading-5 text-[var(--text-secondary)]">{detail}</p>
     </div>
   );
 
-  const className = "group relative min-w-0 overflow-hidden rounded-[16px] border border-[var(--border)] border-t-[3px] bg-[var(--surface)] px-3 py-2 shadow-[var(--card-shadow)] transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]";
+  const className = "group relative min-w-0 overflow-hidden rounded-[16px] border border-[var(--border)] border-t-[3px] bg-[var(--surface)] p-3.5 shadow-[var(--card-shadow)] transition duration-200 hover:-translate-y-0.5 hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]";
   return onClick ? (
     <button type="button" onClick={onClick} className={className} style={{ borderTopColor: accent }}>{content}</button>
   ) : (
     <div className={className} style={{ borderTopColor: accent }}>{content}</div>
   );
 }
-
-function IntelligenceOrbit({ signalCount, competitorCount, leadCategory, marketCount }: {
-  signalCount: number;
-  competitorCount: number;
-  leadCategory: string;
-  marketCount: number;
-}) {
-  return (
-    <div className="relative mx-auto h-[142px] w-full max-w-[500px] lg:ml-auto lg:mr-0 lg:h-[154px]">
-      <svg viewBox="0 0 560 260" className="absolute inset-0 h-full w-full" aria-hidden="true">
-        <defs>
-          <linearGradient id="rm-mountain-back" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#A8B9FF" stopOpacity=".82" />
-            <stop offset="52%" stopColor="#8F86E8" stopOpacity=".56" />
-            <stop offset="100%" stopColor="#F5A4C8" stopOpacity=".24" />
-          </linearGradient>
-          <linearGradient id="rm-mountain-front" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#DDE5FF" stopOpacity=".96" />
-            <stop offset="50%" stopColor="#A2A8F4" stopOpacity=".7" />
-            <stop offset="100%" stopColor="#6E62C8" stopOpacity=".42" />
-          </linearGradient>
-          <linearGradient id="rm-mountain-glow" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="#F3A8C8" />
-            <stop offset="45%" stopColor="#F8D6E6" />
-            <stop offset="100%" stopColor="#A6B9FF" />
-          </linearGradient>
-        </defs>
-        <circle cx="420" cy="96" r="94" fill="#FFFFFF" opacity=".12" />
-        <path d="M0 224 L62 178 L102 196 L174 105 L222 158 L292 74 L341 136 L402 42 L449 114 L498 88 L560 160 L560 260 L0 260Z" fill="url(#rm-mountain-back)" />
-        <path d="M0 236 L58 199 L103 213 L174 130 L211 170 L292 96 L332 152 L402 65 L444 127 L498 111 L560 183 L560 260 L0 260Z" fill="url(#rm-mountain-front)" />
-        <path d="M147 136 L174 105 L195 137 L181 129 L174 115 L165 132Z M268 119 L292 74 L316 121 L295 104 L290 88 L280 111Z M382 92 L402 42 L430 100 L408 77 L402 56 L394 84Z" fill="#FFFFFF" opacity=".82" />
-        <path d="M0 225 C95 212 114 221 180 204 S299 197 362 210 S481 197 560 185" fill="none" stroke="url(#rm-mountain-glow)" strokeWidth="2" opacity=".9" />
-        <path d="M120 180 C192 138 248 156 310 132 S420 115 520 145" fill="none" stroke="#FFFFFF" strokeWidth="1.2" strokeDasharray="3 7" opacity=".62" />
-        <path d="M175 105 L230 160 L292 74 L345 137 L402 42 L455 128" fill="none" stroke="#FFFFFF" strokeWidth="1" opacity=".34" />
-        {[{x:230,y:160},{x:292,y:74},{x:345,y:137},{x:402,y:42},{x:455,y:128},{x:520,y:145}].map((p,i)=>(
-          <g key={i}><circle cx={p.x} cy={p.y} r="5" fill="#FFFFFF" opacity=".95"/><circle cx={p.x} cy={p.y} r="12" fill="none" stroke="#FFFFFF" opacity=".32"/></g>
-        ))}
-      </svg>
-
-      <div className="absolute left-[2%] top-[16%] rounded-xl border border-white/25 bg-white/15 px-3 py-2 text-white shadow-lg backdrop-blur-md">
-        <p className="text-[8px] font-black uppercase tracking-[0.15em] text-white/65">Market signal</p>
-        <p className="mt-0.5 max-w-[135px] truncate text-[10px] font-extrabold">{leadCategory}</p>
-      </div>
-      <div className="absolute right-[1%] top-[8%] rounded-xl border border-white/25 bg-white/15 px-3 py-2 text-white shadow-lg backdrop-blur-md">
-        <p className="text-[8px] font-black uppercase tracking-[0.15em] text-white/65">Signals in view</p>
-        <p className="mt-0.5 text-[17px] font-black leading-none tabular-nums">{signalCount.toLocaleString()}</p>
-      </div>
-      <div className="absolute bottom-[4%] left-[16%] rounded-xl border border-white/25 bg-[#171033]/25 px-3 py-2 text-white shadow-lg backdrop-blur-md">
-        <p className="text-[8px] font-black uppercase tracking-[0.15em] text-white/65">Competitive coverage</p>
-        <p className="mt-0.5 text-[12px] font-extrabold">{competitorCount} tracked · {marketCount} markets</p>
-      </div>
-      <div className="absolute right-[18%] top-[49%] flex h-9 w-9 items-center justify-center rounded-full border border-white/70 bg-blue-300/35 shadow-[0_0_0_8px_rgba(255,255,255,.09),0_0_36px_rgba(196,181,253,.75)] backdrop-blur-sm">
-        <span className="h-2.5 w-2.5 rounded-full bg-white" />
-      </div>
-    </div>
-  );
-}
-
 
 function signalSearchText(signal: IntelligenceSignal) {
   return normalizeSearchText([
@@ -365,6 +284,36 @@ export default function CommandCentreDashboard({
   onSelectCompetitor,
   onOpenExplorer,
 }: CommandCentreProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const requestedSnapshot = searchParams.get("snapshot");
+  const snapshotView: SnapshotView | null =
+    requestedSnapshot === "moves" || requestedSnapshot === "opportunities" || requestedSnapshot === "risks"
+      ? requestedSnapshot
+      : null;
+
+  const openSnapshot = (view: SnapshotView) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("snapshot", view);
+    router.push(pathname + "?" + params.toString(), { scroll: false });
+  };
+
+  const closeSnapshot = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("snapshot");
+    const query = params.toString();
+    router.push(pathname + (query ? "?" + query : ""), { scroll: false });
+  };
+
+  const openExplorerFromSnapshot = () => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("snapshot");
+    const query = params.toString();
+    router.replace(pathname + (query ? "?" + query : ""), { scroll: false });
+    onOpenExplorer();
+  };
+
   const [pillarSearch, setPillarSearch] = useState("");
   const [pillarCoverage, setPillarCoverage] = useState<"all" | "connected" | "empty">("all");
 
@@ -397,11 +346,20 @@ export default function CommandCentreDashboard({
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   }, [intelligence]);
 
-  const recentSignals = useMemo(() => {
+  const topRecentSignals = useMemo(() => {
     const source = feedIntelligence.length > 0 ? feedIntelligence : intelligence;
+    const seen = new Set<string>();
     return [...source]
       .sort((a, b) => (signalTimestamp(b)?.getTime() ?? 0) - (signalTimestamp(a)?.getTime() ?? 0))
-      .slice(0, 5);
+      .filter((signal) => {
+        // Collapse repeated headlines in the preview only. Keep source counts intact.
+        const title = normalizeSearchText(signal.title);
+        const key = JSON.stringify([signal.company.slug, title || signal.id, formatSignalDate(signal)]);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .slice(0, 4);
   }, [feedIntelligence, intelligence]);
 
   const geographyCount = useMemo(
@@ -468,30 +426,25 @@ export default function CommandCentreDashboard({
       return date && date >= monthStart && date <= now;
     });
 
-    if (!range) return { current: intelligence, previous: [], month, hasBaseline: false };
+    if (!range) return { previous: [], month, hasBaseline: false };
 
-    const current = matching.filter((signal) => {
-      const date = timestamp(signal);
-      return date && date >= range.start && date <= range.end;
-    });
     const previous = matching.filter((signal) => {
       const date = timestamp(signal);
       return date && date >= range.previousStart && date <= range.previousEnd;
     });
 
-    return { current, previous, month, hasBaseline: true };
+    return { previous, month, hasBaseline: true };
   }, [allIntelligence, dateBasis, filters, customStartDate, customEndDate, globalSearchQuery]);
 
-  const comparisonCurrent = comparison?.current ?? intelligence;
-  const comparisonPrevious = comparison?.previous ?? [];
-  const hasGrowthBaseline = Boolean(comparison?.hasBaseline && comparisonPrevious.length > 0);
+  const comparisonPrevious = comparison.previous;
+  const hasGrowthBaseline = Boolean(comparison.hasBaseline && comparisonPrevious.length > 0);
   const signalGrowth = growthFromCounts(intelligence.length, comparisonPrevious.length, hasGrowthBaseline);
   const periodLabel = filters.time === "Custom"
     ? "the previous matching custom period"
-    : `the previous ${filters.time === "Last 7 Days" ? "7-day" : filters.time === "Last 30 Days" ? "30-day" : "90-day"} period`;
+    : `the previous ${(!filters.time || filters.time === "Last 7 Days") ? "7-day" : filters.time === "Last 30 Days" ? "30-day" : "90-day"} period`;
 
   const primaryCompany = competitors.find((competitor) => competitor.isPrimary) ?? null;
-  const chartIntelligence = comparison?.month ?? [];
+  const chartIntelligence = comparison.month;
   const totalTrend = dailySeries(chartIntelligence, dateBasis, () => true);
   const competitorMoveTrend = dailySeries(chartIntelligence, dateBasis, isCompetitorMove);
   const opportunityTrend = dailySeries(chartIntelligence, dateBasis, isOpportunitySignal);
@@ -525,31 +478,46 @@ export default function CommandCentreDashboard({
 
   const metricCards = [
     { label: "Total signals", value: intelligence.length.toLocaleString(), detail: loading ? "Refreshing live intelligence" : `Compared with ${periodLabel}`, icon: Activity, onClick: onOpenExplorer, accent: "var(--chart-1)", trendLabel: signalGrowth.label, trendPositive: signalGrowth.positive, trendNeutral: true, sparklineValues: totalTrend },
-    { label: "Competitor moves", value: competitorMoveCount.toLocaleString(), detail: "M&A, expansion, launches and partnerships", icon: Building2, accent: "var(--status-info)", trendLabel: competitorMoveGrowth.label, trendPositive: competitorMoveGrowth.positive, trendNeutral: true, meaning: "Records matched by movement tags and wording; compared with the previous period.", sparklineValues: competitorMoveTrend },
-    { label: "Opportunity signals", value: opportunityCount.toLocaleString(), detail: "Growth, demand, partnerships and wins", icon: Target, accent: "var(--opportunity)", trendLabel: opportunityGrowth.label, trendPositive: opportunityGrowth.positive, meaning: "Records matched by opportunity-related tags and wording; not an AI opportunity score.", sparklineValues: opportunityTrend },
-    { label: "Strategic risks", value: strategicRiskCount.toLocaleString(), detail: "Regulatory, compliance and risk-related records", icon: ShieldAlert, accent: "var(--status-high)", trendLabel: strategicRiskGrowth.label, trendPositive: strategicRiskGrowth.label ? !strategicRiskGrowth.positive : null, meaning: "Records matched by risk-related tags and wording; not an AI risk score.", sparklineValues: riskTrend },
+    { label: "Competitor moves", value: competitorMoveCount.toLocaleString(), detail: "M&A, expansion, launches and partnerships", icon: Building2, onClick: () => openSnapshot("moves"), accent: "var(--status-info)", trendLabel: competitorMoveGrowth.label, trendPositive: competitorMoveGrowth.positive, trendNeutral: true, meaning: "Records matched by movement tags and wording; compared with the previous period.", sparklineValues: competitorMoveTrend },
+    { label: "Opportunity signals", value: opportunityCount.toLocaleString(), detail: "Growth, demand, partnerships and wins", icon: Target, onClick: () => openSnapshot("opportunities"), accent: "var(--opportunity)", trendLabel: opportunityGrowth.label, trendPositive: opportunityGrowth.positive, meaning: "Records matched by opportunity-related tags and wording; not an AI opportunity score.", sparklineValues: opportunityTrend },
+    { label: "Strategic risks", value: strategicRiskCount.toLocaleString(), detail: "Regulation, compliance and risk", icon: ShieldAlert, onClick: () => openSnapshot("risks"), accent: "var(--status-high)", trendLabel: strategicRiskGrowth.label, trendPositive: strategicRiskGrowth.label ? !strategicRiskGrowth.positive : null, meaning: "Records matched by risk-related tags and wording; not an AI risk score.", sparklineValues: riskTrend },
   ];
 
   const chartColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"]; // Categorical hues; do not read these as status or severity.
   const lastUpdatedLabel = formatRefreshTime(lastRefreshedAt);
 
   const periodLabelShort = (filters.time || "Last 7 Days").replace("Last ", "");
-  const topRecentSignals = recentSignals.slice(0, 4);
+
+  if (snapshotView) {
+    return (
+      <SnapshotDetailWorkspace
+        view={snapshotView}
+        intelligence={intelligence}
+        competitors={competitors}
+        dateBasis={dateBasis}
+        filters={filters}
+        trackedCompetitorCount={trackedCompetitorCount}
+        onBack={closeSnapshot}
+        onOpenExplorer={openExplorerFromSnapshot}
+        onSelectCompetitor={onSelectCompetitor}
+        onSelectSignal={onSelectSignal}
+      />
+    );
+  }
 
   return (
     <div className="min-h-full bg-[var(--background)] px-3 py-3 sm:px-4 lg:px-5">
-      <div className="mx-auto max-w-[1760px] space-y-3">
-        <header className="flex flex-col gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-[var(--card-shadow)] lg:flex-row lg:items-center lg:justify-between">
+      <div className="@container mx-auto max-w-[1760px] space-y-4">
+        <header className="flex flex-col gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-[var(--card-shadow)] @[960px]:flex-row @[960px]:items-center @[960px]:justify-between">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.2em] text-[var(--accent)]">
+            <p className="inline-flex items-center gap-2 text-[12px] font-black uppercase tracking-[0.2em] text-[var(--accent)]">
               <span className={`h-2 w-2 rounded-full ${loading ? "animate-pulse bg-[var(--warning)]" : refreshError ? "bg-[var(--warning)]" : "bg-[var(--positive)]"}`} />
-              Executive intelligence
+              Command Center
             </p>
-            <h1 className="mt-1 font-display text-[clamp(24px,2.3vw,34px)] font-black leading-[1.05] tracking-[-0.05em] text-[var(--text-primary)]">
+            <h1 className="mt-1 text-balance font-display text-[clamp(24px,2.3vw,30px)] font-black leading-[1.05] tracking-[-0.05em] text-[var(--text-primary)]">
               The Advantage of <span className="text-[var(--accent)]">Knowing More</span>
             </h1>
-            <p className="mt-1 text-[11px] text-[var(--text-secondary)]">What changed, why it matters, and where to act next.</p>
-            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[9px] font-extrabold text-[var(--accent-strong)]">Intelligence briefing for <span className="font-black">{primaryCompany?.name || "your primary company"}</span></p>
+            <p className="mt-1 inline-flex items-center gap-1.5 rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[12px] font-extrabold text-[var(--accent-strong)]">Intelligence briefing for <span className="font-black">{primaryCompany?.name || "your primary company"}</span></p>
           </div>
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             <div className="flex flex-wrap items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] p-1">
@@ -559,55 +527,55 @@ export default function CommandCentreDashboard({
                   type="button"
                   onClick={() => onTimeFilterChange(time)}
                   aria-pressed={(filters.time || "Last 7 Days") === time}
-                  className={`rounded-lg px-2.5 py-1.5 text-[9px] font-extrabold transition ${(filters.time || "Last 7 Days") === time ? "bg-[var(--accent)] text-white shadow-sm" : "text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"}`}
+                  className={`rounded-lg px-2.5 py-1.5 text-[12px] font-extrabold transition ${(filters.time || "Last 7 Days") === time ? "bg-[var(--accent)] text-white shadow-sm" : "text-[var(--text-secondary)] hover:bg-[var(--surface)] hover:text-[var(--text-primary)]"}`}
                 >
                   {time === "Custom" ? "Custom" : time.replace("Last ", "")}
                 </button>
               ))}
             </div>
-            <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-[9px] font-bold text-[var(--text-secondary)]">
+            <span role="status" className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-2 text-[12px] font-bold text-[var(--text-secondary)]">
               {refreshError ? <ShieldAlert className="h-3.5 w-3.5 text-[var(--warning)]" /> : <CheckCircle2 className="h-3.5 w-3.5 text-[var(--positive)]" />}
-              {refreshError ? "Refresh attention" : `Updated ${lastUpdatedLabel}`}
+              {refreshError ? "Refresh failed" : loading ? "Refreshing…" : `Updated ${lastUpdatedLabel}`}
             </span>
           </div>
         </header>
 
         {filters.time === "Custom" && (
           <div className="flex flex-wrap items-end gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3">
-            <label className="flex flex-col gap-1 text-[9px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
+            <label className="flex flex-col gap-1 text-[12px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
               From
-              <input type="date" value={customStartDate} max={customEndDate || undefined} onChange={(event) => onCustomStartDateChange(event.target.value)} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--accent)]" />
+              <input type="date" value={customStartDate} max={customEndDate || undefined} onChange={(event) => onCustomStartDateChange(event.target.value)} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[14px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--accent)]" />
             </label>
-            <label className="flex flex-col gap-1 text-[9px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
+            <label className="flex flex-col gap-1 text-[12px] font-extrabold uppercase tracking-wider text-[var(--text-secondary)]">
               To
-              <input type="date" value={customEndDate} min={customStartDate || undefined} max={new Date().toISOString().slice(0, 10)} onChange={(event) => onCustomEndDateChange(event.target.value)} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--accent)]" />
+              <input type="date" value={customEndDate} min={customStartDate || undefined} max={new Date().toISOString().slice(0, 10)} onChange={(event) => onCustomEndDateChange(event.target.value)} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-[14px] font-semibold text-[var(--text-primary)] outline-none focus:border-[var(--accent)]" />
             </label>
           </div>
         )}
 
-        <IntelFilters filters={filters} setFilters={onFiltersChange} resultCount={intelligence.length} totalCount={totalSignalCount} />
+        <IntelFilters compact filters={filters} setFilters={onFiltersChange} resultCount={intelligence.length} totalCount={totalSignalCount} />
 
         {globalSearchQuery && (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--accent)]/20 bg-[var(--accent-soft)] px-4 py-2.5">
-            <p className="text-[11px] font-semibold text-[var(--text-primary)]">
+            <p className="text-[14px] font-semibold text-[var(--text-primary)]">
               Search results for <strong>“{globalSearchQuery}”</strong> · {intelligence.length} matching signals
             </p>
-            <button type="button" onClick={onClearSearch} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[10px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">Clear search</button>
+            <button type="button" onClick={onClearSearch} className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-[13px] font-bold text-[var(--text-secondary)] hover:text-[var(--text-primary)]">Clear search</button>
           </div>
         )}
 
-        <section className="space-y-1.5">
+        <section className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-            <h2 className="text-[10px] font-black uppercase tracking-[0.17em] text-[var(--text-secondary)]">Executive snapshot</h2>
-            <span className="text-[9px] font-medium text-[var(--text-muted)]">{intelligence.length.toLocaleString()} matching records · {trackedCompetitorCount} tracked competitors · {geographyCount} markets</span>
+            <h2 className="text-[18px] font-extrabold tracking-tight text-[var(--text-primary)]">Executive snapshot</h2>
+            <span className="text-[12px] font-medium text-[var(--text-secondary)]">{intelligence.length.toLocaleString()} matching records · {trackedCompetitorCount} tracked competitors · {geographyCount} {geographyCount === 1 ? "market" : "markets"}</span>
           </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 @[500px]:grid-cols-2 @[960px]:grid-cols-4">
             {metricCards.map((metric) => (
               <MetricCard key={metric.label} {...metric} />
             ))}
           </div>
-          <p className="px-1 text-[8px] leading-relaxed text-[var(--text-muted)]">
-            Opportunity and risk cards count records matched by existing tags and keywords; they are evidence indicators, not model-generated scores.
+          <p className="px-1 text-[12px] leading-relaxed text-[var(--text-secondary)]">
+            Changes compare with {periodLabel}. Trend lines show the last 30 days. Opportunity and risk counts use tags and keywords.
           </p>
         </section>
 
@@ -629,32 +597,21 @@ export default function CommandCentreDashboard({
               onOpenExplorer={onOpenExplorer}
             />
           </div>
-          <div className="min-w-0">
-            <ExecutiveCopilot
-              intelligence={intelligence}
-              recentSignals={recentSignals}
-              themeCounts={themeCounts}
-              competitorRows={competitorRows}
-              geographyCounts={geographyCounts}
-              onSelectCompetitor={(name) => onSelectCompetitor(name)}
-              onOpenExplorer={onOpenExplorer}
-            />
-          </div>
         </section>
 
         <section className="overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)] shadow-[var(--card-shadow)]">
           <div className="flex flex-wrap items-end justify-between gap-2 border-b border-[var(--border)] px-4 py-3">
             <div>
-              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-[var(--accent)]">What changed</p>
-              <h2 className="mt-0.5 text-[16px] font-extrabold tracking-tight text-[var(--text-primary)]">Strategic intelligence</h2>
-              <p className="mt-0.5 text-[10px] text-[var(--text-secondary)]">Key developments from the selected period, ranked by recency.</p>
+              <p className="text-[12px] font-black uppercase tracking-[0.18em] text-[var(--accent)]">What changed</p>
+              <h2 className="mt-0.5 text-[18px] font-extrabold tracking-tight text-[var(--text-primary)]">Strategic intelligence</h2>
+              <p className="mt-0.5 text-[13px] text-[var(--text-secondary)]">Key developments from the selected period, ranked by recency.</p>
             </div>
-            <button type="button" onClick={onOpenExplorer} className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[var(--accent)] hover:underline">View all movements <ArrowRight className="h-3 w-3" /></button>
+            <button type="button" onClick={onOpenExplorer} className="inline-flex items-center gap-1 text-[13px] font-extrabold text-[var(--accent)] hover:underline">View all movements <ArrowRight className="h-3 w-3" /></button>
           </div>
           {topRecentSignals.length > 0 ? (
-            <div className="grid grid-cols-1 gap-2.5 p-3 sm:grid-cols-2 2xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2.5 p-3 @[560px]:grid-cols-2 @[1240px]:grid-cols-4">
               {topRecentSignals.map((signal, index) => {
-                const company = competitors.find((item) => item.slug === signal.company.slug);
+                const company = competitors.find((item) => item.slug === signal.company.slug) ?? competitors.find((item) => normalizeSearchText(item.name) === normalizeSearchText(signal.company.name));
                 const accent = chartColors[index % chartColors.length];
                 const type = normalizeSignalType(signal.type, signal.category, signal.pillar) || "Signal";
                 const why = signal.whyItMatters || signal.implication || signal.summary;
@@ -665,18 +622,18 @@ export default function CommandCentreDashboard({
                     onClick={() => { onSelectCompetitor(signal.company.name, signal.type); onOpenExplorer(); }}
                     className="group flex min-w-0 flex-col rounded-[16px] border border-[var(--border)] bg-[var(--surface)] p-3 text-left transition hover:-translate-y-0.5 hover:border-[var(--accent)]/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
                   >
-                    <div className="flex items-center gap-2">
+                    <div className="flex w-full items-center gap-2">
                       <CompanyLogo name={signal.company.name} domain={company?.domain} logoUrl={company?.logoUrl} size={31} compact />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-[10px] font-extrabold text-[var(--text-primary)]">{signal.company.name}</p>
-                        <p className="text-[8px] text-[var(--text-muted)]">{formatSignalDate(signal)}</p>
+                        <p className="truncate text-[13px] font-bold">{signal.company.name}</p>
+                        <p className="text-[12px] text-[var(--text-secondary)]">{formatSignalDate(signal)}</p>
                       </div>
-                      <span className="max-w-[42%] truncate rounded-full px-2 py-1 text-[8px] font-black" style={{ color: accent, background: `color-mix(in srgb, ${accent} 12%, var(--surface))` }}>{type}</span>
+                      <span className="max-w-[42%] truncate rounded-full px-2 py-1 text-[12px] font-black" style={{ color: accent, background: `color-mix(in srgb, ${accent} 12%, var(--surface))` }}>{type}</span>
                     </div>
-                    <p className="mt-3 line-clamp-2 min-h-[34px] text-[11px] font-extrabold leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent)]">{signal.title}</p>
+                    <p className="mt-3 line-clamp-2 min-h-[40px] text-[15px] font-extrabold leading-snug text-[var(--text-primary)] group-hover:text-[var(--accent)]">{signal.title}</p>
                     <div className="mt-2 flex-1 rounded-xl px-2.5 py-2" style={{ background: `color-mix(in srgb, ${accent} 8%, var(--surface))` }}>
-                      <p className="text-[8px] font-black uppercase tracking-[0.12em]" style={{ color: accent }}>Why it matters</p>
-                      <p className="mt-1 line-clamp-3 text-[9px] leading-relaxed text-[var(--text-secondary)]">{why || "Open the source record to inspect its business implications."}</p>
+                      <p className="text-[12px] font-black uppercase tracking-[0.12em]" style={{ color: accent }}>Why it matters</p>
+                      <p className="mt-1 line-clamp-3 text-[13px] leading-relaxed text-[var(--text-secondary)]">{why || "Open the source record to inspect its business implications."}</p>
                     </div>
                   </button>
                 );
@@ -684,9 +641,9 @@ export default function CommandCentreDashboard({
             </div>
           ) : (
             <div className="px-5 py-8 text-center">
-              <Activity className="mx-auto h-6 w-6 text-[var(--text-muted)]" />
-              <p className="mt-2 text-[11px] font-bold text-[var(--text-primary)]">No strategic movements in this view</p>
-              <p className="mt-1 text-[9px] text-[var(--text-secondary)]">Broaden the date range or clear an active filter.</p>
+              <Activity className="mx-auto h-6 w-6 text-[var(--text-secondary)]" />
+              <p className="mt-2 text-[14px] font-bold text-[var(--text-primary)]">No strategic movements in this view</p>
+              <p className="mt-1 text-[12px] text-[var(--text-secondary)]">Broaden the date range or clear an active filter.</p>
             </div>
           )}
         </section>
@@ -695,7 +652,7 @@ export default function CommandCentreDashboard({
           <div className="border-b border-[var(--border)] px-5 py-5 sm:px-7 sm:py-6">
             <div className="flex flex-col gap-5 xl:flex-row xl:items-end xl:justify-between">
               <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-2 text-[9px] font-extrabold uppercase tracking-[0.16em] text-[var(--text-muted)]">
+                <div className="flex flex-wrap items-center gap-2 text-[12px] font-extrabold uppercase tracking-[0.16em] text-[var(--text-secondary)]">
                   <span>Command Center</span>
                   <span className="text-[var(--border-strong)]">/</span>
                   <span className="text-[var(--accent-strong)]">Intelligence Architecture</span>
@@ -707,12 +664,12 @@ export default function CommandCentreDashboard({
               <div className="flex w-full flex-col gap-2 sm:flex-row xl:w-auto xl:min-w-[440px]">
                 <label className="relative block min-w-0 flex-1">
                   <span className="sr-only">Search intelligence pillars</span>
-                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
+                  <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-secondary)]" />
                   <input
                     value={pillarSearch}
                     onChange={(event) => setPillarSearch(event.target.value)}
                     placeholder="Search pillars"
-                    className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elevated,var(--surface))] pl-10 pr-3 text-[11px] font-semibold text-[var(--text-primary)] outline-none transition placeholder:font-medium placeholder:text-[var(--text-muted)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+                    className="h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--surface-elevated,var(--surface))] pl-10 pr-3 text-[14px] font-semibold text-[var(--text-primary)] outline-none transition placeholder:font-medium placeholder:text-[var(--text-secondary)] focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
                   />
                 </label>
                 <label className="relative block sm:w-[170px]">
@@ -720,20 +677,20 @@ export default function CommandCentreDashboard({
                   <select
                     value={pillarCoverage}
                     onChange={(event) => setPillarCoverage(event.target.value as "all" | "connected" | "empty")}
-                    className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--surface-elevated,var(--surface))] px-3 pr-8 text-[11px] font-semibold text-[var(--text-primary)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
+                    className="h-11 w-full appearance-none rounded-xl border border-[var(--border)] bg-[var(--surface-elevated,var(--surface))] px-3 pr-8 text-[14px] font-semibold text-[var(--text-primary)] outline-none transition focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent-soft)]"
                   >
                     <option value="all">All pillars</option>
                     <option value="connected">Connected data</option>
                     <option value="empty">No records yet</option>
                   </select>
-                  <span aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]">⌄</span>
+                  <span aria-hidden="true" className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)]">⌄</span>
                 </label>
-                <span className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] px-4 text-[10px] font-extrabold text-[var(--accent-strong)]">{visiblePillars.length} domains</span>
+                <span className="inline-flex h-11 shrink-0 items-center justify-center rounded-full bg-[var(--accent-soft)] px-4 text-[13px] font-extrabold text-[var(--accent-strong)]">{visiblePillars.length} domains</span>
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 xl:grid-cols-4 xl:gap-3.5 xl:p-7">
+          <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-5 @[860px]:grid-cols-3 @[1170px]:grid-cols-4 xl:gap-3.5 xl:p-7">
             {visiblePillars.map((pillar) => {
               const index = PILLARS.findIndex((item) => item.slug === pillar.slug);
               const Icon = pillar.icon;
@@ -747,14 +704,14 @@ export default function CommandCentreDashboard({
                     <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-[15px] border" style={{ color, borderColor: `color-mix(in srgb, ${color} 23%, var(--border))`, background: `color-mix(in srgb, ${color} 12%, var(--surface))` }}>
                       <Icon className="h-5 w-5" strokeWidth={1.8} />
                     </span>
-                    <span className="text-[10px] font-extrabold tracking-[0.12em] text-[var(--text-muted)]">{String(index + 1).padStart(2, "0")}</span>
+                    <span className="text-[13px] font-extrabold tracking-[0.12em] text-[var(--text-secondary)]">{String(index + 1).padStart(2, "0")}</span>
                   </div>
-                  <h3 className="relative mt-3 text-[15px] font-extrabold leading-snug tracking-[-0.02em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-strong)] sm:text-[16px]">{pillar.name}</h3>
-                  <p className="relative mt-1.5 min-h-[36px] text-[11px] leading-[1.55] text-[var(--text-secondary)]">{pillar.description}</p>
+                  <h3 className="relative mt-3 text-[15px] font-extrabold leading-snug tracking-[-0.02em] text-[var(--text-primary)] transition-colors group-hover:text-[var(--accent-strong)] sm:text-[18px]">{pillar.name}</h3>
+                  <p className="relative mt-1.5 min-h-[36px] text-[14px] leading-[1.55] text-[var(--text-secondary)]">{pillar.description}</p>
                   <div className="relative mt-auto flex items-end justify-between gap-2 border-t border-[var(--border)] pt-3">
                     <div className="flex items-baseline gap-2">
                       <span className="text-[23px] font-black leading-none tracking-[-0.035em] tabular-nums text-[var(--accent-strong)]">{count.toLocaleString()}</span>
-                      <span className="text-[10px] font-medium text-[var(--text-secondary)]">{count === 1 ? "record" : "records"}</span>
+                      <span className="text-[13px] font-medium text-[var(--text-secondary)]">{count === 1 ? "record" : "records"}</span>
                     </div>
                     <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[var(--accent-strong)] transition-all group-hover:translate-x-0.5 group-hover:bg-[var(--accent-soft)]">
                       <ArrowUpRight className="h-4 w-4" />
@@ -768,19 +725,19 @@ export default function CommandCentreDashboard({
           {visiblePillars.length === 0 && (
             <div className="px-5 pb-8 pt-3 text-center">
               <p className="text-[12px] font-bold text-[var(--text-primary)]">No pillars match your search</p>
-              <p className="mt-1 text-[10px] text-[var(--text-secondary)]">Try a different term or switch the coverage filter.</p>
-              <button type="button" onClick={() => { setPillarSearch(""); setPillarCoverage("all"); }} className="mt-3 rounded-lg px-3 py-2 text-[10px] font-extrabold text-[var(--accent-strong)] hover:bg-[var(--accent-soft)]">Clear filters</button>
+              <p className="mt-1 text-[13px] text-[var(--text-secondary)]">Try a different term or switch the coverage filter.</p>
+              <button type="button" onClick={() => { setPillarSearch(""); setPillarCoverage("all"); }} className="mt-3 rounded-lg px-3 py-2 text-[13px] font-extrabold text-[var(--accent-strong)] hover:bg-[var(--accent-soft)]">Clear filters</button>
             </div>
           )}
 
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border)] px-5 py-4 sm:px-7">
-            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
-            <p className="text-[9px] leading-relaxed text-[var(--text-muted)]">Counts reflect connected workspace source records; a record may support more than one pillar.</p>
+            <CheckCircle2 className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+            <p className="text-[12px] leading-relaxed text-[var(--text-secondary)]">Counts reflect connected Lifestyle source records; a record may support more than one pillar.</p>
           </div>
         </section>
 
-        <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2 text-[8px] text-[var(--text-muted)]">
-          <span>{sourceCount} named sources · {trackedCompetitorCount} tracked competitors · {geographyCount} markets in the current view</span>
+        <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-2 text-[12px] text-[var(--text-secondary)]">
+          <span>{sourceCount} named sources · {trackedCompetitorCount} tracked competitors · {geographyCount} {geographyCount === 1 ? "market" : "markets"} in the current view</span>
           <span>{activeFilterCount ? `${activeFilterCount} active filters` : "All configured filters are clear"} · {periodLabelShort}</span>
         </footer>
       </div>

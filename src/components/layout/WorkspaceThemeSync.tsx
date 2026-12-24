@@ -1,21 +1,24 @@
 "use client";
 
 import { useEffect } from "react";
-import { applyWorkspaceTheme, isWorkspaceTheme, normalizeWorkspaceSettings } from "@/lib/workspace/settings";
+import { applyWorkspaceTheme } from "@/lib/workspace/settings";
 
-/** Restores the locally selected presentation theme before the workspace renders. */
+/** Keep RivalMap in the requested light presentation while retaining workspace preferences. */
 export default function WorkspaceThemeSync() {
   useEffect(() => {
     try {
-      const cachedSettings = window.localStorage.getItem("rivalmap:workspace-settings-cache");
-      if (cachedSettings) {
-        const settings = normalizeWorkspaceSettings(JSON.parse(cachedSettings));
-        applyWorkspaceTheme(settings.theme, false);
-        return;
-      }
+      const lightTheme = "executive-light" as const;
+      applyWorkspaceTheme(lightTheme, false);
 
-      const cachedTheme = window.localStorage.getItem("rivalmap:workspace-theme");
-      if (isWorkspaceTheme(cachedTheme)) applyWorkspaceTheme(cachedTheme, false);
+      window.localStorage.setItem("rivalmap:workspace-theme", lightTheme);
+      const cacheKey = "rivalmap:workspace-settings-cache";
+      const cachedSettings = window.localStorage.getItem(cacheKey);
+      if (cachedSettings) {
+        const parsed = JSON.parse(cachedSettings);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          window.localStorage.setItem(cacheKey, JSON.stringify({ ...parsed, theme: lightTheme }));
+        }
+      }
     } catch {
       // A malformed browser preference must never prevent the application from loading.
     }

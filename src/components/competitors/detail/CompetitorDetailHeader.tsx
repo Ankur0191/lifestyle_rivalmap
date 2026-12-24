@@ -2,110 +2,47 @@
 
 import type { Competitor } from "@/lib/competitors/types";
 import type { CompetitorIntelligence } from "@/lib/intelligence/types";
-import { Globe, Upload } from "lucide-react";
-import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { Globe, Download, ArrowUpRight, ArrowLeft } from "lucide-react";
 import RefreshButton from "./RefreshButton";
 import CompanyLogo from "@/components/ui/CompanyLogo";
-import { formatUpdatedAt } from "@/lib/competitors/helpers";
+import { formatPublishedDate } from "@/lib/dateFormat";
 
 type Props = {
   competitor: Competitor;
   intelligence: CompetitorIntelligence;
   onRefreshSuccess: () => void;
   onExportReport: () => void;
+  onFinancials: () => void;
+  seeded?: boolean;
 };
-
-function KpiCard({ label, value, sub, subColor }: { label: string; value: string; sub?: string; subColor?: string }) {
-  return (
-    <div className="bg-white border border-gray-200 rounded-xl px-4 py-3 shadow-sm shrink-0">
-      <div className="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1">{label}</div>
-      <div className="text-[14px] font-extrabold text-gray-900">{value || "—"}</div>
-      {sub && (
-        <div className={cn("text-[11px] font-bold tabular-nums", subColor ?? "text-gray-500")}>{sub}</div>
-      )}
-    </div>
-  );
+function Metric({label,value}: {label:string;value?:string}) {
+  return <div className="min-w-0 p-3 sm:p-4"><dt className="text-xs font-medium text-slate-500">{label}</dt><dd className="mt-1 break-words text-xl font-bold tracking-tight text-foreground tabular-nums sm:text-2xl">{value || "—"}</dd></div>;
 }
-
-export default function CompetitorDetailHeader({ competitor, intelligence, onRefreshSuccess, onExportReport }: Props) {
-  const growthColor = (competitor.growthRaw ?? 0) > 0 ? "text-[#1BCFB4]" : (competitor.growthRaw ?? 0) < 0 ? "text-[#FE9496]" : "text-gray-400";
-
-  return (
-    <div className="bg-white border-b border-gray-200 px-6 lg:px-10 py-6 shrink-0">
-      <div className="flex flex-col lg:flex-row lg:items-start gap-6">
-        {/* Left — identity */}
-        <div className="flex items-start gap-4 flex-1 min-w-0">
-          <CompanyLogo
-            name={competitor.name}
-            domain={competitor.domain}
-            logoUrl={competitor.logo_url}
-            size={64}
-            className="shrink-0"
-          />
-          <div className="min-w-0">
-            <div className="flex items-center gap-3 mb-0.5 flex-wrap">
-              <h1 className="text-[26px] font-extrabold tracking-tight text-gray-900 leading-tight">
-                {competitor.name}
-              </h1>
-              {competitor.isPrimary && (
-                <span className="text-[9px] font-black text-[#A05AFF] bg-[#A05AFF]/10 px-1.5 py-0.5 rounded uppercase tracking-widest">You</span>
-              )}
-            </div>
-            {competitor.domain && (
-              <a
-                href={`https://${competitor.domain}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-[12px] font-semibold text-[#4BCBEB] hover:text-[#4BCBEB]/80 transition-colors mb-2"
-              >
-                <Globe className="w-3 h-3" />
-                {competitor.domain}
-              </a>
-            )}
-            <p className="text-[13px] font-medium text-gray-500 max-w-xl mb-3">{competitor.description}</p>
-            <div className="flex flex-wrap items-center gap-2">
-              {competitor.coreBusiness.map(b => (
-                <span key={b} className="px-2.5 py-1 text-[11px] font-bold text-gray-600 bg-gray-100 rounded-md">{b}</span>
-              ))}
-              {competitor.keyMarkets.length > 0 && (
-                <>
-                  <span className="w-px h-4 bg-gray-200" />
-                  <span className="text-[12px] font-semibold text-gray-500">
-                    {competitor.keyMarkets.join(" · ")}
-                  </span>
-                </>
-              )}
-            </div>
+export default function CompetitorDetailHeader({ competitor: c, intelligence, onRefreshSuccess, onExportReport, onFinancials, seeded }: Props) {
+  return <header className="rounded-xl border border-border bg-surface p-3 sm:p-4">
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex min-w-0 flex-1 basis-72 items-start gap-3">
+        <Link href="/competitors" aria-label="Back to competitors" title="Back to competitors" className="mt-1 flex size-9 shrink-0 items-center justify-center rounded-lg border border-border text-slate-500 hover:bg-surface-muted hover:text-brand-primary focus-visible:outline-2 focus-visible:outline-brand-primary"><ArrowLeft size={18}/></Link>
+        <CompanyLogo name={c.name} companyId={c.id} domain={c.domain} logoUrl={c.logo_url} size={52} className="shrink-0"/>
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="break-words text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">{c.name}</h1>
+            <span className="rounded-full border border-border px-2 py-1 text-xs font-semibold text-slate-600">{c.isPrimary ? "Your benchmark" : c.status === "paused" ? "Paused" : c.isTracked ? "Tracked competitor" : "Company profile"}</span>
           </div>
-        </div>
-
-        {/* Right — KPIs + actions */}
-        <div className="flex flex-col gap-4 lg:items-end shrink-0">
-          <div className="flex items-center gap-3 flex-wrap">
-            <KpiCard label="Revenue" value={competitor.revenue ?? "—"} />
-            <KpiCard label="Employees" value={competitor.employees ?? "—"} />
-            {competitor.growth && competitor.growth !== "—" && (
-              <KpiCard label="Growth" value={competitor.growth} subColor={growthColor} />
-            )}
-            <KpiCard label="Last Updated" value={formatUpdatedAt(intelligence.updatedAt)} />
-          </div>
-
-          <div className="flex items-center gap-2">
-            <RefreshButton
-              competitorId={competitor.id}
-              initialUpdatedAt={intelligence.updatedAt}
-              onSuccess={onRefreshSuccess}
-            />
-            <button
-              onClick={onExportReport}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-bold text-gray-600 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors shadow-sm"
-            >
-              <Upload className="w-3.5 h-3.5" />
-              Export Report
-            </button>
-          </div>
+          {c.domain && <a href={"https://" + c.domain} target="_blank" rel="noopener noreferrer" className="mt-1 inline-flex items-center gap-1.5 break-all text-xs font-semibold text-brand-primary hover:underline"><Globe size={13}/>{c.domain}<ArrowUpRight size={12}/></a>}
+          {c.description && <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-600">{c.description}</p>}
         </div>
       </div>
+      <div className="flex flex-wrap items-start gap-2">
+        <RefreshButton competitorId={c.id} initialUpdatedAt={intelligence.updatedAt} onSuccess={onRefreshSuccess}/>
+        <button onClick={onExportReport} className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-brand-primary px-4 text-sm font-semibold text-white hover:brightness-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"><Download size={16}/> Export report</button>
+      </div>
     </div>
-  );
+    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+      <p className="text-xs font-semibold text-slate-500">{seeded ? "Sample profile figures" : "Company profile figures"} · reported currency · period not specified</p>
+      <button onClick={onFinancials} className="inline-flex items-center gap-1 text-xs font-bold text-brand-primary hover:underline">Financial detail <ArrowUpRight size={14}/></button>
+    </div>
+    <dl className="mt-2 grid grid-cols-2 divide-x divide-border overflow-hidden rounded-lg border border-border bg-surface-muted lg:grid-cols-4"><Metric label="Reported revenue" value={c.revenue}/><Metric label="Employees" value={c.employees}/><Metric label="Growth" value={c.growth}/><Metric label="Intelligence updated" value={formatPublishedDate(intelligence.updatedAt)}/></dl>
+  </header>;
 }

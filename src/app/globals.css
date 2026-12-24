@@ -23,8 +23,8 @@
   --color-positive: var(--positive);
   --color-warning: var(--warning);
   --color-negative: var(--negative);
-  --font-sans: var(--font-nunito);
-  --font-display: var(--font-display);
+  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Space Grotesk Variable", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root, :root[data-theme="executive-light"] {
@@ -699,6 +699,13 @@ body {
   font-family: var(--font-sans);
 }
 
+/* Authenticated RivalMap layout: the app shell/main is the only vertical scroller. */
+html.rivalmap-app-shell,
+html.rivalmap-app-shell body {
+  height: 100%;
+  overflow: hidden;
+}
+
 @layer utilities {
   .scrollbar-hide::-webkit-scrollbar {
     display: none;
@@ -732,401 +739,192 @@ body {
 }
 
 
-/* RivalMap's global light-theme intelligence loader */
-.rivalmap-loader {
-  --rm-blue: #1677ee;
-  --rm-blue-bright: #22a5ff;
-  --rm-amber: #f5a623;
-  --rm-ink: #0a1b3a;
-  --rm-muted: #69809f;
+/* RivalMap intelligence realm — decorative animation, not a progress indicator. */
+.rivalmap-realm {
   width: 100%;
-  color: var(--rm-ink);
+  min-width: 0;
+  color: #f1f6ff;
+  background: transparent;
 }
-
-.rivalmap-loader--page {
-  min-height: min(78vh, 780px);
+.rivalmap-realm--page {
+  min-height: 100%;
+  display: flex;
+  align-items: stretch;
+}
+.rivalmap-realm--panel {
+  padding: clamp(6px, 1.5vw, 16px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(18px, 3vw, 42px);
-  background:
-    radial-gradient(ellipse at 37% 40%, rgba(47, 143, 255, 0.08), transparent 48%),
-    radial-gradient(ellipse at 82% 24%, rgba(246, 166, 35, 0.055), transparent 28%),
-    linear-gradient(135deg, #f8fbff, #eef6ff 58%, #f9fbfe);
 }
-
-.rivalmap-loader--panel {
+.rivalmap-realm__scene {
+  isolation: isolate;
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  padding: clamp(12px, 2vw, 24px);
-}
-
-.rivalmap-loader__surface {
-  position: relative;
   width: 100%;
-  max-width: 1080px;
+  min-height: clamp(300px, 34vw, 460px);
   overflow: hidden;
-  border: 1px solid rgba(206, 220, 238, 0.9);
-  border-radius: 24px;
-  background:
-    radial-gradient(ellipse at 55% 36%, rgba(31, 132, 255, 0.055), transparent 45%),
-    rgba(255, 255, 255, 0.97);
-  box-shadow: 0 20px 65px rgba(36, 76, 128, 0.09), 0 2px 8px rgba(36, 76, 128, 0.04);
+  border: 1px solid #203b57;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 72% 49%, #142e4d, transparent 52%), linear-gradient(125deg, #0b1629 0%, #0a1c31 56%, #071323);
+  box-shadow: 0 14px 48px rgba(6, 22, 41, .12);
 }
-
-.rivalmap-loader--panel .rivalmap-loader__surface {
-  max-width: 950px;
-  border-radius: 18px;
-  box-shadow: 0 8px 30px rgba(36, 76, 128, 0.055);
-}
-
-.rivalmap-loader__eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 22px 28px 0;
-  color: #7890af;
-  font-size: 9px;
-  font-weight: 900;
-  letter-spacing: 0.18em;
-}
-
-.rivalmap-loader__live-dot,
-.rivalmap-loader__status-dot {
-  display: inline-block;
-  flex: 0 0 auto;
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: var(--rm-blue);
-  box-shadow: 0 0 0 4px rgba(22, 119, 238, 0.10);
-  animation: rivalmap-node-pulse 2.2s ease-in-out infinite;
-}
-
-.rivalmap-loader__visual {
-  position: relative;
-  width: 100%;
-  margin: 0 auto;
-  padding: 4px 17px 0;
-}
-
-.rivalmap-loader__svg {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 322px;
-  overflow: visible;
-}
-
-.rivalmap-loader__grid path {
-  fill: none;
-  stroke: #dce9f8;
-  stroke-width: 0.8;
-  stroke-dasharray: 2 7;
-  opacity: 0.58;
-}
-
-.rivalmap-loader__flow {
-  stroke-width: 1.45;
-  stroke-dasharray: 7 11;
-  opacity: 0.75;
-  animation: rivalmap-stream-flow 4.5s linear infinite;
-}
-
-.rivalmap-loader__flow--blue {
-  stroke: #4a9dff;
-}
-
-.rivalmap-loader__flow--amber {
-  stroke: #f5a623;
-  opacity: 0.85;
-}
-
-.rivalmap-loader__flow--slow {
-  animation-duration: 7.5s;
-  animation-direction: reverse;
-}
-
-.rivalmap-loader__flow--fine {
-  stroke-width: 0.8;
-  stroke-dasharray: 2 9;
-  opacity: 0.56;
-  animation-duration: 6.5s;
-}
-
-.rivalmap-loader__particles circle {
-  fill: #268bff;
-  opacity: 0.55;
-  animation: rivalmap-particle-glow 2.8s ease-in-out infinite;
-}
-
-.rivalmap-loader__particles .rivalmap-loader__particle--amber {
-  fill: #f5a623;
-  opacity: 0.78;
-}
-
-.rivalmap-loader__scan-glow {
-  animation: rivalmap-scan-glow 2.8s ease-in-out infinite;
-}
-
-.rivalmap-loader__scanner circle {
-  stroke: #7dbbff;
-  stroke-width: 0.8;
-  stroke-dasharray: 3 7;
-  opacity: 0.6;
-  animation: rivalmap-ring-pulse 3.2s ease-in-out infinite;
-  transform-origin: 690px 140px;
-}
-
-.rivalmap-loader__scanner circle:nth-child(2) {
-  animation-delay: -1.4s;
-}
-
-.rivalmap-loader__scanner path {
-  stroke: #1677ee;
-  stroke-width: 1.6;
-  opacity: 0.86;
-  filter: drop-shadow(0 0 4px rgba(22, 119, 238, 0.28));
-}
-
-.rivalmap-loader__scanner rect {
-  fill: #1677ee;
-  animation: rivalmap-particle-glow 1.9s ease-in-out infinite;
-}
-
-.rivalmap-loader__category-card {
-  fill: rgba(255, 255, 255, 0.87);
-  stroke: #dce8f6;
-  stroke-width: 1;
-}
-
-.rivalmap-loader__category-accent {
-  fill: #1677ee;
-  opacity: 0.85;
-}
-
-.rivalmap-loader__category-accent--amber {
-  fill: #f5a623;
-}
-
-.rivalmap-loader__category-dot {
-  fill: #1677ee;
-  animation: rivalmap-node-pulse 2.4s ease-in-out infinite;
-}
-
-.rivalmap-loader__category-dot--amber {
-  fill: #f5a623;
-}
-
-.rivalmap-loader__category-label {
-  fill: #263d5e;
-  font-size: 10.5px;
-  font-family: var(--font-display, sans-serif);
-  font-weight: 700;
-  letter-spacing: 1.15px;
-}
-
-.rivalmap-loader__copy {
-  padding: 0 34px 28px;
-}
-
-.rivalmap-loader__wordmark {
-  margin-top: -1px;
-  color: #0c2347;
-  font-family: var(--font-display, sans-serif);
-  font-size: clamp(26px, 3vw, 38px);
-  font-weight: 400;
-  letter-spacing: -0.055em;
-  line-height: 1;
-}
-
-.rivalmap-loader__wordmark strong {
-  font-weight: 700;
-}
-
-.rivalmap-loader__wordmark span {
-  color: var(--rm-amber);
-}
-
-.rivalmap-loader__title {
-  margin-top: 13px;
-  font-family: var(--font-display, sans-serif);
-  color: #0d2346;
-  font-size: clamp(16px, 2vw, 21px);
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: -0.025em;
-}
-
-.rivalmap-loader__subtitle {
-  max-width: 650px;
-  margin-top: 5px;
-  color: #7084a0;
-  font-size: 12px;
-  line-height: 1.7;
-}
-
-.rivalmap-loader__progress {
-  position: relative;
-  height: 5px;
-  margin-top: 19px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: #e7eef7;
-}
-
-.rivalmap-loader__progress span {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 39%;
-  border-radius: inherit;
-  background: linear-gradient(90deg, #1685ff, #33b4ff 72%, #ffba54);
-  box-shadow: 0 0 14px rgba(22, 133, 255, 0.22);
-  animation: rivalmap-progress-sweep 2.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-}
-
-.rivalmap-loader__status-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 9px;
-  margin-top: 12px;
-  color: #8a9bb2;
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.035em;
-}
-
-.rivalmap-loader__status-dot {
-  width: 4px;
-  height: 4px;
+.rivalmap-realm--page .rivalmap-realm__scene {
+  flex: 1;
+  min-height: max(480px, calc(100dvh - 56px));
+  border: 0;
+  border-radius: 0;
   box-shadow: none;
 }
-
-.rivalmap-loader__status-dot--amber {
-  background: var(--rm-amber);
-  animation-delay: -0.8s;
+.rivalmap-realm--panel .rivalmap-realm__scene {
+  max-width: 1100px;
 }
-
-.rivalmap-loader-inline {
+.rivalmap-realm__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.rivalmap-realm__veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(9,21,38,.96), rgba(9,21,38,.74) 28%, rgba(9,21,38,.05) 59%, transparent 100%), linear-gradient(0deg, rgba(7,18,32,.52), transparent 28%);
+}
+.rivalmap-realm__copy {
+  position: relative;
+  z-index: 1;
+  width: 48%;
+  min-width: 0;
+  max-width: 570px;
+  padding: clamp(24px, 5.4vw, 78px);
+  padding-right: 12px;
+  animation: rivalmap-realm-enter .65s cubic-bezier(.2,.72,.25,1) both;
+}
+.rivalmap-realm__wordmark {
+  color: #eaf2fd;
+  font-family: var(--font-display, sans-serif);
+  font-size: clamp(22px, 2.5vw, 30px);
+  letter-spacing: -.06em;
+  line-height: 1;
+  margin-bottom: clamp(20px, 4vw, 42px);
+}
+.rivalmap-realm__wordmark strong {font-weight: 750;}
+.rivalmap-realm__wordmark span {color: #ffbf73;}
+.rivalmap-realm__title {
+  color: #f2f7ff;
+  font-family: var(--font-display, sans-serif);
+  font-size: clamp(25px, 3.6vw, 49px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -.045em;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.rivalmap-realm--panel .rivalmap-realm__title {font-size: clamp(22px, 2.75vw, 35px);}
+.rivalmap-realm__subtitle {
+  color: #b7c9e0;
+  font-size: clamp(13px, 1.25vw, 16px);
+  line-height: 1.6;
+  margin-top: 14px;
+  max-width: 35ch;
+}
+.rivalmap-realm__status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #acc6dc;
+  font-size: 12px;
+  font-weight: 600;
+  margin-top: clamp(24px, 4vw, 40px);
+}
+.rivalmap-realm__status > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #72dace;
+  box-shadow: 0 0 12px rgba(114, 218, 206, .5);
+  animation: rivalmap-realm-breathe 2.8s ease-in-out infinite;
+}
+.rivalmap-realm-inline {
   display: inline-flex;
-  width: 22px;
-  height: 18px;
   align-items: center;
   justify-content: center;
+  gap: 3px;
+  width: 24px;
+  height: 16px;
   flex: 0 0 auto;
   vertical-align: middle;
+  color: currentColor;
 }
-
-.rivalmap-loader-inline svg {
-  display: block;
-  width: 22px;
-  height: 18px;
-  overflow: visible;
+.rivalmap-realm-inline > span {
+  width: 4px;
+  height: 4px;
+  background: currentColor;
+  border-radius: 50%;
+  animation: rivalmap-realm-breathe 1.4s ease-in-out infinite;
 }
-
-.rivalmap-inline-stream {
-  fill: none;
-  stroke-width: 2.2;
-  stroke-linecap: round;
-  stroke-dasharray: 8 9;
-  animation: rivalmap-stream-flow 1.2s linear infinite;
+.rivalmap-realm-inline > span:nth-child(2) {animation-delay: -.28s;}
+.rivalmap-realm-inline > span:nth-child(3) {animation-delay: -.56s;}
+@keyframes rivalmap-realm-breathe {
+  0%, 100% {opacity: .45; transform: scale(.85);}
+  50% {opacity: 1; transform: scale(1);}
 }
-
-.rivalmap-inline-stream--blue {
-  stroke: #1685ff;
+@keyframes rivalmap-realm-enter {
+  from {opacity: .55; transform: translateY(7px);}
+  to {opacity: 1; transform: translateY(0);}
 }
-
-.rivalmap-inline-stream--amber {
-  stroke: #f5a623;
-  animation-direction: reverse;
-}
-
-.rivalmap-inline-node {
-  fill: white;
-  stroke: #1685ff;
-  stroke-width: 1.6;
-  transform-origin: 20px 12px;
-  animation: rivalmap-node-pulse 1.5s ease-in-out infinite;
-}
-
-@keyframes rivalmap-stream-flow {
-  to { stroke-dashoffset: -144; }
-}
-
-@keyframes rivalmap-progress-sweep {
-  0% { transform: translateX(-105%); }
-  55% { transform: translateX(155%); }
-  100% { transform: translateX(285%); }
-}
-
-@keyframes rivalmap-node-pulse {
-  0%, 100% { opacity: 0.7; }
-  50% { opacity: 1; }
-}
-
-@keyframes rivalmap-particle-glow {
-  0%, 100% { opacity: 0.36; }
-  50% { opacity: 0.95; }
-}
-
-@keyframes rivalmap-scan-glow {
-  0%, 100% { opacity: 0.35; }
-  50% { opacity: 0.9; }
-}
-
-@keyframes rivalmap-ring-pulse {
-  0%, 100% { opacity: 0.32; }
-  50% { opacity: 0.8; }
-}
-
-@media (max-width: 700px) {
-  .rivalmap-loader--page {
-    min-height: 68vh;
-    padding: 12px;
+@media (max-width: 619px) {
+  .rivalmap-realm__scene, .rivalmap-realm--page .rivalmap-realm__scene {
+    min-height: 470px;
+    align-items: flex-end;
   }
-
-  .rivalmap-loader__surface,
-  .rivalmap-loader--panel .rivalmap-loader__surface {
-    border-radius: 16px;
-  }
-
-  .rivalmap-loader__eyebrow {
-    padding: 17px 17px 0;
-    font-size: 8px;
-  }
-
-  .rivalmap-loader__visual {
-    padding: 8px 5px 0;
-  }
-
-  .rivalmap-loader__svg {
-    max-height: 210px;
-  }
-
-  .rivalmap-loader__copy {
-    padding: 0 18px 20px;
-  }
-
-  .rivalmap-loader__status-row {
-    gap: 6px;
-    font-size: 8px;
-  }
+  .rivalmap-realm--page .rivalmap-realm__scene {min-height: max(500px, calc(100dvh - 56px));}
+  .rivalmap-realm__veil {background: linear-gradient(0deg, #091526 7%, rgba(9,21,38,.96) 24%, rgba(9,21,38,.12) 63%, transparent);}
+  .rivalmap-realm__copy {width: 100%; max-width: 100%; padding: 24px;}
+  .rivalmap-realm__wordmark {margin-bottom: 14px; font-size: 23px;}
+  .rivalmap-realm__title {font-size: 28px;}
+  .rivalmap-realm__status {margin-top: 19px;}
 }
-
+/* Panel width can be narrower than the viewport (drawers, sidebars). */
+.rivalmap-realm {container-type: inline-size;}
+@container (max-width: 619px) {
+  .rivalmap-realm__scene {min-height: 470px; align-items: flex-end;}
+  .rivalmap-realm__veil {background: linear-gradient(0deg, #091526 7%, rgba(9,21,38,.96) 24%, rgba(9,21,38,.12) 63%, transparent);}
+  .rivalmap-realm__copy {width: 100%; max-width: 100%; padding: 24px;}
+  .rivalmap-realm__wordmark {margin-bottom: 14px; font-size: 23px;}
+  .rivalmap-realm__title {font-size: 28px;}
+  .rivalmap-realm__status {margin-top: 19px;}
+}
 @media (prefers-reduced-motion: reduce) {
-  .rivalmap-loader *,
-  .rivalmap-loader-inline *,
-  .rivalmap-loader__flow,
-  .rivalmap-loader__progress span,
-  .rivalmap-inline-stream {
-    animation: none !important;
-    transition: none !important;
-  }
+  .rivalmap-realm__copy, .rivalmap-realm__status > span, .rivalmap-realm-inline > span {animation: none;}
+}
 
-  .rivalmap-loader__progress span {
-    width: 52%;
-    transform: none;
-  }
+/* Persistent RivalMap navigation chrome: deep navy across every workspace theme. */
+:root[data-theme] {
+  --sidebar: #0F1D32;
+  --sidebar-fg: #F4F7FB;
+  --sidebar-muted: #C0CAD6;
+  --sidebar-subtle: #8798AC;
+  --sidebar-border: #263B54;
+  --sidebar-hover-bg: #1A2E48;
+  --sidebar-active-bg: #243B58;
+  --sidebar-active-fg: #FFFFFF;
+  --sidebar-footer-bg: #14263D;
+}
+
+
+/* Clear, higher-contrast typography for shared navigation chrome. */
+.rivalmap-chrome {
+  font-family: "Segoe UI", Inter, Arial, sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+:root[data-theme] {
+  --sidebar-fg: #F7FAFD;
+  --sidebar-muted: #D5DEE9;
+  --sidebar-subtle: #AEBFD2;
 }

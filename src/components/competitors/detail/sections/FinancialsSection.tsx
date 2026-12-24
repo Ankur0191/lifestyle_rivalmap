@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { formatMetric, formatMillions, type CompetitorFinancials } from "@/data/mockFinancials";
+import { useFinancialCurrency } from "@/lib/financial-currency/FinancialCurrencyContext";
 import { useFinancialIntelligence } from "@/lib/financials/useFinancialIntelligence";
 import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip,
@@ -72,6 +73,7 @@ function CustomTooltip({ active, payload, label }: any) {
 
 export default function FinancialsSection({ competitorSlug, competitorName }: Props) {
   const { providers, loading } = useFinancialIntelligence();
+  const { formatMetric, formatMillions } = useFinancialCurrency();
   const comp = providers.find((provider) => provider.slug === competitorSlug);
 
   // ── Peer comparison data ──────────────────────────────────────────────────

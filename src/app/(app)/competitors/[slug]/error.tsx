@@ -25,7 +25,7 @@ export default function CompetitorDetailError({
         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl border border-rose-100 bg-rose-50 text-rose-600">
           <AlertTriangle className="h-6 w-6" />
         </div>
-        <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-violet-600">
+        <p className="mt-5 text-[10px] font-extrabold uppercase tracking-[0.18em] text-blue-600">
           Competitor intelligence
         </p>
         <h1 className="mt-2 text-xl font-extrabold tracking-tight text-slate-900">
@@ -41,7 +41,7 @@ export default function CompetitorDetailError({
           <button
             type="button"
             onClick={() => reset()}
-            className="inline-flex items-center gap-2 rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-300"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-300"
           >
             <RefreshCw className="h-4 w-4" /> Retry loading
           </button>

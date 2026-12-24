@@ -43,6 +43,7 @@ export type Competitor = {
   slug: string;
 
   isPrimary?: boolean;
+  accountRole?: string;
   providerType?: CompetitorProviderType;
   isTracked: boolean;
   status: CompetitorStatus;

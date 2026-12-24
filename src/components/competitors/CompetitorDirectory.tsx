@@ -46,8 +46,13 @@ function Signal({ signal }: { signal?: IntelligenceSignal }) {
       <span className="font-semibold text-foreground">{signal ? signal.type : "Latest activity"}</span>
       {signal && <time dateTime={signal.date}>{signal.date}</time>}
     </div>
-    <p className="mt-1 text-sm leading-snug text-slate-600">{signal?.title || "No activity recorded"}</p>
+    <p className="mt-1 text-sm leading-snug text-slate-600">{signal?.title || "Open profile for evidence"}</p>
   </div>;
+}
+function groupOf(c:Competitor) {
+  if (c.accountRole==="prospect") return "Priority accounts";
+  if (c.accountRole==="network" || c.providerType==="partner") return "Networks & partners";
+  return c.providerType==="competitor" ? "Competitors" : "Market references";
 }
 function CompanyCard({ row, following, selected, full, list, onCompare, onFollow, onEdit, onRemove }: {
   row: DirectoryRow; following: boolean; selected: boolean; full: boolean; list: boolean;
@@ -60,7 +65,7 @@ function CompanyCard({ row, following, selected, full, list, onCompare, onFollow
       <div className="min-w-0 flex-1">
         <Link href={profile(c)} className={cn(focus, "block break-words text-base font-bold tracking-tight text-foreground hover:text-brand-primary")}>{c.name}</Link>
         <p className="mt-0.5 break-words text-xs text-slate-500">{c.domain}</p>
-        <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600"><span className={cn("size-2 rounded-full", c.status === "paused" ? "bg-slate-400" : "bg-teal-500")}/>{statusLabel[c.status]}</span>
+        <span className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-slate-600"><span className={cn("size-2 rounded-full", c.status === "paused" ? "bg-slate-400" : "bg-teal-500")}/>{groupOf(c)} · {statusLabel[c.status]}</span>
       </div>
       <button type="button" aria-label={following ? "Unfollow " + c.name : "Follow " + c.name} aria-pressed={following} onClick={onFollow} className={cn(focus, "rounded-md p-2 text-slate-500 hover:bg-surface-muted", following && "text-brand-primary")}><Star size={18} fill={following ? "currentColor" : "none"}/></button>
     </div>
@@ -105,7 +110,8 @@ export default function CompetitorDirectory(p: Props) {
   const [compareOpen, setCompareOpen] = useState(false);
   const compared = p.universe.filter(r => selected.includes(r.competitor.id));
   const ids = compared.map(r => r.competitor.id);
-  const shown = p.rows.filter(r => !watchOnly || p.followedIds.has(r.competitor.id));
+  const [group,setGroup]=useState("All");
+  const shown = p.rows.filter(r=>group==="All"||groupOf(r.competitor)===group).filter(r => !watchOnly || p.followedIds.has(r.competitor.id));
   const peers = p.universe.filter(r => !r.competitor.isPrimary);
   const markets = useMemo(() => [...new Set(p.universe.flatMap(r => r.competitor.keyMarkets))].sort(), [p.universe]);
   const businesses = useMemo(() => [...new Set(p.universe.flatMap(r => r.competitor.coreBusiness))].sort(), [p.universe]);
@@ -113,14 +119,18 @@ export default function CompetitorDirectory(p: Props) {
   const followed = peers.filter(r => p.followedIds.has(r.competitor.id)).length;
   const activeCount = p.filters.geography.length + p.filters.businessLine.length + Number(p.filters.activityType !== "All") + Number(p.filters.status !== "all");
   const toggleCompare = (id: string) => setSelected(ids.includes(id) ? ids.filter(x => x !== id) : ids.length < 3 ? [...ids, id] : ids);
-  const reset = () => { p.setFilters(emptyFilters); setWatchOnly(false); };
+  const reset = () => { p.setFilters(emptyFilters); setWatchOnly(false); setGroup("All"); };
   return <main className="mx-auto w-full max-w-[1600px] space-y-5 px-4 py-6 sm:px-6 lg:px-8">
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div><h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">Competitive landscape</h1><p className="mt-1 text-sm text-slate-500">Explore companies, monitor activity and benchmark your position.</p></div>
+      <div><h1 className="text-2xl font-extrabold tracking-tight text-foreground sm:text-3xl">Company intelligence</h1><p className="mt-1 text-sm text-slate-500">Explore companies, monitor activity and benchmark your position.</p></div>
       <button onClick={p.onAdd} className={primaryButton}><Plus size={18}/> Add competitor</button>
     </header>
     <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-      {[{ label: "Tracked competitors", value: peers.length, icon: Building2 }, { label: "Markets covered", value: new Set(peers.flatMap(r => r.competitor.keyMarkets)).size, icon: Globe2 }, { label: "Companies with activity", value: peers.filter(r => r.signal).length, icon: ChartNoAxesColumnIncreasing }, { label: "Following this session", value: followed, icon: Star }].map(({label,value,icon:Icon}) => <div key={label} className={cn(panel, "flex min-w-0 items-start gap-3 p-4")}><span className="hidden shrink-0 rounded-lg bg-[var(--accent-soft)] p-2 text-brand-primary sm:block"><Icon size={19}/></span><div><p className="text-xs font-medium text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-foreground">{value}</p></div></div>)}
+      {[{ label: "Tracked companies", value: peers.length, icon: Building2 }, { label: "Markets covered", value: new Set(peers.flatMap(r => r.competitor.keyMarkets)).size, icon: Globe2 }, { label: "Companies with activity", value: peers.filter(r => r.signal).length, icon: ChartNoAxesColumnIncreasing }, { label: "Following this session", value: followed, icon: Star }].map(({label,value,icon:Icon}) => <div key={label} className={cn(panel, "flex min-w-0 items-start gap-3 p-4")}><span className="hidden shrink-0 rounded-lg bg-[var(--accent-soft)] p-2 text-brand-primary sm:block"><Icon size={19}/></span><div><p className="text-xs font-medium text-slate-500">{label}</p><p className="mt-1 text-2xl font-bold tabular-nums tracking-tight text-foreground">{value}</p></div></div>)}
+    </div>
+    <div className="flex flex-wrap gap-2">
+      {["All","Competitors","Priority accounts","Networks & partners","Market references"].map(g=><button type="button" key={g} onClick={()=>setGroup(g)} aria-pressed={g===group} className={cn(control,g===group&&"bg-indigo-100 text-indigo-900")}>{g} · {peers.filter(r=>g==="All"||groupOf(r.competitor)===g).length}</button>)}
+      <Link className="inline-flex items-center gap-1 rounded-xl bg-indigo-700 px-4 py-2 text-sm font-bold text-white" href="/discovery">Potential competitors <ArrowRight size={15}/></Link>
     </div>
     {p.primary && <section className={cn(panel, "flex flex-wrap items-center gap-4 border-l-4 border-l-brand-primary p-5")}>
       <Logo company={p.primary.competitor} size={52}/>

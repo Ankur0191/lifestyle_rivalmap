@@ -1,0 +1,592 @@
+[
+  {
+    "slug": "hdfc-bank",
+    "kind": "Hiring",
+    "url": "https://www.hdfc.bank.in/careers"
+  },
+  {
+    "slug": "hdfc-bank",
+    "kind": "Financials",
+    "url": "https://www.hdfc.bank.in/about-us/investor-relations/financial-results"
+  },
+  {
+    "slug": "hdfc-bank",
+    "kind": "Governance",
+    "url": "https://www.hdfc.bank.in/about-us/corporate-governance/composition-of-the-board"
+  },
+  {
+    "slug": "hdfc-bank",
+    "kind": "News",
+    "url": "https://www.hdfc.bank.in/news-room"
+  },
+  {
+    "slug": "icici-bank",
+    "kind": "Hiring",
+    "url": "https://careers.icici.bank.in/CareerApplicant/career/job-listing/"
+  },
+  {
+    "slug": "icici-bank",
+    "kind": "Financials",
+    "url": "https://www.icici.bank.in/about-us/invest-relations"
+  },
+  {
+    "slug": "icici-bank",
+    "kind": "Governance",
+    "url": "https://www.icici.bank.in/about-us/board-of-directors"
+  },
+  {
+    "slug": "icici-bank",
+    "kind": "News",
+    "url": "https://www.icici.bank.in/about-us/news-room"
+  },
+  {
+    "slug": "axis-bank",
+    "kind": "Hiring",
+    "url": "https://www.axis.bank.in/careers"
+  },
+  {
+    "slug": "axis-bank",
+    "kind": "Financials",
+    "url": "https://www.axis.bank.in/shareholders-corner/other-information/quarterly-results"
+  },
+  {
+    "slug": "axis-bank",
+    "kind": "Governance",
+    "url": "https://www.axis.bank.in/about-us/board-of-directors"
+  },
+  {
+    "slug": "axis-bank",
+    "kind": "News",
+    "url": "https://www.axis.bank.in/about-us/press-releases"
+  },
+  {
+    "slug": "sbi-card",
+    "kind": "Hiring",
+    "url": "https://www.sbicard.com/en/who-we-are/careers.page.page"
+  },
+  {
+    "slug": "sbi-card",
+    "kind": "Financials",
+    "url": "https://www.sbicard.com/en/who-we-are/financial-results.page"
+  },
+  {
+    "slug": "american-express",
+    "kind": "Hiring",
+    "url": "https://careers.americanexpress.com/en/sites/CX_1/jobs"
+  },
+  {
+    "slug": "american-express",
+    "kind": "Governance",
+    "url": "https://ir.americanexpress.com/governance-and-corporate-responsibility/executive-committee-and-directors/default.aspx"
+  },
+  {
+    "slug": "american-express",
+    "kind": "News",
+    "url": "https://www.americanexpress.com/en-us/newsroom/"
+  },
+  {
+    "slug": "indusind-bank",
+    "kind": "Financials",
+    "url": "https://www.indusind.bank.in/in/en/investors/investor-landing.html"
+  },
+  {
+    "slug": "indusind-bank",
+    "kind": "Governance",
+    "url": "https://www.indusind.bank.in/in/en/investors/investor-landing/board-of-director.html"
+  },
+  {
+    "slug": "kotak-mahindra-bank",
+    "kind": "Hiring",
+    "url": "https://www.kotak.bank.in/en/about-us/careers.html"
+  },
+  {
+    "slug": "kotak-mahindra-bank",
+    "kind": "Financials",
+    "url": "https://www.kotak.bank.in/en/investor-relations.html"
+  },
+  {
+    "slug": "kotak-mahindra-bank",
+    "kind": "Governance",
+    "url": "https://www.kotak.bank.in/en/about-us/executive-leadership.html"
+  },
+  {
+    "slug": "yes-bank",
+    "kind": "Hiring",
+    "url": "https://www.yes.bank.in/work-with-us/career-opportunities"
+  },
+  {
+    "slug": "yes-bank",
+    "kind": "Financials",
+    "url": "https://www.yes.bank.in/about-us/investor-relations/financial-information/financial-results"
+  },
+  {
+    "slug": "yes-bank",
+    "kind": "News",
+    "url": "https://www.yes.bank.in/about-us/media/press-releases"
+  },
+  {
+    "slug": "idfc-first-bank",
+    "kind": "Financials",
+    "url": "https://www.idfcfirst.bank.in/investors/financial-report"
+  },
+  {
+    "slug": "idfc-first-bank",
+    "kind": "Governance",
+    "url": "https://www.idfcfirst.bank.in/about-us/board-of-directors"
+  },
+  {
+    "slug": "idfc-first-bank",
+    "kind": "News",
+    "url": "https://www.idfcfirst.bank.in/about-us/news-and-media/media-kit"
+  },
+  {
+    "slug": "hsbc",
+    "kind": "Financials",
+    "url": "https://www.hsbc.com/investors/results-and-announcements/all-reporting/3q-2026-quick-read"
+  },
+  {
+    "slug": "hsbc",
+    "kind": "Governance",
+    "url": "https://www.hsbc.com/who-we-are/our-people/board-of-directors"
+  },
+  {
+    "slug": "hsbc",
+    "kind": "News",
+    "url": "https://www.about.us.hsbc.com/newsroom/press-releases"
+  },
+  {
+    "slug": "chase",
+    "kind": "Financials",
+    "url": "https://www.jpmorganchase.com/ir"
+  },
+  {
+    "slug": "chase",
+    "kind": "Governance",
+    "url": "https://media.chase.com/leadership"
+  },
+  {
+    "slug": "chase",
+    "kind": "News",
+    "url": "https://media.chase.com/"
+  },
+  {
+    "slug": "capital-one",
+    "kind": "Hiring",
+    "url": "https://www.capitalonecareers.com/"
+  },
+  {
+    "slug": "capital-one",
+    "kind": "Governance",
+    "url": "https://investor.capitalone.com/corporate-governance/board-of-directors/"
+  },
+  {
+    "slug": "capital-one",
+    "kind": "News",
+    "url": "https://www.capitalone.com/about/newsroom/"
+  },
+  {
+    "slug": "citi",
+    "kind": "Hiring",
+    "url": "https://jobs.citi.com/search-jobs"
+  },
+  {
+    "slug": "citi",
+    "kind": "Financials",
+    "url": "https://www.citigroup.com/global/investors/quarterly-earnings"
+  },
+  {
+    "slug": "citi",
+    "kind": "Governance",
+    "url": "https://www.citigroup.com/global/about-us/leadership"
+  },
+  {
+    "slug": "citi",
+    "kind": "News",
+    "url": "https://www.citigroup.com/global/news/press-release"
+  },
+  {
+    "slug": "bank-of-america",
+    "kind": "Financials",
+    "url": "https://investor.bankofamerica.com/"
+  },
+  {
+    "slug": "bank-of-america",
+    "kind": "Governance",
+    "url": "https://investor.bankofamerica.com/corporate-governance/management-team-and-directors"
+  },
+  {
+    "slug": "bank-of-america",
+    "kind": "News",
+    "url": "https://newsroom.bankofamerica.com/content/newsroom/home"
+  },
+  {
+    "slug": "us-bank",
+    "kind": "Hiring",
+    "url": "https://careers.usbank.com/global/en/"
+  },
+  {
+    "slug": "us-bank",
+    "kind": "Financials",
+    "url": "https://ir.usbank.com/overview/"
+  },
+  {
+    "slug": "us-bank",
+    "kind": "Governance",
+    "url": "https://ir.usbank.com/governance/board-of-directors/"
+  },
+  {
+    "slug": "us-bank",
+    "kind": "News",
+    "url": "https://www.usbank.com/about-us-bank/news-and-stories.html"
+  },
+  {
+    "slug": "navy-federal-credit-union",
+    "kind": "Hiring",
+    "url": "https://jobs.navyfederal.org/hcmUI/CandidateExperience/en/sites/nfcu"
+  },
+  {
+    "slug": "navy-federal-credit-union",
+    "kind": "News",
+    "url": "https://www.navyfederal.org/about/press-releases.html"
+  },
+  {
+    "slug": "bilt-rewards",
+    "kind": "Governance",
+    "url": "https://newsroom.biltrewards.com/biltadvisoryboards"
+  },
+  {
+    "slug": "morgan-stanley",
+    "kind": "Hiring",
+    "url": "https://www.morganstanley.com/careers/career-opportunities-search/"
+  },
+  {
+    "slug": "morgan-stanley",
+    "kind": "Financials",
+    "url": "https://www.morganstanley.com/content/msdotcom/en/about-us-ir"
+  },
+  {
+    "slug": "morgan-stanley",
+    "kind": "Governance",
+    "url": "https://www.morganstanley.com/about-us-governance/board"
+  },
+  {
+    "slug": "morgan-stanley",
+    "kind": "News",
+    "url": "https://www.morganstanley.com/about-us-newsroom"
+  },
+  {
+    "slug": "charles-schwab",
+    "kind": "Financials",
+    "url": "https://www.aboutschwab.com/investor-relations"
+  },
+  {
+    "slug": "charles-schwab",
+    "kind": "Governance",
+    "url": "https://www.aboutschwab.com/leadership"
+  },
+  {
+    "slug": "charles-schwab",
+    "kind": "News",
+    "url": "https://pressroom.aboutschwab.com/newsroom/default.aspx"
+  },
+  {
+    "slug": "dbs",
+    "kind": "Hiring",
+    "url": "https://www.dbs.com/careers/default.page"
+  },
+  {
+    "slug": "dbs",
+    "kind": "Financials",
+    "url": "https://www.dbs.com/investors/default.page"
+  },
+  {
+    "slug": "dbs",
+    "kind": "News",
+    "url": "https://www.dbs.com/media/default.page"
+  },
+  {
+    "slug": "ocbc",
+    "kind": "Hiring",
+    "url": "https://www.ocbc.com/group/careers/"
+  },
+  {
+    "slug": "ocbc",
+    "kind": "Financials",
+    "url": "https://www.ocbc.com/group/investors/financials.page"
+  },
+  {
+    "slug": "ocbc",
+    "kind": "Governance",
+    "url": "https://www.ocbc.com/group/about-us/our-leadership/board-of-directors"
+  },
+  {
+    "slug": "ocbc",
+    "kind": "News",
+    "url": "https://www.ocbc.com/group/media/release/index"
+  },
+  {
+    "slug": "uob",
+    "kind": "Hiring",
+    "url": "https://www.uobgroup.com/careers/experienced-hires/index.page"
+  },
+  {
+    "slug": "uob",
+    "kind": "Financials",
+    "url": "https://www.uobgroup.com/investor-relations/financial/"
+  },
+  {
+    "slug": "uob",
+    "kind": "Governance",
+    "url": "https://www.uobgroup.com/uobgroup/about/management/board-of-directors.page"
+  },
+  {
+    "slug": "uob",
+    "kind": "News",
+    "url": "https://www.uobgroup.com/uobgroup/newsroom/news-releases/index.page"
+  },
+  {
+    "slug": "standard-chartered",
+    "kind": "Financials",
+    "url": "https://www.sc.com/En/investors/financial-results/"
+  },
+  {
+    "slug": "standard-chartered",
+    "kind": "Governance",
+    "url": "https://www.sc.com/en/about/our-people/board-of-directors/"
+  },
+  {
+    "slug": "standard-chartered",
+    "kind": "News",
+    "url": "https://www.sc.com/en/press-release"
+  },
+  {
+    "slug": "bank-of-singapore",
+    "kind": "Hiring",
+    "url": "https://www.bankofsingapore.com/careers.html"
+  },
+  {
+    "slug": "bank-of-singapore",
+    "kind": "Governance",
+    "url": "https://www.bankofsingapore.com/about-us/board-of-directors.html"
+  },
+  {
+    "slug": "trust-bank",
+    "kind": "Hiring",
+    "url": "https://trustbank.sg/careers/"
+  },
+  {
+    "slug": "trust-bank",
+    "kind": "News",
+    "url": "https://trustbank.sg/newsroom/"
+  },
+  {
+    "slug": "natwest",
+    "kind": "Governance",
+    "url": "https://www.natwestgroup.com/who-we-are/board-and-governance/group-board.html"
+  },
+  {
+    "slug": "natwest",
+    "kind": "News",
+    "url": "https://www.natwestgroup.com/news-and-insights/news-room.html"
+  },
+  {
+    "slug": "lloyds-bank",
+    "kind": "Hiring",
+    "url": "https://www.lloydsbankinggroup.com/careers.html"
+  },
+  {
+    "slug": "lloyds-bank",
+    "kind": "Financials",
+    "url": "https://www.lloydsbankinggroup.com/investors.html"
+  },
+  {
+    "slug": "lloyds-bank",
+    "kind": "Governance",
+    "url": "https://www.lloydsbankinggroup.com/who-we-are/group-overview/directors-and-governance.html"
+  },
+  {
+    "slug": "lloyds-bank",
+    "kind": "News",
+    "url": "https://www.lloydsbankinggroup.com/media/press-releases.html"
+  },
+  {
+    "slug": "santander",
+    "kind": "Hiring",
+    "url": "https://www.santander.com/en/careers"
+  },
+  {
+    "slug": "santander",
+    "kind": "Governance",
+    "url": "https://www.santander.co.uk/about-santander/executive-directors/"
+  },
+  {
+    "slug": "santander",
+    "kind": "News",
+    "url": "https://www.santander.co.uk/about-santander/media-centre/press-releases"
+  },
+  {
+    "slug": "coutts",
+    "kind": "Hiring",
+    "url": "https://jobs.coutts.com/"
+  },
+  {
+    "slug": "virgin-money",
+    "kind": "Financials",
+    "url": "https://uk.virginmoney.com/corporate/investor-relations/"
+  },
+  {
+    "slug": "virgin-money",
+    "kind": "News",
+    "url": "https://uk.virginmoney.com/corporate/newsroom/"
+  },
+  {
+    "slug": "emirates-nbd",
+    "kind": "Hiring",
+    "url": "https://www.emiratesnbd.com/en/careers/join-emirates-nbd"
+  },
+  {
+    "slug": "emirates-nbd",
+    "kind": "Financials",
+    "url": "https://www.emiratesnbd.com/en/investor-relations/financial-information/quarterly-results"
+  },
+  {
+    "slug": "emirates-nbd",
+    "kind": "Governance",
+    "url": "https://www.emiratesnbd.com/en/about-emirates-nbd/corporate-governance/board-of-directors"
+  },
+  {
+    "slug": "emirates-nbd",
+    "kind": "News",
+    "url": "https://www.emiratesnbd.com/en/media-center"
+  },
+  {
+    "slug": "first-abu-dhabi-bank",
+    "kind": "Hiring",
+    "url": "https://www.bankfab.com/en-ae/about-fab/careers"
+  },
+  {
+    "slug": "first-abu-dhabi-bank",
+    "kind": "Governance",
+    "url": "https://www.bankfab.com/en-ae/about-fab/group/board-of-directors"
+  },
+  {
+    "slug": "adcb",
+    "kind": "Hiring",
+    "url": "https://www.adcb.com/about/careers.html"
+  },
+  {
+    "slug": "adcb",
+    "kind": "Financials",
+    "url": "https://www.adcb.com/en/about-us/investor-relations/financial-reports/default.aspx"
+  },
+  {
+    "slug": "adcb",
+    "kind": "Governance",
+    "url": "https://www.adcb.com/en/about-us/corporate-governance/board-of-directors/default.aspx"
+  },
+  {
+    "slug": "adcb",
+    "kind": "News",
+    "url": "https://www.adcb.com/en/about-us/media-centre/"
+  },
+  {
+    "slug": "mashreq",
+    "kind": "Hiring",
+    "url": "https://www.mashreq.com/en/uae/about-us/careers/careers-portal/"
+  },
+  {
+    "slug": "mashreq",
+    "kind": "Financials",
+    "url": "https://www.mashreq.com/en/uae/about-us/investor-relations/financial-information/investor-updates/"
+  },
+  {
+    "slug": "mashreq",
+    "kind": "Governance",
+    "url": "https://www.mashreq.com/en/uae/about-us/our-company/corporate-governance/board-members/abdul-aziz-abdulla-al-ghurair/"
+  },
+  {
+    "slug": "dubai-islamic-bank",
+    "kind": "Hiring",
+    "url": "https://careers.dib.ae/en/"
+  },
+  {
+    "slug": "dubai-islamic-bank",
+    "kind": "Financials",
+    "url": "https://dib.ae/about-us/investor-relations/home"
+  },
+  {
+    "slug": "dubai-islamic-bank",
+    "kind": "Governance",
+    "url": "https://www.dib.ae/about-us/leadership-team"
+  },
+  {
+    "slug": "dubai-islamic-bank",
+    "kind": "News",
+    "url": "https://www.dib.ae/en/about-us/media-centre/news"
+  },
+  {
+    "slug": "emirates-islamic",
+    "kind": "Hiring",
+    "url": "https://www.emiratesislamic.ae/en/about-us/careers"
+  },
+  {
+    "slug": "emirates-islamic",
+    "kind": "Governance",
+    "url": "https://www.emiratesislamic.ae/en/about-us/board-members-management-team"
+  },
+  {
+    "slug": "emirates-islamic",
+    "kind": "News",
+    "url": "https://www.emiratesislamic.ae/en/news-and-updates"
+  },
+  {
+    "slug": "adib",
+    "kind": "Hiring",
+    "url": "https://www.adib.ae/careers"
+  },
+  {
+    "slug": "adib",
+    "kind": "Financials",
+    "url": "https://www.adib.ae/en/investor-relations"
+  },
+  {
+    "slug": "adib",
+    "kind": "Governance",
+    "url": "https://www.adib.ae/en/about/our-leadership"
+  },
+  {
+    "slug": "visa",
+    "kind": "Hiring",
+    "url": "https://corporate.visa.com/en/careers.html"
+  },
+  {
+    "slug": "visa",
+    "kind": "Governance",
+    "url": "https://investor.visa.com/corporate-governance/board-of-directors/person-details/default.aspx"
+  },
+  {
+    "slug": "visa",
+    "kind": "News",
+    "url": "https://corporate.visa.com/content/VISA/visacorporate/global/en/home/sites/visa-perspectives/newsroom.html"
+  },
+  {
+    "slug": "mastercard",
+    "kind": "Governance",
+    "url": "https://investor.mastercard.com/corporate-governance/board-of-directors/"
+  },
+  {
+    "slug": "mastercard",
+    "kind": "News",
+    "url": "https://www.mastercard.com/us/en/news-and-trends/stories.html"
+  },
+  {
+    "slug": "hdfc-bank",
+    "kind": "Benefits",
+    "url": "https://www.hdfc.bank.in/content/dam/hdfcbankpws/in/en/personal-banking/discover-products/cards/credit-cards/diners-privilege-old-credit-card/part-i-key-fact-statement-cum-most-important-terms-and-conditions-for-credit-cards.pdf"
+  },
+  {
+    "slug": "axis-bank",
+    "kind": "Benefits",
+    "url": "https://www.axis.bank.in/cards/credit-card/axis-bank-magnus-credit-card/travel-stay"
+  }
+]

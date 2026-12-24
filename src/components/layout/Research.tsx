@@ -45,14 +45,14 @@ function useResearchData() {
         const rows = await client
             .from("competitors")
             .select(
-              "id,slug,name,domain,employees,growth,revenue,key_markets,core_business,is_primary,updated_at",
+              "id,slug,name,domain,key_markets,core_business:core_services,is_primary,updated_at",
             )
             .eq("organization_id", organizationId)
             .eq("is_tracked", true)
             .order("name");
         if (!active) return;
         if (rows.error) throw rows.error;
-        setCompanies(rows.data);
+        setCompanies(rows.data.map(c=>({...c,core_business:c.core_business??[],employees:null,revenue:null,growth:null})));
         const stored = JSON.parse(localStorage.getItem("rm:pins:"+organizationId+":"+userId) || "[]");
         if (Array.isArray(stored)) setPins(rows.data.filter(c=>stored.includes(c.id)).map(c=>c.id));
       } catch {

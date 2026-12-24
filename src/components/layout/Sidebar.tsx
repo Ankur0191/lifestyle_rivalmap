@@ -401,6 +401,7 @@ export default function Sidebar({
         {group("Competitors",Users,inCompanies,<>
           {nav({...all,name:"All competitors"})}
           {nav({name:"Compare companies",icon:Columns2,href:"/compare"})}
+          {nav({name:"Potential competitors",icon:Target,href:"/discovery"})}
           {nav({name:"Pinned companies",icon:Pin,href:"/pinned"})}
           {tracked.map(c=>nav({name:c.name,href:"/competitors/"+c.slug,icon:Briefcase}))}
           {nav(add)}

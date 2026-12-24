@@ -50,13 +50,14 @@ type DialogState = { open: boolean; section: string };
 type DrawerState = { open: boolean; section: string; itemId?: string };
 
 type Props = {
+  evidence?: React.ReactNode;
   competitor: Competitor;
   initialIntelligence: CompetitorIntelligence;
   organizationId: string | null;
   seeded?: boolean;
 };
 
-export default function CompetitorDetailClient({ competitor, initialIntelligence, organizationId, seeded }: Props) {
+export default function CompetitorDetailClient({ competitor, initialIntelligence, organizationId, seeded, evidence }: Props) {
   const [intelligence, setIntelligence] = useState<CompetitorIntelligence>(initialIntelligence);
   const location = useSyncExternalStore(subscribeLocation, getProfileLocation, getServerLocation);
   const currentUrl = new URL("https://profile.invalid/" + location);
@@ -164,7 +165,6 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
 
   return (
     <div id="company-profile-top" className="space-y-4">
-      {/* Header */}
       <CompetitorDetailSectionBoundary section="Competitor header">
         <CompetitorDetailHeader
           competitor={competitor}
@@ -176,6 +176,7 @@ export default function CompetitorDetailClient({ competitor, initialIntelligence
         />
       </CompetitorDetailSectionBoundary>
 
+      {activeSection==="overview" && evidence}
       <CompetitorDetailSectionBoundary section="Data source status">
         <DataSourceStatus competitor={competitor} intelligence={intelligence} />
       </CompetitorDetailSectionBoundary>

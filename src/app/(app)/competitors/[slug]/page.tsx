@@ -1,7 +1,8 @@
+import AccountEvidence from "@/components/competitors/detail/AccountEvidence";
 import { notFound } from "next/navigation";
 import { competitorRepository } from "@/lib/competitors/repository";
 import { dbRowToCompetitor } from "@/lib/competitors/mapper";
-import { createServiceRoleClient } from "@/lib/supabase/server";
+import { createServerSupabaseClient, SUPABASE_CONFIGURED } from "@/lib/supabase/server";
 import { resolveTenant } from "@/lib/tenant/resolveTenant";
 import type { CompetitorRow } from "@/lib/supabase/types";
 import { getCompetitorIntelligence } from "@/lib/intelligence/getCompetitorIntelligence";
@@ -12,26 +13,16 @@ export default async function CompetitorPage({ params }: { params: Promise<{ slu
   let databaseCompetitor: ReturnType<typeof dbRowToCompetitor> | null = null;
   let resolvedOrganizationId: string | null = null;
 
-  // Resolve URL slugs to the real workspace row before rendering any sections.
-  // Technology and hiring tables key competitor_id as UUID, never as "sgs".
-  try {
-    const [tenant, supabase] = await Promise.all([resolveTenant(), createServiceRoleClient()]);
-    resolvedOrganizationId = tenant?.id ?? null;
-    let query = supabase.from("competitors").select("*").eq("slug", slug);
-    if (tenant?.id) query = query.eq("organization_id", tenant.id);
-    const { data, error } = await query.limit(1).maybeSingle();
-    if (error) {
-      console.error("[CompetitorPage] Could not resolve database competitor:", error.message);
-    } else if (data) {
-      databaseCompetitor = dbRowToCompetitor(data as CompetitorRow);
-    }
-  } catch (error) {
-    console.error("[CompetitorPage] Database lookup failed; checking seeded competitor fallback.", error);
+  if (SUPABASE_CONFIGURED) {
+    const tenant=await resolveTenant();
+    if (!tenant) notFound();
+    resolvedOrganizationId=tenant.id;
+    const db=await createServerSupabaseClient();
+    const {data,error}=await db.from("competitors").select("*").eq("organization_id",tenant.id).eq("slug",slug).maybeSingle();
+    if (error || !data) notFound();
+    databaseCompetitor=dbRowToCompetitor(data as CompetitorRow);
   }
-
-  // The seed repository remains a fallback for demo-only entries; live database
-  // competitors always win so their UUID, source settings and timestamps survive.
-  const competitor = databaseCompetitor ?? competitorRepository.getBySlug(slug);
+  const competitor = SUPABASE_CONFIGURED ? databaseCompetitor : competitorRepository.getBySlug(slug);
   if (!competitor) notFound();
 
   const intelligence = await getCompetitorIntelligence(competitor.id);
@@ -39,6 +30,7 @@ export default async function CompetitorPage({ params }: { params: Promise<{ slu
   return (
     <div className="mx-auto min-h-full w-full max-w-[1600px] bg-background px-3 pt-3 pb-5 sm:px-5 lg:px-6">
       <CompetitorDetailClient
+        evidence={resolvedOrganizationId ? <AccountEvidence org={resolvedOrganizationId} companyId={competitor.id}/> : null}
         key={competitor.id}
         competitor={competitor}
         seeded={!databaseCompetitor}

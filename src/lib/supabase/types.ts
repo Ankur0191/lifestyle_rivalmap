@@ -77,6 +77,7 @@ export type CompetitorRow = {
   employees_raw: number | null;
   growth: string | null;
   growth_raw: number | null;
+  core_services?: string[];
   core_business: string[];
   key_markets: string[];
   scraping_urls: Json;

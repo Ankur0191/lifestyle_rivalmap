@@ -23,6 +23,6 @@ test("every allowlisted source is registered by the migration",()=>{
 });
 test("disclosures stay specific to the documented products",()=>{
   assert.deepEqual(accounts.filter(a=>a.disclosure).map(a=>[a.market,a.bank]),[
-    ["India","American Express"],["Singapore","Standard Chartered"]
+    ["India","American Express"],["Singapore","Standard Chartered"],["Singapore","Citi"]
   ]);
 });

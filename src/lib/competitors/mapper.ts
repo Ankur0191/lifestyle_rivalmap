@@ -72,7 +72,7 @@ export function normalizeScrapingUrls(value: unknown): ScrapingUrls {
 }
 
 export function dbRowToCompetitor(row: CompetitorRow): Competitor {
-  const extra = row as CompetitorRow & { logo_url?: string | null };
+  const extra = row as CompetitorRow & { logo_url?: string | null; core_services?:string[]; external_reference?:string };
   return {
     id: row.id,
     name: row.name,
@@ -90,12 +90,12 @@ export function dbRowToCompetitor(row: CompetitorRow): Competitor {
     employeesRaw: row.employees_raw ?? undefined,
     growth: row.growth ?? undefined,
     growthRaw: row.growth_raw ?? undefined,
-    coreBusiness: row.core_business ?? [],
+    coreBusiness: extra.core_services ?? row.core_business ?? [],
     keyMarkets: row.key_markets ?? [],
     scrapingUrls: normalizeScrapingUrls(row.scraping_urls),
     addedAt: row.added_at ?? undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
-    externalId: row.external_id ?? undefined,
+    externalId: extra.external_reference ?? row.external_id ?? undefined,
   };
 }

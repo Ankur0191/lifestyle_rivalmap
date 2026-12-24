@@ -928,3 +928,19 @@ html.rivalmap-app-shell body {
   --sidebar-muted: #D5DEE9;
   --sidebar-subtle: #AEBFD2;
 }
+
+.rm-view {
+  width: 100%;
+  max-width: 1380px;
+  margin-inline: auto;
+  padding: clamp(16px, 2.4vw, 36px);
+  color: var(--foreground);
+}
+.rm-view > * + * { margin-top: 20px; }
+.rm-title {font-size:clamp(25px,2.25vw,34px);font-weight:850;line-height:1.15;letter-spacing:-.035em}
+.rm-note {margin-top:4px;font-size:14px;color:var(--text-secondary);line-height:1.5}
+.rm-feature {position:relative;isolation:isolate;overflow:hidden;color:#fff;background:linear-gradient(112deg,#132f56,#184e83 72%,#116777);padding:clamp(20px,2vw,32px)}
+.rm-view :is(a,button,summary,input,select):focus-visible {outline:3px solid var(--accent);outline-offset:2px}
+.rivalmap-app-shell main :is(button,summary):not(:disabled) {cursor:pointer}
+.rivalmap-app-shell main {scrollbar-gutter:stable}
+@media(max-width:767px){.rivalmap-app-shell main{scrollbar-gutter:auto}}

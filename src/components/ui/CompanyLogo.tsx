@@ -150,7 +150,7 @@ function CompanyLogo({
       {showImage && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={resolvedSrc}
+          loading="lazy" decoding="async" src={resolvedSrc}
           alt={`${name} logo`}
           onError={handleError}
           onLoad={handleLoad}

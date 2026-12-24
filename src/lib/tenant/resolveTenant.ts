@@ -7,6 +7,7 @@
  * to more than one company workspace.
  */
 import "server-only";
+import {requestIdentity} from "@/lib/auth/requestIdentity";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient } from "@/lib/supabase/server";
 
@@ -40,7 +41,7 @@ export async function resolveTenant(): Promise<TenantInfo | null> {
     const {
       data: { user },
       error: userError,
-    } = await supabase.auth.getUser();
+    } = await requestIdentity();
 
     if (userError || !user) return null;
 
@@ -49,16 +50,14 @@ export async function resolveTenant(): Promise<TenantInfo | null> {
     // PostgreSQL RLS; this cast only avoids stale compile-time table metadata.
     const database = supabase as unknown as SupabaseClient;
 
-    const { data: preferences } = await (database
+    const [{ data: preferences },{ data: memberships }] = await Promise.all([(database
       .from("user_preferences")
       .select("default_organization_id")
       .eq("user_id", user.id)
       .maybeSingle() as unknown as Promise<{
         data: { default_organization_id: string | null } | null;
         error: unknown;
-      }>);
-
-    const { data: memberships } = await (database
+      }>), (database
       .from("organization_members")
       .select("organization_id")
       .eq("user_id", user.id)
@@ -66,7 +65,7 @@ export async function resolveTenant(): Promise<TenantInfo | null> {
       .limit(2) as unknown as Promise<{
         data: MembershipRow[] | null;
         error: unknown;
-      }>);
+      }>)]);
 
     const activeMemberships = memberships ?? [];
     const preferredId = preferences?.default_organization_id ?? null;

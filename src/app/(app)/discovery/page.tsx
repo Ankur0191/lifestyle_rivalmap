@@ -1,3 +1,4 @@
+import {ArrowLeft,ArrowUpRight,ChevronDown,Building2,ArrowRight} from "lucide-react";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient, SUPABASE_CONFIGURED } from "@/lib/supabase/server";
@@ -25,24 +26,39 @@ export default async function Discovery(){
   for(const n of news.data??[])docs.push({label:n.title,url:n.source_url,text:n.title+" "+(n.summary??"")});
   for(const r of relationships.data??[])if(r.supporting_text)docs.push({label:r.page_title||"Relationship evidence",url:r.source_url,text:r.supporting_text});
   const leads=recurringProviders(docs,companies.data.map(c=>c.name));
-  return <main className="mx-auto max-w-5xl space-y-5 p-6">
-    <Link className="font-bold text-brand-primary" href="/competitors">← Company intelligence</Link>
-    <h1 className="text-3xl font-extrabold">Potential competitors</h1>
-    <p className="text-sm text-[var(--text-secondary)]">Names found on at least two different hosts in recent programme scans, company news and relationship evidence. Related brands can publish identical terms. Repetition alone does not confirm a contract or direct competition.</p>
-    {[sources,history,news,relationships].some(r=>r.error)&&<p role="alert">Some sources could not be loaded. Coverage is incomplete.</p>}
-    {!leads.length && <p>No unsaved providers matched the evidence threshold.</p>}
-    {leads.map(item=><section key={item.name} className="space-y-3 rounded-2xl border border-border bg-surface p-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{item.name}</h2>
-        <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-800">{item.sources.length} source hosts</span>
+  return <div className="mx-auto max-w-6xl space-y-5 p-4 text-foreground sm:p-6 xl:p-8">
+    <div className="flex flex-wrap items-center justify-between gap-3 text-sm font-bold text-brand-primary">
+      <Link className="inline-flex items-center gap-2 hover:underline" href="/opportunities"><ArrowLeft size={16}/> Opportunities</Link>
+      <Link className="inline-flex items-center gap-2 hover:underline" href="/competitors">Company intelligence <ArrowRight size={16}/></Link>
+    </div>
+    <header>
+      <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Potential competitors</h1>
+      <p className="mt-2 max-w-3xl text-sm leading-6 text-[var(--text-secondary)]">These providers appeared on at least two websites. Check who delivers each benefit before treating a provider as a competitor. Related banks may publish the same terms.</p>
+    </header>
+    {[sources,history,news,relationships].some(r=>r.error)&&<p role="alert" className="rounded-xl border border-border bg-surface p-4 text-sm">Some sources could not be loaded. Coverage is incomplete.</p>}
+    {!leads.length&&<p className="rounded-2xl border border-border bg-surface p-6">No additional providers matched the evidence threshold.</p>}
+    {leads.map(item=><section key={item.name} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_3px_12px_rgba(18,42,69,0.035)]">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
+        <div className="flex items-center gap-3">
+          <span className="rounded-xl bg-[var(--accent-soft)] p-3 text-brand-primary"><Building2 size={21}/></span>
+          <div><h2 className="text-xl font-extrabold tracking-tight">{item.name}</h2>
+          <p className="text-sm text-[var(--text-secondary)]">{item.sources.length} websites · {item.families} {item.families===1?"group":"groups"}</p></div>
+        </div>
+        <span className="rounded-lg bg-surface-muted px-3 py-1.5 text-sm font-bold">{item.families===1?"Related issuers only":item.direct?"Concierge mentioned":"Related benefits"}</span>
       </div>
-      <p className="text-sm font-bold">{item.families===1?"Related issuers only · watch":item.direct?"Concierge overlap · verify service scope":"Adjacent services · check fulfilment role"}</p>
-      <p className="text-sm">{item.direct?"Compare service scope, countries and delivery model with Aspire before adding a competitor.":"Establish whether this supplier competes for a benefit or could fulfil it for Aspire."}</p>
-      {item.sources.map((s:{url:string;label:string;host:string;excerpt:string;family:string})=><details key={s.host} className="border-t border-border pt-3 text-sm">
-        <summary className="cursor-pointer font-semibold">{s.host} · {s.label}</summary>
-        <blockquote className="my-2 break-words">{s.excerpt}</blockquote>
-        <a href={s.url} target="_blank" rel="noreferrer" className="font-bold text-brand-primary underline">Inspect source ↗</a>
-      </details>)}
+      <p className="px-5 pb-5 text-sm leading-6 sm:px-6"><strong>Next step · </strong>{item.families===1?"Look for evidence from a bank outside this group.":item.direct?"Compare the services and markets covered with Aspire’s offering.":"Check whether this provider competes with Aspire or could deliver a benefit for Aspire."}</p>
+      <details className="border-t border-border">
+        <summary className="flex cursor-pointer list-none items-center justify-between bg-[var(--accent-soft)] px-5 py-3 text-sm font-bold text-brand-primary sm:px-6">
+          <span>Review sources · {item.sources.map((s:{host:string})=>s.host).join(" / ")}</span><ChevronDown size={17} className="shrink-0"/>
+        </summary>
+        <div className="divide-y divide-border px-5 sm:px-6">
+        {item.sources.map((s:{url:string;label:string;host:string;excerpt:string;family:string})=><div key={s.host} className="space-y-2 py-4 text-sm">
+          <h3 className="break-words font-bold">{s.label}</h3>
+          <blockquote className="break-words border-l-2 border-brand-primary pl-3 leading-relaxed text-[var(--text-secondary)]">{s.excerpt}</blockquote>
+          <a href={s.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 font-bold text-brand-primary hover:underline">{s.host} <ArrowUpRight size={15}/></a>
+        </div>)}
+        </div>
+      </details>
     </section>)}
-  </main>;
+  </div>;
 }

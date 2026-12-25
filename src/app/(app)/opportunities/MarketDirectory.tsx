@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import {useState} from "react";
-import {ArrowUpRight, ChevronRight, Globe2, Search} from "lucide-react";
+import {ArrowUpRight, ChevronRight, Search, ArrowLeft, ArrowRight, FileText, Compass, Lightbulb, CircleCheck, ChevronDown, CircleAlert, X} from "lucide-react";
 
 type Account = {
   slug?:string;market:string;bank:string;product:string;focus:string;url:string;disclosure?:string;
@@ -22,57 +22,129 @@ function action(a:Account){
   if(/flight|travel|airport|airline|miles|hotel/i.test(a.focus)) return "Check whether members receive trip planning and disruption support alongside travel benefits.";
   return "Compare member access to dining and events. Check whether the programme includes personalised fulfilment.";
 }
+const muted="text-[var(--text-secondary)]";
+const panel="min-w-0 rounded-2xl border border-border bg-surface shadow-[0_3px_12px_rgba(18,42,69,0.035)]";
+const primary="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-bold text-white hover:brightness-110";
+
+function ProgrammeDetail({account:a,historyError,back}:{account:Account;historyError:boolean;back:()=>void}){
+  const latest=a.versions[0];
+  const evidence=latest?.findings??[];
+  return <article className={panel+" overflow-hidden"} aria-label="Programme details">
+    <button onClick={back} className="flex items-center gap-2 p-4 text-sm font-bold text-brand-primary lg:hidden"><ArrowLeft size={16}/> All results</button>
+    <div className="relative isolate overflow-hidden bg-[linear-gradient(112deg,#102844,#194878_68%,#116673)] p-5 text-white sm:p-6">
+      <svg viewBox="0 0 220 170" fill="none" aria-hidden="true" className="pointer-events-none absolute -right-3 top-0 -z-10 h-full opacity-30 sm:opacity-60">
+        {Array.from({length:18},(_,i)=><path key={i} d={`M${i*5} 190 Q${130+i*3} ${185-i*6} ${120+i*5} 90 T240 ${-5+i*4}`} stroke="#83dbda" strokeWidth=".85"/>)}
+      </svg>
+      <p className="text-sm font-semibold text-blue-100">{a.bank} · {a.market}</p>
+      <h2 className="my-1.5 text-2xl font-extrabold leading-tight tracking-tight sm:text-[28px]">{a.product}</h2>
+      <p className="text-sm text-blue-100">{a.focus}</p>
+    </div>
+    <div className="space-y-5 p-5 sm:p-6">
+      <section>
+        <h3 className="flex items-center gap-2 font-extrabold">{a.disclosure?<CircleCheck size={18} className="text-[#0a9282]"/>:<Search size={17}/>} {a.disclosure?"Provider named in terms":"Provider unconfirmed"}</h3>
+        <p className={"mt-2 text-[15px] leading-6 "+muted}>{a.disclosure??"The reviewed material does not establish who delivers this service."}</p>
+        {a.disclosure&&<p className={"mt-1 text-xs "+muted}>Reviewed 24 Dec 2026 · Contract duration unknown</p>}
+      </section>
+      <section className="rounded-xl bg-[var(--accent-soft)] p-4">
+        <h3 className="flex items-center gap-2 text-sm font-extrabold text-brand-primary"><Lightbulb size={17}/> Suggested next step</h3>
+        <p className="mt-1.5 text-sm leading-relaxed">{latest?.advice||action(a)}</p>
+      </section>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <a className={primary} target="_blank" rel="noopener noreferrer" href={a.url}>Official source <ArrowUpRight size={16}/></a>
+        {a.slug&&<Link prefetch={false} href={"/competitors/"+a.slug} className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-primary hover:underline">Company profile <ArrowRight size={16}/></Link>}
+      </div>
+      <section className="border-t border-border pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 font-extrabold"><FileText size={17}/> Source history</h3>
+          <span className={"text-xs font-semibold "+muted}>{a.failed?"Refresh failed":a.checked?"Checked "+date(a.checked):"First check pending"}</span>
+        </div>
+        {a.failed&&<p className="mt-3 flex items-start gap-2 text-sm"><CircleAlert size={17} className="mt-0.5 shrink-0 text-amber-600"/>The latest check failed. Verify any earlier evidence before outreach.</p>}
+        {historyError?<p role="alert" className="mt-3 text-sm">Source history unavailable.</p>:a.versions.map((v,index)=>
+          <details key={v.observed_at} className="group mt-3 rounded-xl border border-border text-sm">
+            <summary className="flex cursor-pointer list-none items-center gap-2 p-3 font-bold">
+              <span className="flex-1">{index?"Earlier scan":"Latest scan"} · {date(v.observed_at)}</span>
+              <span className={muted}>{v.findings.length} {v.findings.length===1?"excerpt":"excerpts"}</span><ChevronDown size={15} className="group-open:rotate-180"/>
+            </summary>
+            <div className="space-y-3 px-3 pb-4 leading-relaxed">
+              <p className={muted}>{v.baseline?"Initial scan":"Updated scan"}{!v.findings.length?" · No matching excerpts.":""}</p>
+              {v.findings.map((f,i)=><blockquote key={i} className="break-words border-l-2 border-brand-primary pl-3">{v.pdf?"Page "+f.page+" · ":""}{f.quote}</blockquote>)}
+            </div>
+          </details>)}
+        {!historyError&&!evidence.length&&!latest&&<p className={"mt-2 text-sm "+muted}>No excerpts saved yet.</p>}
+      </section>
+    </div>
+  </article>
+}
+
 export default function MarketDirectory({accounts,historyError}:{accounts:Account[];historyError:boolean}){
-  const [market,setMarket]=useState("India");
+  const [market,setMarket]=useState("All");
   const [query,setQuery]=useState("");
+  const [filter,setFilter]=useState("All programmes");
   const [selected,setSelected]=useState("");
+  const [reading,setReading]=useState(false);
   const regions=Array.from(new Set(accounts.map(a=>a.market)));
-  const visible=accounts.filter(a=>(market==="All"||a.market===market)&&
-    [a.bank,a.product,a.focus,a.disclosure,a.market].join(" ").toLowerCase().includes(query.toLowerCase().trim()))
+  const matching=accounts.filter(a=>{
+    if(filter==="Provider named"&&!a.disclosure)return false;
+    if(filter==="Has excerpts"&&!a.versions[0]?.findings.length)return false;
+    if(filter==="Refresh failed"&&!a.failed)return false;
+    return [a.bank,a.product,a.focus,a.market,a.disclosure].join(" ").toLowerCase().includes(query.trim().toLowerCase());
+  });
+  const visible=matching.filter(a=>market==="All"||market===a.market)
     .sort((a,b)=>Number(!!b.disclosure)-Number(!!a.disclosure)||a.bank.localeCompare(b.bank));
   const current=visible.find(a=>a.url===selected)??visible[0];
-  const tab=(value:string)=>{setMarket(value);setSelected("");setQuery("");};
-  return <div className="mx-auto max-w-[1450px] space-y-5 p-4 text-foreground lg:p-8">
-    <header className="flex flex-wrap items-end justify-between gap-4">
-      <div><div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-primary"><Globe2 size={16}/> Aspire Lifestyles · Demo</div>
-      <h1 className="mt-2 text-3xl font-extrabold tracking-tight">Priority accounts</h1>
-      <p className="mt-1 text-sm text-[var(--text-secondary)]">{accounts.length} programmes across {regions.length} markets · {accounts.filter(a=>a.disclosure).length} documented provider relationships</p></div>
-      <label className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3 py-2.5">
-        <Search size={17}/><input className="min-w-0 bg-transparent text-sm" aria-label="Search this market" placeholder="Search this market" type="search" value={query} onChange={e=>setQuery(e.target.value)}/>
-      </label>
-    </header>
-    <nav aria-label="Markets" className="flex flex-wrap gap-2">
-      {["All",...regions].map(r=><button key={r} type="button" aria-pressed={market===r} onClick={()=>tab(r)}
-        className={`rounded-full border border-border px-4 py-2 text-sm font-bold ${market===r?"bg-slate-900 text-white":"bg-surface hover:border-brand-primary"}`}>
-        {r} <span className="ml-1 opacity-70">{r==="All"?accounts.length:accounts.filter(a=>a.market===r).length}</span></button>)}
-    </nav>
-    {current ? <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)]">
-      <div className="max-h-[36vh] divide-y divide-[var(--border)] overflow-y-auto rounded-2xl border border-border bg-surface lg:max-h-[68vh]" key={market}>
-        {visible.map(a=><button type="button" key={a.url} aria-pressed={current.url===a.url} onClick={()=>setSelected(a.url)}
-          className={`flex w-full items-center justify-between gap-3 border-l-4 px-4 py-3 text-left ${current.url===a.url?"border-l-indigo-500 bg-indigo-500/10":"border-l-transparent hover:bg-slate-500/5"}`}>
-          <span><span className="block text-base font-bold">{a.bank}</span><span className="text-sm text-[var(--text-secondary)]">{market==="All"?a.market+" · ":""}{a.product}</span></span>
-          {a.disclosure && <span className="ml-auto rounded-lg bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800">Provider named</span>}
-          <ChevronRight size={16} className="shrink-0"/></button>)}
+  const reset=()=>{setQuery("");setMarket("All");setFilter("All programmes");setSelected("")};
+  function show(value:boolean){
+    setReading(value);
+    if(window.innerWidth<1024)requestAnimationFrame(()=>{
+      const el=document.getElementById(value?"programme-reader":"programme-list");
+      el?.focus({preventScroll:true});
+      el?.scrollIntoView({block:"start"});
+      if(!value){const row=el?.querySelector<HTMLButtonElement>("button[aria-pressed=true]");row?.focus({preventScroll:true});row?.scrollIntoView({block:"nearest"});}
+    });
+  }
+  return <div className="mx-auto w-full max-w-[1440px] space-y-5 p-4 text-foreground sm:p-6 xl:p-8">
+    <header className={(reading?"hidden lg:flex":"flex")+" flex-wrap items-center justify-between gap-3"}>
+      <div><h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Opportunities</h1>
+        <p className={"mt-1 text-sm "+muted}>{accounts.length} programmes · {regions.length} markets · {accounts.filter(a=>a.disclosure).length} with a named provider</p>
       </div>
-      <article key={current.url} className="space-y-5 rounded-2xl border border-border bg-surface p-5 sm:p-7">
-        <div><p className="text-sm font-bold text-brand-primary">{current.market} · {current.bank}</p>
-          <h2 className="mt-1 text-2xl font-extrabold">{current.product}</h2><p className="mt-1 text-sm">{current.focus}</p></div>
-        {current.slug && <Link className="inline-flex items-center gap-1 font-bold text-brand-primary" href={"/competitors/"+current.slug}>Open company intelligence <ChevronRight size={16}/></Link>}
-        <div className="border-y border-border py-4">
-          <h3 className="mb-2 text-sm font-extrabold">Provider evidence</h3>
-          <p>{current.disclosure??"No operator confirmed in this demo."}</p>
-          {current.disclosure && <p className="mt-1 text-xs text-[var(--text-secondary)]">Document reviewed 24 Dec 2026 · Contract duration unknown</p>}
-          <a className="mt-3 inline-flex items-center gap-1 font-bold text-brand-primary underline" target="_blank" rel="noopener noreferrer" href={current.url}>Official source <ArrowUpRight size={16}/></a>
+      <Link prefetch={false} href="/discovery" className="inline-flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-bold text-brand-primary hover:border-brand-primary"><Compass size={17}/> Potential competitors <ArrowRight size={15}/></Link>
+    </header>
+    <div className={(reading?"hidden lg:flex":"flex")+" flex-wrap items-center gap-3 border-b border-border pb-3"}>
+      <nav aria-label="Markets" className="flex flex-wrap gap-1">
+        {["All",...regions].map(r=><button key={r} aria-pressed={market===r} onClick={()=>{setMarket(r);setSelected("")}}
+          className={"cursor-pointer rounded-lg px-3 py-2 text-sm font-bold "+(market===r?"bg-brand-primary text-white":"hover:bg-surface-muted")}>
+          {r==="All"?"All markets":r} <span className="ml-1 text-xs opacity-80">{r==="All"?matching.length:matching.filter(a=>a.market===r).length}</span>
+        </button>)}
+      </nav>
+    </div>
+    <div className="grid items-start gap-5 lg:grid-cols-[minmax(370px,0.9fr)_minmax(0,1.2fr)]">
+      <section id="programme-list" tabIndex={-1} className={panel+" scroll-mt-4 outline-none "+(reading?"hidden lg:block":"")}>
+        <div className="space-y-3 border-b border-border p-4">
+          <label className="flex items-center gap-2 rounded-lg border border-border px-3 py-2.5 focus-within:border-brand-primary">
+            <Search size={17} className={muted}/><input aria-label="Search programmes" type="search" placeholder="Search banks, cards or services" className="min-w-0 flex-1 bg-transparent text-sm outline-none" value={query} onChange={e=>setQuery(e.target.value)}/>
+          </label>
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <span aria-live="polite" className="font-bold">{visible.length} {visible.length===1?"result":"results"}</span>
+            <select aria-label="Filter by evidence" className="cursor-pointer rounded-lg bg-surface-muted px-2 py-1.5 font-semibold" value={filter} onChange={e=>setFilter(e.target.value)}>
+              {["All programmes","Provider named","Has excerpts","Refresh failed"].map(f=><option key={f}>{f}</option>)}
+            </select>
+          </div>
         </div>
-        <div className="rounded-xl bg-[var(--background)] p-4"><h3 className="mb-1 font-extrabold">Suggested next step</h3><p className="text-sm leading-6">{current.versions[0]?.advice||action(current)}</p></div>
-        <details className="text-sm"><summary className="cursor-pointer font-semibold">Source history · {current.failed?"Refresh unavailable":current.checked?"Checked "+date(current.checked):"First scan pending"}</summary>
-          {historyError&&<p>Source history unavailable.</p>}
-          {current.versions.map(v=><div key={v.observed_at} className="mt-3 space-y-2"><strong>{v.baseline?"Baseline":"Updated excerpts"} · {date(v.observed_at)}</strong>
-            {!v.findings.length&&<p>No matching excerpts detected.</p>}
-            {v.findings.map((f,i)=><blockquote key={i} className="break-words border-l-2 border-indigo-400 pl-3">{v.pdf?"Page "+f.page+" · ":""}{f.quote}</blockquote>)}</div>)}
-        </details>
-      </article>
-    </div>:<p>No matches in this market. <button className="underline" onClick={()=>tab("All")}>Show all accounts</button></p>}
-    <p className="text-xs text-[var(--text-secondary)]">Selected for commercial relevance. Inclusion does not establish a client relationship, open tender or current product availability.</p>
-  </div>;
+        <div key={market+query+filter} className="divide-y divide-border overflow-y-auto rounded-b-2xl lg:max-h-[max(330px,calc(100dvh-380px))]">
+          {visible.map(a=><button key={a.url} onClick={()=>{setSelected(a.url);show(true)}} aria-pressed={current.url===a.url}
+            className={"flex w-full cursor-pointer items-center gap-2 border-l-[3px] border-b-border px-4 py-3.5 text-left focus-visible:outline-offset-[-3px] "+(a===current?"border-brand-primary bg-[var(--accent-soft)]":"border-transparent hover:bg-surface-muted")}>
+            <span className="min-w-0 flex-1"><span className="block font-extrabold">{a.bank}</span><span className={"mt-0.5 block text-sm "+muted}>{market==="All"?a.market+" · ":""}{a.product}</span></span>
+            {a.disclosure&&<span className="inline-flex max-w-28 items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800"><CircleCheck size={13}/> Provider named</span>}
+            {a.failed&&<CircleAlert aria-label="Refresh failed" size={16} className="text-amber-600"/>}
+            <ChevronRight aria-hidden="true" size={16} className={muted}/>
+          </button>)}
+        </div>
+        {!current&&<div className="p-8 text-center text-sm">No matching programmes.<button onClick={reset} className="mx-auto mt-3 flex items-center gap-1 font-bold text-brand-primary"><X size={15}/> Reset filters</button></div>}
+      </section>
+      {current&&<div id="programme-reader" tabIndex={-1} className={"min-w-0 scroll-mt-4 outline-none "+(reading?"":"hidden lg:block")}>
+        <ProgrammeDetail key={current.url} account={current} historyError={historyError} back={()=>show(false)}/>
+        <p className={"mt-3 text-xs leading-5 "+muted}>A listing does not establish a client relationship, an open tender or product availability.</p>
+      </div>}
+    </div>
+  </div>
 }

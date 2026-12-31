@@ -1,3 +1,5 @@
+import AdLibrary from "@/components/marketing/AdLibrary";
+import { Suspense } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Megaphone, Globe, Users } from "lucide-react";
 import { getTenantContext } from "@/lib/tenant/getTenantContext";
@@ -31,18 +33,27 @@ export default async function MarketingPage() {
   const { tenant, serverUser } = await getTenantContext();
   if (!tenant || serverUser?.member?.organizationId !== tenant.id)
     return <p className="p-6">Workspace access unavailable.</p>;
-  const data = await getCachedDashboardDataForOrganization(tenant.id).catch(
-    () => null,
-  );
   return (
     <section className="mx-auto max-w-6xl p-5 md:p-7 text-[var(--text-primary)]">
       <h1 className="text-2xl font-semibold tracking-tight">
         Marketing intelligence
       </h1>
-      <p className="mt-2 text-sm text-[var(--text-secondary)]">
-        Monitor competitor communications, commercial positioning and customer
-        activity.
-      </p>
+      <AdLibrary org={tenant.id} />
+      <h2 className="mt-10 text-lg font-semibold">
+        More marketing intelligence
+      </h2>
+      <Suspense fallback={null}>
+        <OtherSections org={tenant.id} />
+      </Suspense>
+    </section>
+  );
+}
+async function OtherSections({ org }: { org: string }) {
+  const data = await getCachedDashboardDataForOrganization(org).catch(
+    () => null,
+  );
+  return (
+    <>
       <div className="mt-6 grid gap-3 md:grid-cols-3">
         {sections.map(({ slug, title, icon: Icon, description }) => {
           const pillar = getTicPillar(slug);
@@ -76,6 +87,6 @@ export default async function MarketingPage() {
         Counts reflect existing source records, which may appear in multiple
         categories.
       </p>
-    </section>
+    </>
   );
 }

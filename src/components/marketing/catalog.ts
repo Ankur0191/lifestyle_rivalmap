@@ -7,6 +7,7 @@ export type CreativeText = {
 };
 export type AdIndex = {
   imageKey?: string;
+  imageRowId?: string;
   ocr?: CreativeText;
   hasPreview?: boolean;
   id: string;
@@ -25,6 +26,8 @@ export type AdIndex = {
 export type Ad = AdIndex & {
   markets: string[];
   image_url?: string;
+  preview_url?: string;
+  proxy_url?: string;
   video_url?: string;
   source_url?: string;
   landing_url?: string;
@@ -116,8 +119,14 @@ export function catalog(rows: AdIndex[], params: URLSearchParams) {
         .includes(q)
     )
       continue;
+    // Use the available image for the same creative without changing market metadata.
+    const imageRow = row.hasPreview ? row : group.find((r) => r.hasPreview);
     result.push({
       ...row,
+      hasPreview: !!imageRow,
+      imageRowId: imageRow?.id,
+      imageKey: imageRow?.imageKey,
+      ocr: row.ocr ?? imageRow?.ocr,
       markets,
       first_seen: scope.map((a) => a.first_seen).sort()[0],
     });

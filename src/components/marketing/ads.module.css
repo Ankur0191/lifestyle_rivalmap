@@ -474,3 +474,16 @@
   line-height: 1.6;
   color: var(--text-primary);
 }
+
+.previewCopy {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  max-width: 95%;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.large .previewCopy { -webkit-line-clamp: 8; }

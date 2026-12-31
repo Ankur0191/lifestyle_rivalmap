@@ -29,8 +29,10 @@ export async function storage(org: string, path: string, body?: string) {
   });
 }
 type Index = {
-  urls: Record<string, { hash?: string }>;
+  urls: Record<string, { hash?: string; preview_hash?: string }>;
   results: Record<string, CreativeText>;
+  previews?: Record<string, boolean>;
+  creativePreviews?: Record<string, string>;
 };
 type Entry = { at: number; data?: Index; pending?: Promise<Index | undefined> };
 const local = new Map<string, Entry>();

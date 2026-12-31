@@ -101,7 +101,7 @@ const snapshot = unstable_cache(
       "base64",
     );
   },
-  ["marketing-compact-v2"],
+  ["marketing-compact-v3"],
   { revalidate: 21600 },
 );
 async function page(
@@ -119,18 +119,24 @@ async function page(
     for (const row of rows) row.ocr = lookup(index, row.imageKey);
   }
   const data = catalog(rows, params);
-  const ids = data.items.map((a) => a.id);
-  const details: { id: string; payload: Record<string, unknown> }[] = ids.length
-    ? await read(org, source, "id,payload", {
+  const ids = [...new Set(data.items.flatMap((a) => [a.id, a.imageRowId].filter((id): id is string => !!id)))];
+  const details: { id: string; image_url: string | null; video_url: string | null; payload: Record<string, unknown> }[] = ids.length
+    ? await read(org, source, "id,image_url,video_url,payload", {
         id: "in.(" + ids.join(",") + ")",
       })
     : [];
   const items = data.items.map((row) => {
-    const p = details.find((d) => d.id === row.id)?.payload ?? {};
+    const d = details.find((d) => d.id === row.id);
+    const image = details.find((d) => d.id === (row.imageRowId || row.id));
+    const p = d?.payload ?? {};
+    const raw = [image?.image_url, image?.payload?.image_url, d?.image_url, p.image_url].find((v) => !!safe(v));
+    const url = safe(raw);
     return {
       ...row,
-      image_url: safe(p.image_url),
-      video_url: safe(p.video_url),
+      image_url: url,
+      imageKey: typeof raw === "string" ? digest(raw) : row.imageKey,
+      proxy_url: url ? "/api/marketing/preview?source=" + source + "&id=" + encodeURIComponent(image?.id || row.id) + "&v=" + digest(url).slice(0, 16) : undefined,
+      video_url: safe(d?.video_url) ?? safe(p.video_url),
       landing_url: safe(p.landing_url),
       source_url: safe(p.source_url),
       cta: clean(p.cta),
@@ -148,7 +154,7 @@ async function page(
 const featured = unstable_cache(
   (org: string, source: string, version: string) =>
     page(org, source, version, new URLSearchParams()),
-  ["marketing-featured-v2"],
+  ["marketing-featured-v3"],
   { revalidate: 3600 },
 );
 export async function getAds(
@@ -181,9 +187,15 @@ export async function getAds(
       ]));
   return {
     ...data,
-    items: data.items.map(({ imageKey, ...ad }) => ({
-      ...ad,
-      ocr: lookup(index, imageKey) ?? ad.ocr,
-    })),
+    items: data.items.map(({ imageKey, imageRowId, ...ad }) => {
+      const entry = imageKey ? index?.urls[imageKey] : undefined;
+      const currentHash = entry?.hash ?? entry?.preview_hash;
+      const hash = currentHash && index?.previews?.[currentHash] ? currentHash : index?.creativePreviews?.[source + ":" + ad.ad_id];
+      return {
+        ...ad,
+        preview_url: hash && index?.previews?.[hash] ? "/api/marketing/preview?hash=" + hash : undefined,
+        ocr: lookup(index, imageKey) ?? ad.ocr,
+      };
+    }),
   };
 }

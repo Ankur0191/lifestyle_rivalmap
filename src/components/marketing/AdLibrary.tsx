@@ -66,51 +66,42 @@ function Logo({ source }: { source: Source }) {
   );
 }
 function Preview({ ad, large = false }: { ad: Ad; large?: boolean }) {
-  const [error, setError] = useState(false);
+  // Reset errors when the creative or its candidate URLs change.
+  return <CreativePreview key={JSON.stringify([ad.id, ad.preview_url, ad.image_url, ad.proxy_url, ad.video_url])} ad={ad} large={large} />;
+}
+function CreativePreview({ ad, large }: { ad: Ad; large: boolean }) {
+  const candidates = [...new Set([ad.preview_url, ad.image_url, ad.proxy_url].filter((v): v is string => !!v))];
+  const [attempt, setAttempt] = useState(0);
   const [videoError, setVideoError] = useState(false);
+  const src = candidates[attempt];
+  const text = ad.headline || ad.description || ad.ocr?.text;
   return (
     <div className={large ? s.large : s.media}>
       {large && ad.video_url && !videoError ? (
-        <video
-          controls
-          playsInline
-          preload="none"
-          poster={ad.image_url}
-          src={ad.video_url}
-          onError={() => setVideoError(true)}
-        />
-      ) : ad.image_url && !error ? (
-        // Native image keeps expiring library URLs intact.
+        <video controls playsInline preload="none" poster={src} src={ad.video_url} onError={() => setVideoError(true)} />
+      ) : src ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          loading="lazy"
-          referrerPolicy="no-referrer"
-          src={ad.image_url}
-          onError={() => setError(true)}
-          alt={brand(ad.competitor) + " advertisement"}
-        />
+        <img key={src} loading={large ? "eager" : "lazy"} decoding="async"
+          referrerPolicy="no-referrer" src={src}
+          onError={() => setAttempt((i) => i + 1)}
+          alt={brand(ad.competitor) + " advertisement"} />
       ) : (
         <div className={s.placeholder}>
-          <small>
-            {fmt(ad)} · {ad.ad_id}
-          </small>
+          <small>{fmt(ad)} · {ad.ad_id}</small>
           <strong>{brand(ad.competitor)}</strong>
-          <small>Preview unavailable</small>
+          {text && <span className={s.previewCopy} dir="auto">{text}</span>}
+          <small>{candidates.length ? "Original image could not be loaded" : fmt(ad).toLowerCase() === "text" ? "Text ad" : "No creative image provided"}</small>
         </div>
       )}
-      {!large && !error && ad.image_url && ad.video_url && (
-        <PlayCircle size={35} className={s.play} />
-      )}
-      {large && videoError && (
-        <small>Video unavailable. Open the original ad.</small>
-      )}
+      {!large && src && ad.video_url && <PlayCircle size={35} className={s.play} />}
+      {large && videoError && <small>Video unavailable. Open the original ad.</small>}
     </div>
   );
 }
 const languages = new Intl.DisplayNames(["en"], { type: "language" });
 function evidence(a: Ad) {
   const o = a.ocr;
-  if (!o) return a.image_url ? "Text pending" : "No image";
+  if (!o) return a.image_url || a.preview_url ? "Text pending" : "No image";
   if (o.status === "empty") return "No readable text";
   if (o.status === "unavailable") return "Image unavailable";
   const lang = o.lang ? languages.of(o.lang) : null;
@@ -562,7 +553,7 @@ export default function AdLibrary({ org }: { org: string }) {
                       : "Country unknown"}
                   </small>
                   <strong dir="auto">{title(a)}</strong>
-                  {a.image_url && (
+                  {(a.image_url || a.preview_url || a.ocr?.text) && (
                     <span className={s.evidence} data-state={a.ocr?.status}>
                       {evidence(a)}
                     </span>

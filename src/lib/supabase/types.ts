@@ -61,6 +61,8 @@ export type WorkspaceSettingsRow = {
 
 // ── Competitors ────────────────────────────────────────────────────────────────
 export type CompetitorRow = {
+  logo_storage_path?: string | null;
+  logo_updated_at?: string | null;
   id: string;
   organization_id: string;
   name: string;

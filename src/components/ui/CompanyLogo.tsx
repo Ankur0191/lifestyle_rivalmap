@@ -1,34 +1,28 @@
 /**
- * CompanyLogo — RivalMap design primitive
+ * CompanyLogo — shared RivalMap logo primitive.
  *
- * Renders a company logo using the following fallback sequence:
- *   1. logo_url (custom override stored in Supabase competitors.logo_url)
- *   2. Logo.dev CDN image derived from competitor.domain
- *   3. Generated initials (never a broken-image icon)
+ * Source order:
+ * 1. A user-supplied logo override (when it is not a Logo.dev URL).
+ * 2. Logo.dev domain lookup through the shared same-origin, month-cached route.
+ * 3. Logo.dev company-name lookup through the same route.
+ * 4. Deterministic initials fallback.
  *
- * The NEXT_PUBLIC_LOGO_DEV_TOKEN is the publishable key — safe for client use.
- * LOGO_DEV_SECRET_KEY is NEVER referenced here or in any client component.
+ * Failed sources are skipped independently; one stale logo_url cannot suppress
+ * a working domain or name lookup.
  */
-
 "use client";
 
-import { memo, useEffect, useState, useCallback } from "react";
+import { memo, useCallback, useMemo, useState } from "react";
 import { cn } from "@/lib/utils";
 
-// ── Initials generator ────────────────────────────────────────────────────────
 function getInitials(name: string): string {
-  // Strip special chars like +, ®, ™, punctuation
   const clean = name.replace(/[+®™]/g, "").trim();
   const words = clean.split(/\s+/).filter(Boolean);
   if (words.length === 0) return "?";
   if (words.length === 1) return words[0].slice(0, 3).toUpperCase();
-  // For 2 words: first letter of each
-  if (words.length === 2) return (words[0][0] + words[1][0]).toUpperCase();
-  // For 3+ words: first letter of first two meaningful words
   return (words[0][0] + words[1][0]).toUpperCase();
 }
 
-// Deterministic background color from company name (no randomness = no hydration mismatch)
 const INITIALS_COLORS = [
   { bg: "#A05AFF", text: "#fff" },
   { bg: "#1BCFB4", text: "#fff" },
@@ -42,128 +36,197 @@ const INITIALS_COLORS = [
 
 function getColorForName(name: string) {
   let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = (hash * 31 + name.charCodeAt(i)) | 0;
-  }
+  for (let i = 0; i < name.length; i++) hash = (hash * 31 + name.charCodeAt(i)) | 0;
   return INITIALS_COLORS[Math.abs(hash) % INITIALS_COLORS.length];
 }
 
-// ── Logo.dev URL builder ──────────────────────────────────────────────────────
-function buildLogoDevUrl(domain: string, size: number): string {
-  const token = process.env.NEXT_PUBLIC_LOGO_DEV_TOKEN;
-  if (!token || !domain) return "";
-  // Use power-of-2 sizes that Logo.dev CDN caches efficiently
-  const cdnSize = size <= 32 ? 64 : size <= 64 ? 128 : 256;
-  return `https://img.logo.dev/${domain}?token=${token}&size=${cdnSize}&format=png&fallback=monogram`;
+function logoDevDomainFromUrl(value?: string | null): string | null {
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.hostname.toLowerCase() !== "img.logo.dev") return null;
+    const domain = parsed.pathname.split("/").filter(Boolean)[0];
+    return domain && /^[a-z0-9.-]+$/i.test(domain) ? domain.toLowerCase() : null;
+  } catch {
+    return null;
+  }
 }
 
-// ── Props ─────────────────────────────────────────────────────────────────────
+function isSupabaseStoredLogo(value?: string | null): boolean {
+  if (!value) return false;
+  try {
+    const url = new URL(value);
+    return url.hostname.endsWith(".supabase.co") &&
+      url.pathname.includes("/storage/v1/object/public/company-logos/");
+  } catch {
+    return false;
+  }
+}
+
+function normalizeDomain(value?: string | null): string | null {
+  if (!value?.trim()) return null;
+  try {
+    const raw = value.trim();
+    const parsed = new URL(/^https?:\/\//i.test(raw) ? raw : "https://" + raw);
+    const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
+    return host.includes(".") ? host : null;
+  } catch {
+    return null;
+  }
+}
+
+function buildStoredLogoUrl(domain: string | null, name: string, companyId?: string | null): string {
+  const params = new URLSearchParams({ name: name.trim() });
+  if (domain) params.set("domain", domain);
+  if (companyId) params.set("id", companyId);
+  return "/api/company-logo/stored?" + params.toString();
+}
+
+function buildStoredNameUrl(name: string): string {
+  const params = new URLSearchParams({ name: name.trim() });
+  return "/api/company-logo/stored?" + params.toString();
+}
+
+function buildCachedLogoUrl(domain: string, name: string): string {
+  const params = new URLSearchParams({ domain: domain.trim().toLowerCase(), name: name.trim() });
+  return `/api/company-logo?${params.toString()}`;
+}
+
+function buildCachedNameUrl(name: string): string {
+  const params = new URLSearchParams({ name: name.trim() });
+  return `/api/company-logo?${params.toString()}`;
+}
+
 export type CompanyLogoProps = {
-  companyId?: string | null;
-  /** Company display name (used for initials fallback + alt text) */
   name: string;
-  /** Primary domain — drives the Logo.dev CDN lookup */
+  companyId?: string | null;
   domain?: string | null;
-  /** Optional Supabase logo_url override — takes priority over domain */
   logoUrl?: string | null;
-  /** Container size in pixels (default: 40) */
   size?: number;
-  /** Extra className on the outer container */
   className?: string;
-  /** For use in dense tables — reduces internal padding */
   compact?: boolean;
+  lookupOnly?: boolean;
 };
 
-// ── Component ─────────────────────────────────────────────────────────────────
 function CompanyLogo({
   name,
+  companyId,
   domain,
   logoUrl,
   size = 40,
   className,
   compact = false,
+  lookupOnly = false,
 }: CompanyLogoProps) {
-  // Resolve the image source with fallback chain
-  const resolvedSrc = logoUrl || (domain ? buildLogoDevUrl(domain, size) : "");
+  const sources = useMemo(() => {
+    const result: string[] = [];
+    const storedLogoDevDomain = logoDevDomainFromUrl(logoUrl);
+    const logoIsSupabaseStorage = isSupabaseStoredLogo(logoUrl);
+    const cleanDomain = normalizeDomain(domain);
 
-  const [imgError, setImgError] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
+    // User-supplied image overrides remain first. Logo.dev and Supabase URLs
+    // are resolved through our own routes so repeated company views share one
+    // canonical source and one fallback sequence.
+    if (logoUrl && !storedLogoDevDomain && !logoIsSupabaseStorage) {
+      const isHttp = /^https?:\/\//i.test(logoUrl);
+      const isSameOriginAsset = logoUrl.startsWith("/");
+      if (isHttp || isSameOriginAsset) result.push(logoUrl);
+    }
 
-  useEffect(() => {
-    setImgError(false);
-    setImgLoaded(false);
-  }, [resolvedSrc]);
+    // Prefer the exact tenant-owned competitor row. This prevents a domain
+    // alias, URL-form domain, or duplicate company name from selecting a
+    // different/missing stored image in another component.
+    if (!lookupOnly && (companyId || cleanDomain)) result.push(buildStoredLogoUrl(cleanDomain, name, companyId));
+    else if (!lookupOnly && name.trim()) result.push(buildStoredNameUrl(name));
 
+    // Keep the public storage URL as a secondary fallback for legacy rows.
+    if (logoIsSupabaseStorage && logoUrl) result.push(logoUrl);
+
+    const domains = [storedLogoDevDomain, cleanDomain]
+      .filter((value): value is string => !!value);
+    for (const candidate of domains) result.push(buildCachedLogoUrl(candidate, name));
+
+    if (name.trim()) result.push(buildCachedNameUrl(name));
+    return [...new Set(result)];
+  }, [companyId, domain, logoUrl, name, lookupOnly]);
+
+  const sourceKey = sources.join("|");
+  const [imageState, setImageState] = useState({ sourceKey: "", sourceIndex: 0, loaded: false });
+  // Derive initial state from the current source key. This avoids rendering a
+  // new company with the previous company's failed source index for one frame.
+  const sourceIndex = imageState.sourceKey === sourceKey ? imageState.sourceIndex : 0;
+  const imgLoaded = imageState.sourceKey === sourceKey && imageState.loaded;
+
+  const activeSrc = sources[sourceIndex] ?? "";
   const handleError = useCallback(() => {
-    setImgError(true);
-  }, []);
-
+    setImageState((current) => ({
+      sourceKey,
+      sourceIndex: Math.min((current.sourceKey === sourceKey ? current.sourceIndex : 0) + 1, sources.length),
+      loaded: false,
+    }));
+  }, [sourceKey, sources.length]);
   const handleLoad = useCallback(() => {
-    setImgLoaded(true);
-  }, []);
+    setImageState((current) => ({
+      sourceKey,
+      sourceIndex: current.sourceKey === sourceKey ? current.sourceIndex : sourceIndex,
+      loaded: true,
+    }));
+  }, [sourceKey, sourceIndex]);
 
   const initials = getInitials(name);
   const color = getColorForName(name);
-  const showImage = !imgError && !!resolvedSrc;
-
-  // Internal image padding — slightly tighter for compact/table use
   const innerPadding = compact ? 2 : Math.max(4, Math.round(size * 0.1));
   const borderRadius = compact ? 6 : Math.max(8, Math.round(size * 0.22));
-  const fontSize = compact
-    ? Math.max(8, Math.round(size * 0.38))
-    : Math.max(10, Math.round(size * 0.38));
+  const fontSize = compact ? Math.max(8, Math.round(size * 0.38)) : Math.max(10, Math.round(size * 0.38));
 
   return (
-    <div
+    <span
       className={cn(
-        "relative shrink-0 flex items-center justify-center overflow-hidden border",
-        "bg-white border-gray-200/80",
+        "relative flex shrink-0 items-center justify-center overflow-hidden border",
+        "border-gray-200/80 bg-white",
         className
       )}
       style={{
         width: size,
         height: size,
         borderRadius,
-        boxShadow: compact
-          ? "none"
-          : "0 1px 4px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(0,0,0,0.04)",
+        boxShadow: compact ? "none" : "0 1px 4px rgba(0,0,0,0.06), inset 0 0 0 1px rgba(0,0,0,0.04)",
       }}
       title={name}
       aria-label={`${name} logo`}
     >
-      {/* Initials layer — always rendered as base, hidden by loaded image */}
-      <div
-        className="absolute inset-0 flex items-center justify-center font-black select-none"
+      <span
+        className="absolute inset-0 flex select-none items-center justify-center font-black"
         style={{
           background: color.bg,
           color: color.text,
           fontSize,
           letterSpacing: "0.02em",
-          opacity: showImage && imgLoaded ? 0 : 1,
-          transition: "opacity 0.2s ease",
+          opacity: activeSrc && imgLoaded ? 0 : 1,
         }}
       >
         {initials}
-      </div>
-
-      {/* Logo image — fades in over initials once loaded */}
-      {showImage && (
+      </span>
+      {activeSrc && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={resolvedSrc}
+          loading="lazy"
+          decoding="async"
+          key={activeSrc}
+          src={activeSrc}
           alt={`${name} logo`}
           onError={handleError}
           onLoad={handleLoad}
           draggable={false}
-          className="absolute inset-0 w-full h-full object-contain"
+          className="absolute inset-0 h-full w-full object-contain"
           style={{
             padding: innerPadding,
             opacity: imgLoaded ? 1 : 0,
-            transition: "opacity 0.2s ease",
+            transition: "opacity 0.15s ease",
           }}
         />
       )}
-    </div>
+    </span>
   );
 }
 

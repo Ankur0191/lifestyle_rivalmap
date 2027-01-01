@@ -1,5 +1,6 @@
 "use client";
 
+import CompanyLogo from "@/components/ui/CompanyLogo";
 import Link from "next/link";
 import {useState} from "react";
 import {ArrowUpRight, ChevronRight, Search, ArrowLeft, ArrowRight, FileText, Compass, Lightbulb, CircleCheck, ChevronDown, CircleAlert, X} from "lucide-react";
@@ -133,6 +134,7 @@ export default function MarketDirectory({accounts,historyError}:{accounts:Accoun
         <div key={market+query+filter} className="divide-y divide-border overflow-y-auto rounded-b-2xl lg:max-h-[max(330px,calc(100dvh-380px))]">
           {visible.map(a=><button key={a.url} onClick={()=>{setSelected(a.url);show(true)}} aria-pressed={current.url===a.url}
             className={"flex w-full cursor-pointer items-center gap-2 border-l-[3px] border-b-border px-4 py-3.5 text-left focus-visible:outline-offset-[-3px] "+(a===current?"border-brand-primary bg-[var(--accent-soft)]":"border-transparent hover:bg-surface-muted")}>
+            <CompanyLogo name={a.bank} domain={a.url} size={32} compact lookupOnly />
             <span className="min-w-0 flex-1"><span className="block font-extrabold">{a.bank}</span><span className={"mt-0.5 block text-sm "+muted}>{market==="All"?a.market+" · ":""}{a.product}</span></span>
             {a.disclosure&&<span className="inline-flex max-w-28 items-center gap-1 rounded-md bg-emerald-50 px-2 py-1 text-xs font-bold text-emerald-800"><CircleCheck size={13}/> Provider named</span>}
             {a.failed&&<CircleAlert aria-label="Refresh failed" size={16} className="text-amber-600"/>}

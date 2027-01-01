@@ -1,4 +1,5 @@
 "use client";
+import CompanyLogo from "@/components/ui/CompanyLogo";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUpRight,
@@ -258,7 +259,7 @@ function Panel({
         <div className={s.inner} key={index}>
           {a ? (
             <>
-              <h2>{brand(a.competitor)}</h2>
+              <h2 className="flex items-center gap-2"><CompanyLogo name={brand(a.competitor)} size={32} compact />{brand(a.competitor)}</h2>
               <p>
                 {a.advertiser} · {fmt(a)}
               </p>
@@ -532,6 +533,7 @@ export default function AdLibrary({ org }: { org: string }) {
             {data.items.map((a, i) => (
               <button key={a.id} className={s.card} onClick={() => setModal(i)}>
                 <div className={s.row}>
+                  <CompanyLogo name={brand(a.competitor)} size={26} compact />
                   <strong>{brand(a.competitor)}</strong>
                   <span className={s.push} />
                   {a.status !== "unknown" && (

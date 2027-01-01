@@ -1,4 +1,5 @@
-import {ArrowLeft,ArrowUpRight,ChevronDown,Building2,ArrowRight} from "lucide-react";
+import CompanyLogo from "@/components/ui/CompanyLogo";
+import {ArrowLeft,ArrowUpRight,ChevronDown,ArrowRight} from "lucide-react";
 import Link from "next/link";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServerSupabaseClient, SUPABASE_CONFIGURED } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ export default async function Discovery(){
     {leads.map(item=><section key={item.name} className="overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_3px_12px_rgba(18,42,69,0.035)]">
       <div className="flex flex-wrap items-center justify-between gap-3 p-5 sm:p-6">
         <div className="flex items-center gap-3">
-          <span className="rounded-xl bg-[var(--accent-soft)] p-3 text-brand-primary"><Building2 size={21}/></span>
+          <CompanyLogo name={item.name} size={44} lookupOnly />
           <div><h2 className="text-xl font-extrabold tracking-tight">{item.name}</h2>
           <p className="text-sm text-[var(--text-secondary)]">{item.sources.length} websites · {item.families} {item.families===1?"group":"groups"}</p></div>
         </div>

@@ -1,5 +1,6 @@
 "use client";
 
+import CompanyLogo from "@/components/ui/CompanyLogo";
 import { createPortal } from "react-dom";
 import Morning from "./Morning";
 import { useEffect, useMemo, useState } from "react";
@@ -781,7 +782,8 @@ export default function BriefingPage() {
                   <div className="max-h-72 overflow-y-auto p-1.5">
                     {filteredCompetitors.map((company) => (
                       <button key={company.id} type="button" data-activity="Change company" onClick={() => selectCompetitor(company)} className={"flex w-full items-center justify-between gap-3 rounded-lg px-2.5 py-2.5 text-left transition " + (company.id === selectedId ? "bg-[var(--accent)]/10 text-[var(--text-primary)]" : "text-[var(--text-secondary)] hover:bg-[var(--background)] hover:text-[var(--text-primary)]")}>
-                        <span className="min-w-0">
+                        <CompanyLogo companyId={company.id} name={company.name} domain={company.domain} size={28} compact />
+                        <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-bold">{company.name}{company.id === defaultId && " · Default"}</span>
                           <span className="mt-0.5 block truncate text-xs opacity-70">{company.is_primary ? "Primary company" : company.domain ?? company.slug}</span>
                         </span>
@@ -889,7 +891,7 @@ export default function BriefingPage() {
           </section>
         ) : !currentSnapshot || !currentPeriod ? (
           <section className="flex min-h-[330px] flex-col items-center justify-center rounded-xl border border-dashed border-[var(--border)] bg-[var(--surface)] p-8 text-center">
-            {selectedCompetitor.logo_url && <img src={selectedCompetitor.logo_url} alt="" className="mb-4 h-12 max-w-[150px] object-contain" />}
+            <CompanyLogo companyId={selectedCompetitor.id} name={selectedCompetitor.name} domain={selectedCompetitor.domain} size={48} className="mb-4" />
             <h2 className="text-lg font-bold text-[var(--text-primary)]">
               {manualRunActive ? "Preparing the briefing" : manualRun?.status === "failed" ? "Briefing preparation stopped" : "No briefing available yet"}
             </h2>
@@ -960,7 +962,7 @@ export default function BriefingPage() {
                           <div className="flex min-w-0 flex-col p-4 sm:p-5">
                             <div>
                               <div className="mb-2 flex flex-wrap items-center gap-2">
-                                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.17em] text-[var(--accent)]"><span className="h-1.5 w-1.5 rounded-full bg-[var(--accent)]" />{selectedCompetitor.name}</span>
+                                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.17em] text-[var(--accent)]"><CompanyLogo companyId={selectedCompetitor.id} name={selectedCompetitor.name} domain={selectedCompetitor.domain} size={22} compact />{selectedCompetitor.name}</span>
                                 <span className={"rounded-full border px-2 py-1 text-xs font-bold uppercase tracking-wide " + classificationStyle(card.classification)}>{card.classification}</span>
                                 <span className={"inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-bold " + verificationStyle(card.verification_status)}>
                                   <ShieldCheck className="h-3 w-3" />{verificationLabel(card.verification_status)}
